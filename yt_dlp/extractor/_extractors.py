@@ -541,6 +541,7 @@ from .espn import (
     FiveThirtyEightIE,
     WatchESPNIE,
 )
+from .eteatru import EteatruIE
 from .ettutv import EttuTvIE
 from .europa import (
     EuropaIE,
