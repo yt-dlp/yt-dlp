@@ -4,6 +4,9 @@ import re
 from .common import InfoExtractor
 from ..utils import (
     int_or_none,
+    determine_ext,
+    join_nonempty,
+    traverse_obj,
     parse_duration,
     str_to_int,
     try_get,
@@ -39,7 +42,25 @@ class TedTalkIE(TedBaseIE):
             'upload_date': '20220114',
             'release_date': '20211201',
         },
-    }]
+    }, {
+         'note': 'dubbed audio tracks',
+         'url': 'https://www.ted.com/talks/julian_treasure_how_to_speak_so_that_people_want_to_listen',
+         'info_dict': {
+            'id': '2034',
+            'ext': 'mp4',
+            'title': 'How to speak so that people want to listen',
+            'description': 'md5:cf1e3335b55c23331528f999489c2105',
+            'uploader': 'Julian Treasure',
+            'view_count': int,
+            'duration': 584,
+            'thumbnail': 'https://pi.tedcdn.com/r/talkstar-photos.s3.amazonaws.com/uploads/4899f77f-db56-4d7d-b80f-416c7832d533/JulianTreasure_2013U-stageshot.jpg',
+            'tags': ['culture', 'sound', 'communication'],
+            'upload_date': '20140627',
+            'release_date': '20130610',
+            'formats': 'mincount:48',
+        },
+         'params': {'skip_download': 'm3u8'},
+     }]
 
     def _real_extract(self, url):
         display_id = self._match_id(url)
@@ -89,6 +110,19 @@ class TedTalkIE(TedBaseIE):
                     'height': int_or_none(resource.get('height')),
                     'tbr': int_or_none(resource.get('bitrate')),
                 } for resource in resources if resource.get('file'))
+
+        for dub in traverse_obj(player_data, ('dubbedVideoStreams', lambda _, v: url_or_none(v['url']))):
+            dub_url = dub['url']
+
+            lang = traverse_obj(dub, ('languageCode', {str}))
+            if determine_ext(dub_url) == 'm3u8':
+                fmts, _ = self._extract_m3u8_formats_and_subtitles(
+                    dub_url, video_id, 'mp4', m3u8_id=join_nonempty('hls', lang), fatal=False, )
+                for f in fmts:
+                    if f.get('vcodec') == 'none':
+                        f['language'] = lang
+                        f['language_preference'] = -10
+                        formats.append(f)
 
         if http_url:
             m3u8_formats = [f for f in formats if f.get('protocol') == 'm3u8' and f.get('vcodec') != 'none']
