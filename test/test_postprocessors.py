@@ -2,13 +2,14 @@
 
 # Allow direct execution
 import os
+import re
+import subprocess
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-
-import subprocess
 
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import (
@@ -678,6 +679,168 @@ outpoint 10.000000
         self.assertEqual(
             r"'special '\'' characters '\'' galore'\'\'\'",
             self._pp._quote_for_ffmpeg("special ' characters ' galore'''"))
+
+    def test_remove_chapters_audio_copy_single_segment(self):
+        pp = ModifyChaptersPP(YoutubeDL())
+        with (
+            patch.object(pp, 'get_metadata_object', return_value={'streams': [{'index': 0, 'codec_type': 'audio'}]}),
+            patch.object(pp, 'real_run_ffmpeg') as mock_ffmpeg,
+            patch.object(pp, 'concat_files') as mock_concat,
+        ):
+            out = pp.remove_chapters('test.opus', [], [{'inpoint': '19.606000'}], force_keyframes=False)
+
+        self.assertEqual(out, 'test.temp.opus')
+        mock_concat.assert_not_called()
+        mock_ffmpeg.assert_called_once_with(
+            [('test.opus', ['-ss', '19.606000'])],
+            [('test.temp.opus', ['-ss', '0', '-map', '0', '-dn', '-ignore_unknown', '-c', 'copy'])])
+
+    def test_remove_chapters_audio_copy_multi_segment(self):
+        pp = ModifyChaptersPP(YoutubeDL())
+        concat_opts = [{'outpoint': '10.606000'}, {'inpoint': '19.606000'}]
+        with (
+            patch.object(pp, 'get_metadata_object', return_value={'streams': [{'index': 0, 'codec_type': 'audio'}]}),
+            patch.object(pp, 'real_run_ffmpeg') as mock_ffmpeg,
+            patch.object(pp, 'concat_files') as mock_concat,
+            patch.object(pp, '_delete_downloaded_files') as mock_delete,
+        ):
+            out = pp.remove_chapters('test.webm', [], concat_opts, force_keyframes=False)
+
+        self.assertEqual(out, 'test.temp.webm')
+        mock_ffmpeg.assert_called_once_with(
+            [('test.webm', ['-ss', '19.606000'])],
+            [('test.seg1.temp.webm', ['-ss', '0', '-map', '0', '-dn', '-ignore_unknown', '-c', 'copy'])])
+        mock_concat.assert_called_once_with(
+            ['test.webm', 'test.seg1.temp.webm'], 'test.temp.webm', [{'outpoint': '10.606000'}, {}])
+        mock_delete.assert_called_once_with('test.seg1.temp.webm', msg=None)
+
+    def test_remove_chapters_force_keyframes_reencode_audio_and_video(self):
+        pp = ModifyChaptersPP(YoutubeDL(), force_keyframes=True)
+        with (
+            patch.object(pp, 'get_metadata_object', return_value={'streams': [{'index': 0, 'codec_type': 'audio'}]}),
+            patch.object(pp, 'real_run_ffmpeg') as mock_ffmpeg,
+            patch.object(pp, 'force_keyframes') as mock_fkf,
+        ):
+            out = pp.remove_chapters('test.opus', [], [{'inpoint': '19.606000'}], force_keyframes=True)
+
+        self.assertEqual(out, 'test.temp.opus')
+        mock_fkf.assert_not_called()
+        mock_ffmpeg.assert_called_once_with(
+            [('test.opus', [])],
+            [('test.temp.opus', [
+                '-filter_complex', '[0:0]atrim=start=19.606000,asetpts=PTS-STARTPTS[a0_0]',
+                '-map', '[a0_0]', '-dn', '-ignore_unknown',
+            ])])
+
+    def test_remove_chapters_opus_and_webm_precision(self):
+        if not (self._pp.available and self._pp.probe_available):
+            self.skipTest('ffmpeg/ffprobe not found')
+
+        with tempfile.TemporaryDirectory() as d:
+            # 0..19.606s: 1000Hz tone (to be removed), 19.606..30.0s: silence
+            base_wav = os.path.join(d, 'base.wav')
+            subprocess.check_call([
+                self._pp.executable, '-y', '-v', 'error',
+                '-f', 'lavfi', '-i', 'sine=frequency=1000:sample_rate=48000:duration=19.606',
+                '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=10.394',
+                '-filter_complex', '[0:a][1:a]concat=n=2:v=0:a=1[a]', '-map', '[a]',
+                base_wav,
+            ])
+
+            for ext in ('opus', 'webm'):
+                for force_kf in (False, True):
+                    src = os.path.join(d, f'test_{force_kf}.{ext}')
+                    subprocess.check_call([
+                        self._pp.executable, '-y', '-v', 'error',
+                        '-i', base_wav, '-c:a', 'libopus', src,
+                    ])
+                    pp = ModifyChaptersPP(
+                        YoutubeDL({'quiet': True}),
+                        remove_sponsor_segments={'music_offtopic'},
+                        force_keyframes=force_kf)
+                    info = {
+                        'filepath': src,
+                        'title': 'test',
+                        'duration': 30,
+                        '__real_download': True,
+                        'sponsorblock_chapters': [{
+                            'start_time': 0.0,
+                            'end_time': 19.606,
+                            'category': 'music_offtopic',
+                            '_categories': [('music_offtopic', 0.0, 19.606, 'Non-Music')],
+                        }],
+                    }
+                    files_to_delete, _ = pp.run(info)
+                    for f in files_to_delete:
+                        if os.path.exists(f):
+                            os.remove(f)
+
+                    dec_wav = os.path.join(d, f'dec_{force_kf}.{ext}.wav')
+                    subprocess.check_call([self._pp.executable, '-y', '-v', 'error', '-i', src, dec_wav])
+                    # Check decoded duration and volume past the single 20ms boundary frame
+                    res = subprocess.run([
+                        self._pp.executable, '-v', 'info', '-ss', '0.05', '-i', dec_wav,
+                        '-af', 'volumedetect', '-f', 'null', '-',
+                    ], capture_output=True, text=True, check=True)
+                    max_vol = float(re.search(r'max_volume:\s*([-\d.]+)\s*dB', res.stderr).group(1))
+                    dur = self._pp._get_real_video_duration(dec_wav)
+                    self.assertAlmostEqual(dur, 10.394, delta=0.05, msg=f'{ext} force_kf={force_kf}')
+                    self.assertLess(max_vol, -40.0, msg=f'{ext} force_kf={force_kf} leaked audio')
+
+    def test_remove_chapters_opus_and_webm_middle_cut_precision(self):
+        if not (self._pp.available and self._pp.probe_available):
+            self.skipTest('ffmpeg/ffprobe not found')
+
+        with tempfile.TemporaryDirectory() as d:
+            # 0..10.606s silence, 10.606..19.606s 1000Hz tone (to be removed), 19.606..30.0s silence
+            base_wav = os.path.join(d, 'base.wav')
+            subprocess.check_call([
+                self._pp.executable, '-y', '-v', 'error',
+                '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=10.606',
+                '-f', 'lavfi', '-i', 'sine=frequency=1000:sample_rate=48000:duration=9.000',
+                '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo:d=10.394',
+                '-filter_complex', '[0:a][1:a][2:a]concat=n=3:v=0:a=1[a]', '-map', '[a]',
+                base_wav,
+            ])
+
+            for ext in ('opus', 'webm'):
+                for force_kf in (False, True):
+                    src = os.path.join(d, f'mid_{force_kf}.{ext}')
+                    subprocess.check_call([
+                        self._pp.executable, '-y', '-v', 'error',
+                        '-i', base_wav, '-c:a', 'libopus', src,
+                    ])
+                    pp = ModifyChaptersPP(
+                        YoutubeDL({'quiet': True}),
+                        remove_sponsor_segments={'music_offtopic'},
+                        force_keyframes=force_kf)
+                    info = {
+                        'filepath': src,
+                        'title': 'test',
+                        'duration': 30,
+                        '__real_download': True,
+                        'sponsorblock_chapters': [{
+                            'start_time': 10.606,
+                            'end_time': 19.606,
+                            'category': 'music_offtopic',
+                            '_categories': [('music_offtopic', 10.606, 19.606, 'Non-Music')],
+                        }],
+                    }
+                    files_to_delete, _ = pp.run(info)
+                    for f in files_to_delete:
+                        if os.path.exists(f):
+                            os.remove(f)
+
+                    dec_wav = os.path.join(d, f'mid_dec_{force_kf}.{ext}.wav')
+                    subprocess.check_call([self._pp.executable, '-y', '-v', 'error', '-i', src, dec_wav])
+                    dur = self._pp._get_real_video_duration(dec_wav)
+                    self.assertAlmostEqual(dur, 21.0, delta=0.05, msg=f'{ext} force_kf={force_kf}')
+                    res = subprocess.run([
+                        self._pp.executable, '-v', 'info', '-ss', '10.70', '-i', dec_wav,
+                        '-af', 'volumedetect', '-f', 'null', '-',
+                    ], capture_output=True, text=True, check=True)
+                    max_vol = float(re.search(r'max_volume:\s*([-\d.]+)\s*dB', res.stderr).group(1))
+                    self.assertLess(max_vol, -40.0, msg=f'{ext} force_kf={force_kf} leaked audio')
 
 
 if __name__ == '__main__':

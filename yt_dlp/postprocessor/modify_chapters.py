@@ -5,7 +5,7 @@ import os
 from .common import PostProcessor
 from .ffmpeg import FFmpegPostProcessor, FFmpegSubtitlesConvertorPP
 from .sponsorblock import SponsorBlockPP
-from ..utils import PostProcessingError, orderedSet, prepend_extension
+from ..utils import PostProcessingError, determine_ext, orderedSet, prepend_extension, traverse_obj
 
 _TINY_CHAPTER_DURATION = 1
 DEFAULT_SPONSORBLOCK_CHAPTER_TITLE = '[SponsorBlock]: %(category_names)l'
@@ -310,9 +310,132 @@ class ModifyChaptersPP(FFmpegPostProcessor):
             new_chapters.append(c)
         return new_chapters
 
+    def _classify_streams(self, filename):
+        streams = self.get_metadata_object(filename).get('streams') or []
+        video_streams, audio_streams, attached_pics, sub_streams = [], [], [], []
+        for s in streams:
+            codec_type = s.get('codec_type')
+            if codec_type == 'video':
+                if traverse_obj(s, ('disposition', 'attached_pic')):
+                    attached_pics.append(s['index'])
+                else:
+                    video_streams.append(s['index'])
+            elif codec_type == 'audio':
+                audio_streams.append(s['index'])
+            elif codec_type == 'subtitle':
+                sub_streams.append(s['index'])
+        return video_streams, audio_streams, attached_pics, sub_streams
+
+    def _remove_chapters_reencode(
+            self, filename, out_file, concat_opts, video_streams, audio_streams, attached_pics, sub_streams):
+        filter_parts = []
+        concat_inputs = []
+        for seg_idx, opts in enumerate(concat_opts):
+            trim_args = ':'.join(
+                f'{key}={opts[opt]}'
+                for opt, key in (('inpoint', 'start'), ('outpoint', 'end'))
+                if opt in opts)
+            trim_expr = f'={trim_args}' if trim_args else ''
+            for v_idx, stream_idx in enumerate(video_streams):
+                label = f'[v{seg_idx}_{v_idx}]'
+                filter_parts.append(f'[0:{stream_idx}]trim{trim_expr},setpts=PTS-STARTPTS{label}')
+                concat_inputs.append(label)
+            for a_idx, stream_idx in enumerate(audio_streams):
+                label = f'[a{seg_idx}_{a_idx}]'
+                filter_parts.append(f'[0:{stream_idx}]atrim{trim_expr},asetpts=PTS-STARTPTS{label}')
+                concat_inputs.append(label)
+
+        if len(concat_opts) == 1:
+            out_labels = concat_inputs
+        else:
+            out_labels = (
+                [f'[vout_{i}]' for i in range(len(video_streams))]
+                + [f'[aout_{i}]' for i in range(len(audio_streams))])
+            filter_parts.append(
+                f'{"".join(concat_inputs)}concat=n={len(concat_opts)}'
+                f':v={len(video_streams)}:a={len(audio_streams)}{"".join(out_labels)}')
+
+        input_path_opts = [(filename, [])]
+        concat_file = None
+        if sub_streams:
+            concat_file = f'{out_file}.concat'
+            self.write_debug(f'Writing concat spec to {concat_file}')
+            with open(concat_file, 'w', encoding='utf-8') as f:
+                f.writelines(self._concat_spec([filename] * len(concat_opts), concat_opts))
+            input_path_opts.append((concat_file, ['-hide_banner', '-nostdin', '-f', 'concat', '-safe', '0']))
+
+        ext = determine_ext(out_file)
+        out_opts = ['-filter_complex', ';'.join(filter_parts)]
+        for label in out_labels:
+            out_opts.extend(['-map', label])
+        for i, stream_idx in enumerate(attached_pics):
+            out_opts.extend(['-map', f'0:{stream_idx}', f'-c:v:{len(video_streams) + i}', 'copy'])
+        if sub_streams:
+            out_opts.extend(['-map', '1:s', '-c:s', 'mov_text' if ext in ('mp4', 'mov', 'm4a') else 'copy'])
+        out_opts.extend(['-dn', '-ignore_unknown'])
+
+        try:
+            self.real_run_ffmpeg(input_path_opts, [(out_file, out_opts)])
+        finally:
+            if concat_file and os.path.exists(concat_file):
+                self._delete_downloaded_files(concat_file)
+
+    def _cut_audio_segment(self, in_file, out_file, opts, ext):
+        in_opts = ['-ss', opts['inpoint']] if 'inpoint' in opts else []
+        # -ss 0 after -i forces ffmpeg to discard packets before the seek target when stream-copying
+        out_opts = ['-ss', '0'] if 'inpoint' in opts else []
+        if 'outpoint' in opts:
+            duration = float(opts['outpoint']) - float(opts.get('inpoint', 0))
+            out_opts.extend(['-t', f'{duration:.6f}'])
+        out_opts.extend(self.stream_copy_opts(ext=ext))
+        self.real_run_ffmpeg([(in_file, in_opts)], [(out_file, out_opts)])
+
+    def _remove_chapters_audio_copy(self, filename, out_file, concat_opts):
+        ext = determine_ext(out_file)
+        if len(concat_opts) == 1:
+            self._cut_audio_segment(filename, out_file, concat_opts[0], ext)
+            return
+        if ext == 'mp3':
+            # concat demuxer seeks accurately on MP3 without needing per-segment files
+            self.concat_files([filename] * len(concat_opts), out_file, concat_opts)
+            return
+
+        seg_files, seg_opts, temp_files = [], [], []
+        try:
+            for idx, opts in enumerate(concat_opts):
+                if 'inpoint' not in opts:
+                    seg_files.append(filename)
+                    seg_opts.append(opts)
+                else:
+                    seg_file = prepend_extension(filename, f'seg{idx}.temp')
+                    self._cut_audio_segment(filename, seg_file, opts, ext)
+                    temp_files.append(seg_file)
+                    seg_files.append(seg_file)
+                    seg_opts.append({})
+            self.concat_files(seg_files, out_file, seg_opts)
+        finally:
+            if temp_files:
+                self._delete_downloaded_files(*temp_files, msg=None)
+
     def remove_chapters(self, filename, ranges_to_cut, concat_opts, force_keyframes=False):
+        out_file = prepend_extension(filename, 'temp')
+        has_inpoint = any('inpoint' in c for c in concat_opts)
+        if force_keyframes or (
+                has_inpoint and determine_ext(filename) not in FFmpegSubtitlesConvertorPP.SUPPORTED_EXTS):
+            video_streams, audio_streams, attached_pics, sub_streams = self._classify_streams(filename)
+            if force_keyframes and (video_streams or audio_streams):
+                self.to_screen(f'Re-encoding "{filename}" to cut at exact timestamps')
+                self.to_screen(f'Removing chapters from {filename}')
+                self._remove_chapters_reencode(
+                    filename, out_file, concat_opts,
+                    video_streams, audio_streams, attached_pics, sub_streams)
+                return out_file
+            if not force_keyframes and audio_streams and not video_streams and not attached_pics and not sub_streams:
+                self.to_screen(f'Removing chapters from {filename}')
+                self._remove_chapters_audio_copy(filename, out_file, concat_opts)
+                return out_file
+
         in_file = filename
-        out_file = prepend_extension(in_file, 'temp')
         if force_keyframes:
             in_file = self.force_keyframes(in_file, (t for c in ranges_to_cut for t in (c['start_time'], c['end_time'])))
         self.to_screen(f'Removing chapters from {filename}')
