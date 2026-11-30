@@ -18,6 +18,7 @@ from ..utils.traversal import traverse_obj
 
 class VidyardBaseIE(InfoExtractor):
     _HEADERS = {'Referer': 'https://play.vidyard.com/'}
+    _THUMBNAIL_QUALITIES = ('small', 'normal')
 
     def _get_formats_and_subtitles(self, sources, video_id):
         formats, subtitles = [], {}
@@ -77,23 +78,19 @@ class VidyardBaseIE(InfoExtractor):
         return self._download_json(
             f'https://play.vidyard.com/player/{video_id}.json', video_id)['payload']
 
-    def _process_video_json_thumbnails(self, json_data):
-        _QUALITIES = ('small', 'normal')
-        preference = qualities(_QUALITIES)
-        thumbnails = [{
-            'url': url_or_none(url),
-            'preference': preference(quality),
-        } for quality, url in traverse_obj(json_data, ('thumbnailUrls'), default={}).items() if preference(quality) != -1]
-
-        return {'thumbnails': thumbnails} if thumbnails else {}
-
     def _process_video_json(self, json_data, video_id):
         formats, subtitles = self._get_formats_and_subtitles(json_data['sources'], video_id)
         self._merge_subtitles(self._get_direct_subtitles(json_data.get('captions')), target=subtitles)
 
+        def thumbnail(*, quality):
+            preference = qualities(self._THUMBNAIL_QUALITIES)
+
+            def process(url):
+                return {'url': url, 'preference': preference(quality)} if url_or_none(url) else None
+            return process
+
         return {
             **self._get_additional_metadata(json_data['facadeUuid']),
-            **self._process_video_json_thumbnails(json_data),
             **traverse_obj(json_data, {
                 'id': ('facadeUuid', {str}),
                 'display_id': ('videoId', {int}, {str_or_none}),
@@ -102,6 +99,10 @@ class VidyardBaseIE(InfoExtractor):
                 'duration': ((
                     ('milliseconds', {float_or_none(scale=1000)}),
                     ('seconds', {int_or_none})), any),
+                'thumbnails': ('thumbnailUrls', (
+                    ('normal', {thumbnail(quality='normal')}),
+                    ('small', {thumbnail(quality='small')}),
+                ), filter),
                 'tags': ('tags', ..., 'name', {str}),
             }),
             'formats': formats,
