@@ -1,12 +1,13 @@
 import json
 import re
 import urllib.parse
+import xml.etree.ElementTree
 
 from .common import InfoExtractor
-from ..compat import compat_etree_fromstring
 from ..networking.exceptions import HTTPError
 from ..utils import (
     ExtractorError,
+    bug_reports_message,
     clean_html,
     determine_ext,
     float_or_none,
@@ -568,7 +569,7 @@ class FacebookIE(FacebookBaseIE):
                 vid_data, 'dash_manifest', 'playlist', 'dash_manifest_xml_string', 'manifest_xml', expected_type=str)
             if dash_manifest:
                 formats.extend(self._parse_mpd_formats(
-                    compat_etree_fromstring(urllib.parse.unquote_plus(dash_manifest)),
+                    xml.etree.ElementTree.fromstring(urllib.parse.unquote_plus(dash_manifest)),
                     mpd_url=url_or_none(vid_data.get('dash_manifest_url')) or mpd_url))
 
         def process_formats(info):
@@ -840,7 +841,14 @@ class FacebookIE(FacebookBaseIE):
                 ..., 'initialRouteInfo', 'route', 'rootView', 'props', 'is_age_gated', {bool},
             )):
                 self.raise_login_required('This video is age-restricted and requires authentication')
-            raise ExtractorError('Cannot parse data')
+            cookies = self._get_cookies('https://www.facebook.com/')
+            if cookies.get('c_user') and cookies.get('xs'):
+                raise ExtractorError('No video found')
+            raise ExtractorError(
+                'No video found. Check if this post is accessible in your '
+                f'browser without being logged-in. If it is not, then u{self._login_hint()[1:]}. '
+                'Otherwise, if the post is accessible in browser without being logged-in'
+                f'{bug_reports_message(before=",")}', expected=True)
 
         if len(video_data) > 1:
             entries = []
