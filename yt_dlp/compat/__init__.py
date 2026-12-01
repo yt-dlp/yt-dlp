@@ -13,19 +13,6 @@ class compat_HTMLParseError(ValueError):
     pass
 
 
-class _TreeBuilder(etree.TreeBuilder):
-    def doctype(self, name, pubid, system):
-        pass
-
-
-def compat_etree_fromstring(text):
-    return etree.XML(text, parser=etree.XMLParser(target=_TreeBuilder()))
-
-
-def compat_ord(c):
-    return c if isinstance(c, int) else ord(c)
-
-
 def compat_datetime_from_timestamp(timestamp):
     # Calling dt.datetime.fromtimestamp with negative timestamps throws error in Windows
     # Ref: https://github.com/yt-dlp/yt-dlp/issues/5185, https://github.com/python/cpython/issues/81708,
