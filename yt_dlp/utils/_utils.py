@@ -49,7 +49,6 @@ from . import traversal
 
 from ..compat import (
     compat_datetime_from_timestamp,
-    compat_etree_fromstring,
     compat_expanduser,
     compat_HTMLParseError,
 )
@@ -234,9 +233,15 @@ def partial_application(func):
 
 def find_xpath_attr(node, xpath, key, val=None):
     """ Find the xpath xpath[@key=val] """
-    assert re.match(r'^[a-zA-Z_-]+$', key)
-    expr = xpath + (f'[@{key}]' if val is None else f"[@{key}='{val}']")
-    return node.find(expr)
+    assert re.fullmatch(r'[a-zA-Z_-]+', key)
+    expr = f'{xpath}[@{key}]'
+    if val is None:
+        return node.find(expr)
+
+    val = str(val)
+    for n in node.iterfind(expr):
+        if n.get(key) == val:
+            return n
 
 
 def xpath_with_ns(path, ns_map):
@@ -259,6 +264,7 @@ def xpath_element(node, xpath, name=None, fatal=False, default=NO_DEFAULT):
     if isinstance(xpath, str):
         n = _find_xpath(xpath)
     else:
+        n = None
         for xp in xpath:
             n = _find_xpath(xp)
             if n is not None:
@@ -540,7 +546,6 @@ def clean_html(html):
 
 
 class LenientJSONDecoder(json.JSONDecoder):
-    # TODO: Write tests
     def __init__(self, *args, transform_source=None, ignore_extra=False, close_objects=0, **kwargs):
         self.transform_source, self.ignore_extra = transform_source, ignore_extra
         self._close_attempts = 2 * close_objects
@@ -575,7 +580,8 @@ class LenientJSONDecoder(json.JSONDecoder):
                     s = self._close_object(e)
                     if s is not None:
                         continue
-                raise type(e)(f'{e.msg} in {s[e.pos - 10:e.pos + 10]!r}', s, e.pos)
+                raise type(e)(
+                    f'{e.msg} in {e.doc[max(e.pos - 10, 0):e.pos + 10]!r}', e.doc, e.pos)
         assert False, 'Too many attempts to decode JSON'
 
 
@@ -2323,6 +2329,8 @@ class PagedList:
         return page_results
 
     def getslice(self, start=0, end=None):
+        if end is not None and start >= end:
+            return []
         return list(self._getslice(start, end))
 
     def _getslice(self, start, end):
@@ -3528,7 +3536,7 @@ def dfxp2srt(dfxp_data):
         for ns in v:
             dfxp_data = dfxp_data.replace(ns, k)
 
-    dfxp = compat_etree_fromstring(dfxp_data)
+    dfxp = xml.etree.ElementTree.fromstring(dfxp_data)
     out = []
     paras = dfxp.findall(_x('.//ttml:p')) or dfxp.findall('.//p')
 
@@ -4361,57 +4369,6 @@ class GeoUtils:
         addr_max = addr_min | (0xffffffff >> int(preflen))
         return str(socket.inet_ntoa(
             struct.pack('!L', random.randint(addr_min, addr_max))))
-
-
-# Both long_to_bytes and bytes_to_long are adapted from PyCrypto, which is
-# released into Public Domain
-# https://github.com/dlitz/pycrypto/blob/master/lib/Crypto/Util/number.py#L387
-
-def long_to_bytes(n, blocksize=0):
-    """long_to_bytes(n:long, blocksize:int) : string
-    Convert a long integer to a byte string.
-
-    If optional blocksize is given and greater than zero, pad the front of the
-    byte string with binary zeros so that the length is a multiple of
-    blocksize.
-    """
-    # after much testing, this algorithm was deemed to be the fastest
-    s = b''
-    n = int(n)
-    while n > 0:
-        s = struct.pack('>I', n & 0xffffffff) + s
-        n = n >> 32
-    # strip off leading zeros
-    for i in range(len(s)):
-        if s[i] != b'\000'[0]:
-            break
-    else:
-        # only happens when n == 0
-        s = b'\000'
-        i = 0
-    s = s[i:]
-    # add back some pad bytes.  this could be done more efficiently w.r.t. the
-    # de-padding being done above, but sigh...
-    if blocksize > 0 and len(s) % blocksize:
-        s = (blocksize - len(s) % blocksize) * b'\000' + s
-    return s
-
-
-def bytes_to_long(s):
-    """bytes_to_long(string) : long
-    Convert a byte string to a long integer.
-
-    This is (essentially) the inverse of long_to_bytes().
-    """
-    acc = 0
-    length = len(s)
-    if length % 4:
-        extra = (4 - length % 4)
-        s = b'\000' * extra + s
-        length = length + extra
-    for i in range(0, length, 4):
-        acc = (acc << 32) + struct.unpack('>I', s[i:i + 4])[0]
-    return acc
 
 
 def ohdave_rsa_encrypt(data, exponent, modulus):
