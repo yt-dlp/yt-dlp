@@ -430,10 +430,13 @@ jobs:
         include:
         - arch: 'x64'
           runner: windows-2025
+          python-version: '3.14'
         - arch: 'x86'
           runner: windows-2025
+          python-version: '3.14'
         - arch: 'arm64'
           runner: windows-11-arm
+          python-version: '3.14'
     env:
       CHANNEL: ${{ inputs.channel }}
       ORIGIN: ${{ needs.process.outputs.origin }}
@@ -448,7 +451,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          python-version: '3.14'
+          python-version: ${{ matrix.python-version }}
           architecture: ${{ matrix.arch }}
           check-latest: true
 
