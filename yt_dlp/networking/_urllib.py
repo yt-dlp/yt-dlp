@@ -305,7 +305,7 @@ class UrllibResponseAdapter(Response):
                     # data URLs or in-memory responses (e.g. gzip/deflate/brotli decoded)
                     position = underlying.tell()
                     # Avoid getbuffer(): it triggers the Python Buffer Protocol & creates a "lock" on the memory
-                    # Use seek() instead of getvalue(): 
+                    # Use seek() instead of getvalue():
                     # on PyPy, after a partial read, every call to getvalue() rebuilds the whole buffer
                     # https://github.com/pypy/pypy/blob/release-pypy3.12-v8.0.1/rpython/rlib/rStringIO.py#L129-L149
                     # https://github.com/pypy/pypy/blob/release-pypy3.12-v8.0.1/rpython/rlib/rStringIO.py#L42-L50
