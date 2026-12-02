@@ -74,7 +74,7 @@ Some additional considerations:
   then it is in violation of our threat model. Furthermore,
   **any issue unrelated to `--load-info-json` must be reproducible without using that option.**
 
-## Triage, Remediation & Disclosure
+## Triage
 
 We will try to triage all security vulnerability reports within 90 days.
 The maintainers of this project are unpaid volunteers who do this work as a hobby,
@@ -101,11 +101,15 @@ than the original we received, we may choose instead to publish the report recei
 After accepting the report as a GitHub security advisory (or converting an email to one),
 we may adjust the CVSS score and edit the details of the advisory as necessary.
 
+## Remediation
+
 As a reporter, you are not responsible for developing any patches for remediation of the
 vulnerability; this is the maintainers' responsibility. You are welcome to suggest a fix
 or submit a patch, but the maintainers may opt to remediate the problem another way.
 **Please do not start a temporary private fork for the GitHub security advisory.**
 If a temporary private fork is needed for some reason, please ask us and we will start one.
+
+## Publishing
 
 For all valid and accurate vulnerability reports, we will publish a security advisory
 to the GitHub Advisory Database and we will credit the reporter in the advisory.
