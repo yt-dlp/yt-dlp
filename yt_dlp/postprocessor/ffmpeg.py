@@ -479,6 +479,8 @@ class FFmpegExtractAudioPP(FFmpegPostProcessor):
             self.to_screen(f'Not converting audio {orig_path}; {_skip_msg}')
             return [], information
 
+        # self.check_version() fully initializes the PP and raises if ffmpeg is not found
+        self.check_version()
         filecodec = self.get_audio_codec(path)
         if filecodec is None:
             raise PostProcessingError('WARNING: unable to obtain file audio codec with ffprobe')
@@ -904,6 +906,8 @@ class FFmpegFixupTimestampPP(FFmpegFixupPostProcessor):
 
     @PostProcessor._restrict_to(images=False)
     def run(self, info):
+        # self.check_version() fully initializes the PP and raises if ffmpeg is not found
+        self.check_version()
         if not self._features.get('setts'):
             self.report_warning(
                 'A re-encode is needed to fix timestamps in older versions of ffmpeg. '
