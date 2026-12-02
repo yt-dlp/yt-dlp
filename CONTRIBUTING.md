@@ -823,3 +823,4 @@ The `pending-fixes` label is added when there are changes requested to a PR. Whe
 
 # EMBEDDING YT-DLP
 See [README.md#embedding-yt-dlp](README.md#embedding-yt-dlp) for instructions on how to embed yt-dlp in another Python program
+ Thank you for reading this.
