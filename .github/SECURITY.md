@@ -55,7 +55,7 @@ Therefore, certain classes of weaknesses are **out of scope**:
   since the behavior is documented. If the documentation does not clearly communicate the risk,
   then that is considered a *documentation bug* and can be reported publicly.
 
-Classes of weaknesses that are **in scope** include, but are not limited to:
+Classes of weaknesses that are **in scope** include (but are not limited to):
 
 - **Remote code execution** / arbitrary command injection
 - **Arbitrary file writes** / arbitrary file system modification
