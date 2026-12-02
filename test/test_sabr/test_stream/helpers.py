@@ -81,7 +81,7 @@ class MockBaseIO(io.BytesIO):
     def read(self, size=-1):
         data = super().read(size)
         if self._error and (self.tell() == len(self.getvalue())):
-            raise self._error  # noqa: TRY201
+            raise self._error
         return data
 
 
@@ -106,7 +106,7 @@ class SabrRequestHandler:
         except Exception as e:
             self.request_history.append(
                 SabrRequestDetails(request=request, error=e))
-            raise e
+            raise
 
         response_error = None
         fp = MockBaseIO()
