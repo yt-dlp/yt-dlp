@@ -11,7 +11,7 @@ We encourage you to use
 [GitHub's private vulnerability reporting](https://github.com/yt-dlp/yt-dlp/security/advisories/new).
 Or, if you don't have a GitHub account, you can email the report to `maintainers@yt-dlp.org`.
 
-## LLM / AI Policy
+## AI / LLM Policy
 
 The yt-dlp project has a strict
 ["No AI / No LLM" policy](https://github.com/yt-dlp/yt-dlp/blob/master/CONTRIBUTING.md#no-ai--no-llm-policy)
@@ -80,12 +80,17 @@ We will try to triage all security vulnerability reports within 90 days.
 The maintainers of this project are unpaid volunteers who do this work as a hobby,
 so in some cases triaging may take longer. Your patience is appreciated!
 
-If the reported issue is out of scope for our threat model, then we will reject the report
-by replying with a link to the "Scope & Threat Model" section of this security policy document.
+If the reported issue is out of scope for our threat model,
+then we will reject the report by replying with a link to the
+["Scope & Threat Model"](https://github.com/yt-dlp/yt-dlp/blob/master/SECURITY.md#scope--threat-model)
+section of this security policy document.
 
 If the report appears to have been fully written by an LLM but is reporting a valid
 vulnerability, we may ask the reporter to rewrite some or all of it in their own words.
 If the reporter refuses or is unable to comply, then we may reject the report.
+
+If a reporter submits an overabundance of bogus reports that violate our threat model
+or otherwise cannot be validated, then we may block said reporter from the yt-dlp organization.
 
 Sometimes we receive duplicate vulnerability reports. Duplicate reports that appear to be
 fully written by an LLM may be ignored until the original security advisory is published.
