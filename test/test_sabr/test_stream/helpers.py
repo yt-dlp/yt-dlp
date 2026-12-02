@@ -81,7 +81,7 @@ class MockBaseIO(io.BytesIO):
     def read(self, size=-1):
         data = super().read(size)
         if self._error and (self.tell() == len(self.getvalue())):
-            raise self._error
+            raise self._error  # noqa: TRY201
         return data
 
 
