@@ -53,8 +53,7 @@ if brotli:
 def _create_http_connection(http_class, source_address, *args, **kwargs):
     hc = http_class(*args, **kwargs)
 
-    if hasattr(hc, '_create_connection'):
-        hc._create_connection = create_connection
+    hc._create_connection = create_connection
 
     if source_address is not None:
         hc.source_address = (source_address, 0)
@@ -161,6 +160,7 @@ class HTTPHandler(urllib.request.AbstractHTTPHandler):
         if decoded_response is not None:
             resp = urllib.request.addinfourl(io.BytesIO(decoded_response), old_resp.headers, old_resp.url, old_resp.code)
             resp.msg = old_resp.msg
+            resp.reason = old_resp.reason
 
         return resp
 
@@ -175,8 +175,6 @@ def make_socks_conn_class(base_class, socks_proxy):
     proxy_args = make_socks_proxy_opts(socks_proxy)
 
     class SocksConnection(base_class):
-        _create_connection = create_connection
-
         def connect(self):
             self.sock = create_connection(
                 (proxy_args['addr'], proxy_args['port']),
@@ -317,7 +315,7 @@ class UrllibResponseAdapter(Response):
             return data
         except Exception as e:
             handle_response_read_exceptions(e)
-            raise e
+            raise
 
 
 def handle_sslerror(e: ssl.SSLError):
