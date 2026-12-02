@@ -71,7 +71,7 @@ Some additional considerations:
   the `--write-info-json` option, and thus it's expected to have been validated and sanitized by
   yt-dlp during generation. We do not consider manually crafted `--load-info-json` input to be
   within our threat model. If your issue cannot be demonstrated without using manually crafted
-  `--load-info-json` input, then it is not a security vulnerability. Furthermore,
+  `--load-info-json` input, then it is in violation of our threat model. Furthermore,
   **any issue unrelated to `--load-info-json` must be reproducible without using that option.**
 
 ## Triage, Remediation & Disclosure
