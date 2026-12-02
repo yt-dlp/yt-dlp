@@ -301,9 +301,15 @@ class UrllibResponseAdapter(Response):
                 # urllib's addinfourl does not close the underlying fp automatically when fully read
                 if isinstance(underlying, io.BytesIO):
                     # data URLs or in-memory responses (e.g. gzip/deflate/brotli decoded)
-                    with underlying.getbuffer() as view:
-                        fully_read = underlying.tell() >= len(view)
-                    if fully_read:
+                    position = underlying.tell()
+                    # Avoid getbuffer(): it triggers the Python Buffer Protocol & creates a "lock" on the memory
+                    # Use seek() instead of getvalue():
+                    # on PyPy, after a partial read, every call to getvalue() rebuilds the whole buffer
+                    # https://github.com/pypy/pypy/blob/release-pypy3.12-v8.0.1/rpython/rlib/rStringIO.py#L129-L149
+                    # https://github.com/pypy/pypy/blob/release-pypy3.12-v8.0.1/rpython/rlib/rStringIO.py#L42-L50
+                    size = underlying.seek(0, io.SEEK_END)
+                    underlying.seek(position)
+                    if position >= size:
                         self.close()
                 elif isinstance(underlying, io.BufferedReader) and amt is None:
                     # file URLs.
