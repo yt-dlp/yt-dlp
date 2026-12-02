@@ -18,7 +18,7 @@ Furthermore, all security reports must follow the guidelines listed below.
 
 ## Security Report Guidelines
 
-1. A valid security issue must be reproducible on the latest commit on the development branch (`master`).
+1. A valid security issue must be reproducible using the latest commit on the development branch (`master`).
 2. If the "vulnerability" is a documented behavior of the program, then it's **not a security vulnerability**. If the documentation does not clearly communicate the risk(s) of some documented behavior, then that is a *documentation bug* and should be reported publicly as such.
 3. If the impact of the vulnerability is *availability only* (e.g. if the vulnerability is a ReDoS or memory DoS), then **we do not consider it a security vulnerability**, and it should be reported publicly as a bug instead.
 4. Misuse of yt-dlp's Python API is **not a security vulnerability in yt-dlp**; it is a vulnerability in the external script or software that is misusing yt-dlp's API.
