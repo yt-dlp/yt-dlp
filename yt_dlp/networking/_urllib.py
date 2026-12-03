@@ -212,7 +212,8 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # Technically the Cookie header should be in unredirected_hdrs,
         # however in practice some may set it in normal headers anyway.
         # We will remove it here to prevent any leaks.
-        remove_headers = ['Cookie']
+        # Also remove the Authorization header to align behavior with RequestsRH.
+        remove_headers = ['Cookie', 'Authorization']
 
         new_method = get_redirect_method(req.get_method(), code)
         # only remove payload if method changed (e.g. POST to GET)
@@ -301,9 +302,15 @@ class UrllibResponseAdapter(Response):
                 # urllib's addinfourl does not close the underlying fp automatically when fully read
                 if isinstance(underlying, io.BytesIO):
                     # data URLs or in-memory responses (e.g. gzip/deflate/brotli decoded)
-                    with underlying.getbuffer() as view:
-                        fully_read = underlying.tell() >= len(view)
-                    if fully_read:
+                    position = underlying.tell()
+                    # Avoid getbuffer(): it triggers the Python Buffer Protocol & creates a "lock" on the memory
+                    # Use seek() instead of getvalue():
+                    # on PyPy, after a partial read, every call to getvalue() rebuilds the whole buffer
+                    # https://github.com/pypy/pypy/blob/release-pypy3.12-v8.0.1/rpython/rlib/rStringIO.py#L129-L149
+                    # https://github.com/pypy/pypy/blob/release-pypy3.12-v8.0.1/rpython/rlib/rStringIO.py#L42-L50
+                    size = underlying.seek(0, io.SEEK_END)
+                    underlying.seek(position)
+                    if position >= size:
                         self.close()
                 elif isinstance(underlying, io.BufferedReader) and amt is None:
                     # file URLs.

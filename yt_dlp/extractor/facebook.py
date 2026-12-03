@@ -32,6 +32,11 @@ from ..utils import (
 
 
 class FacebookBaseIE(InfoExtractor):
+    @property
+    def _is_logged_in(self):
+        cookies = self._get_cookies('https://www.facebook.com/')
+        return all((cookies.get('c_user'), cookies.get('xs')))
+
     @staticmethod
     def _parse_all_data_sjs(webpage):
         return traverse_obj(
@@ -810,7 +815,11 @@ class FacebookIE(FacebookBaseIE):
 
         if not video_data:
             # Video info not in first request, do a secondary request using
-            # tahoe player specific URL
+            # tahoe player specific URL. Logged-in users tend to need this
+            # fallback, and this endpoint is often only accessible
+            # to logged-in users. For reasons that aren't totally clear,
+            # using the chrome-99 impersonate target makes this succeed,
+            # while newer impersonate targets fail.
             tahoe_data = self._download_webpage(
                 self._VIDEO_PAGE_TAHOE_TEMPLATE % video_id, video_id,
                 data=urlencode_postdata({
@@ -827,7 +836,7 @@ class FacebookIE(FacebookBaseIE):
                 }),
                 headers={
                     'Content-Type': 'application/x-www-form-urlencoded',
-                })
+                }, impersonate='chrome-99', require_impersonation=self._is_logged_in)
             tahoe_js_data = self._parse_json(
                 self._search_regex(
                     r'for\s+\(\s*;\s*;\s*\)\s*;(.+)', tahoe_data,
@@ -836,14 +845,15 @@ class FacebookIE(FacebookBaseIE):
             video_data = extract_from_jsmods_instances(tahoe_js_data)
 
         if not video_data:
+            if self._is_logged_in:
+                raise ExtractorError('No video found')
+
             if get_first(self._parse_all_data_sjs(webpage), (
                 'require', ..., ..., ..., '__bbox', 'require', ..., ...,
                 ..., 'initialRouteInfo', 'route', 'rootView', 'props', 'is_age_gated', {bool},
             )):
                 self.raise_login_required('This video is age-restricted and requires authentication')
-            cookies = self._get_cookies('https://www.facebook.com/')
-            if cookies.get('c_user') and cookies.get('xs'):
-                raise ExtractorError('No video found')
+
             raise ExtractorError(
                 'No video found. Check if this post is accessible in your '
                 f'browser without being logged-in. If it is not, then u{self._login_hint()[1:]}. '
