@@ -2807,6 +2807,8 @@ def js_to_json(code, vars={}, *, strict=False):
             return 'null'
         elif v.startswith(('/*', '//', '!')) or v == ',':
             return ''
+        elif v.startswith(('.', '-.', '+.')):
+            return f'{"-" if v[0] == "-" else ""}0.{v.lstrip("+-.")}'
 
         if v[0] in STRING_QUOTES:
             v = re.sub(r'(?s)\${([^}]+)}', template_substitute, v[1:-1]) if v[0] == '`' else v[1:-1]
@@ -2850,6 +2852,7 @@ def js_to_json(code, vars={}, *, strict=False):
         void\s0|(?:(?<![0-9])[eE]|[a-df-zA-DF-Z_$])[.a-zA-Z_$0-9]*|
         \b(?:0[xX][0-9a-fA-F]+|(?<!\.)0+[0-7]+)(?:{SKIP_RE}:)?|
         [0-9]+(?={SKIP_RE}:)|
+        (?<![\d.])[-+]?\.[0-9]+|
         !+
         ''', fix_kv, code)
 

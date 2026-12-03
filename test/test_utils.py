@@ -1371,6 +1371,15 @@ class TestUtil(unittest.TestCase):
         on = js_to_json('[0.077, 7.06, 29.064, 169.0072]')
         self.assertEqual(json.loads(on), [0.077, 7.06, 29.064, 169.0072])
 
+        on = js_to_json('[0.077, 7.06, 29.064, 169.0072, -.2]')
+        self.assertEqual(json.loads(on), [0.077, 7.06, 29.064, 169.0072, -0.2])
+
+        on = js_to_json('{a: .14159, b: -.25, c: +.5, d: .2e3}')
+        self.assertEqual(json.loads(on), {'a': 0.14159, 'b': -0.25, 'c': 0.5, 'd': 200.0})
+
+        on = js_to_json('[1.5, 12.25, 1e3, {n: .5}, {n: -.125}]')
+        self.assertEqual(json.loads(on), [1.5, 12.25, 1000.0, {'n': 0.5}, {'n': -0.125}])
+
     def test_js_to_json_malformed(self):
         self.assertEqual(js_to_json('42a1'), '42"a1"')
         self.assertEqual(js_to_json('42a-1'), '42"a"-1')
