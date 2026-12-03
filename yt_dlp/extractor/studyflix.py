@@ -35,7 +35,7 @@ class StudyflixIE(InfoExtractor):
 
         return {
             'id': video_id,
-            'formats': self._extract_m3u8_formats(up_info['stream_urls'][0], video_id),
+            'formats': self._extract_m3u8_formats(up_info['stream_urls'][0], video_id, 'mp4'),
             'duration': parse_duration(up_info['duration']),
             **traverse_obj(up_info, {
                 'thumbnail': ('poster_url', {url_or_none}),
