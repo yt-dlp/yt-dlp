@@ -357,7 +357,7 @@ class HttpieFD(ExternalFD):
     EXE_NAME = 'http'
 
     def _make_cmd(self, tmpfilename, info_dict):
-        cmd = ['http', '--download', '--output', tmpfilename, info_dict['url']]
+        cmd = ['http', '--download', '--output', tmpfilename, '--', info_dict['url']]
 
         if info_dict.get('http_headers') is not None:
             for key, val in info_dict['http_headers'].items():

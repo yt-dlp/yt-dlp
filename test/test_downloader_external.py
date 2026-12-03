@@ -54,13 +54,22 @@ class TestHttpieFD(unittest.TestCase):
             downloader = HttpieFD(ydl, {})
             self.assertEqual(
                 downloader._make_cmd('test', TEST_INFO),
-                ['http', '--download', '--output', 'test', 'http://www.example.com/'])
+                ['http', '--download', '--output', 'test', '--', 'http://www.example.com/'])
 
             # Test cookie header is added
             ydl.cookiejar.set_cookie(http.cookiejar.Cookie(**TEST_COOKIE))
             self.assertEqual(
                 downloader._make_cmd('test', TEST_INFO),
-                ['http', '--download', '--output', 'test', 'http://www.example.com/', 'Cookie:test=ytdlp'])
+                ['http', '--download', '--output', 'test', '--', 'http://www.example.com/', 'Cookie:test=ytdlp'])
+
+            # Test a URL starting with a dash is passed after the `--` separator,
+            # so httpie cannot parse it as one of its own options, and that
+            # headers are still passed after the URL as request items.
+            # The cookie lookup requires a parseable URL, so stub it out
+            ydl.cookiejar.get_cookie_header = lambda url: None
+            self.assertEqual(
+                downloader._make_cmd('test', {'url': '--session=/tmp/sess', 'http_headers': {'X-Test': 'hello'}}),
+                ['http', '--download', '--output', 'test', '--', '--session=/tmp/sess', 'X-Test:hello'])
 
 
 class TestAxelFD(unittest.TestCase):
