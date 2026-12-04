@@ -634,7 +634,7 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(res_url, url)
         self.assertEqual(res_data, None)
 
-        smug_url = smuggle_url(url, {'a': 'b'})
+        smug_url = smuggle_url(url, {'a': 'b', 'c': 'old'})
         data = {'c': 'd'}
         smug_smug_url = smuggle_url(smug_url, data)
         self.assertEqual(data, {'c': 'd'})
