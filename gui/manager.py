@@ -223,6 +223,17 @@ def autostart_enabled():
         return False
 
 
+def autostart_points_elsewhere():
+    """Có mục khởi động cùng Windows của app nhưng trỏ tới file exe khác (bản cũ đã đổi tên)."""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+            value, _ = winreg.QueryValueEx(key, RUN_NAME)
+    except OSError:
+        return False
+    return os.path.normcase(sys.executable) not in os.path.normcase(value)
+
+
 def set_autostart(enabled):
     import winreg
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:

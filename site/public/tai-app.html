@@ -179,7 +179,7 @@
   <h2 id="cai-dat">Cài trong <em>một phút</em></h2>
   <p class="sub">Không cần tài khoản. Video lưu thẳng vào máy bạn.</p>
   <div class="steps">
-    <div class="step"><p>Bấm <b>Tải cho Windows</b>, đặt file <b>yt-dlp-studio.exe</b> vào một thư mục cố định (ví dụ D:\Apps).</p></div>
+    <div class="step"><p>Bấm <b>Tải cho Windows</b>, đặt file <b>yt-dlp-studio-&lt;phiên bản&gt;.exe</b> vào một thư mục cố định (ví dụ D:\Apps).</p></div>
     <div class="step"><p>Nháy đúp để mở. Nếu Windows hiện <b>"Windows protected your PC"</b>, bấm <b>More info → Run anyway</b>.</p></div>
     <div class="step"><p>Dán link vào ô, chọn chất lượng, bấm <b>Tải xuống</b>. Xem file ở tab <b>Thư viện</b>.</p></div>
   </div>
@@ -202,6 +202,13 @@
 <script>
 fetch('/latest.json', { cache: 'no-store' }).then(r => r.json()).then(m => {
   document.getElementById('ver').textContent = 'Phiên bản ' + m.version;
+  document.querySelectorAll('a[href="/yt-dlp-studio.exe"]').forEach(a => {
+    a.setAttribute('download', 'yt-dlp-studio-' + m.version + '.exe');
+    a.title = 'yt-dlp-studio-' + m.version + '.exe';
+  });
+  document.querySelectorAll('.ctas a[href="/yt-dlp-studio.exe"], .final a[href="/yt-dlp-studio.exe"]').forEach(a => {
+    a.lastChild.textContent = ' Tải cho Windows (v' + m.version + ')';
+  });
   const mb = m.size ? (m.size / 1048576).toFixed(1) + ' MB · ' : '';
   document.getElementById('meta').textContent = mb + 'Windows 10 / 11 · 64-bit · không cần cài đặt';
   if (m.date) document.getElementById('date').textContent = 'Cập nhật ' + new Date(m.date).toLocaleDateString('vi-VN');

@@ -931,6 +931,10 @@ def fetch_manifest():
         return json.load(r)
 
 
+VERSIONED_NAME = re.compile(r'yt-dlp-studio-\d+(?:\.\d+)+\.exe', re.IGNORECASE)
+update_target = {'path': None}
+
+
 def check_update():
     if not update_lock.acquire(blocking=False):
         return
@@ -948,7 +952,9 @@ def check_update():
             return  # chạy từ mã nguồn: chỉ báo, không thay file
 
         exe = Path(sys.executable)
-        new, old = exe.with_name(exe.stem + '.new.exe'), exe.with_name(exe.stem + '.old.exe')
+        new, old = exe.with_name('yt-dlp-studio.new.exe'), exe.with_name('yt-dlp-studio.old.exe')
+        # File tải về có tên kèm phiên bản (yt-dlp-studio-1.4.9.exe) thì đổi tên theo bản mới cho đúng
+        target = exe.with_name(f'yt-dlp-studio-{latest}.exe') if VERSIONED_NAME.fullmatch(exe.name) else exe
         set_update(status='downloading', progress=0)
         req = urllib.request.Request(manifest['url'], headers={'User-Agent': f'yt-dlp-studio/{STUDIO_VERSION}'})
         digest = hashlib.sha256()
@@ -966,7 +972,8 @@ def check_update():
             raise ValueError('File cập nhật bị lỗi (sai mã kiểm tra), sẽ thử lại sau')
         old.unlink(missing_ok=True)
         os.replace(exe, old)
-        os.replace(new, exe)
+        os.replace(new, target)
+        update_target['path'] = str(target)
         set_update(status='ready', progress=100)
     except Exception as e:  # noqa: BLE001
         set_update(status='error', error=str(e)[:300])
@@ -976,7 +983,13 @@ def check_update():
 
 def update_loop():
     if getattr(sys, 'frozen', False):
-        old = Path(sys.executable).with_name(Path(sys.executable).stem + '.old.exe')
+        old = Path(sys.executable).with_name('yt-dlp-studio.old.exe')
+        # Bật khởi động cùng Windows mà file đã đổi tên theo phiên bản: trỏ lại đúng file mới
+        try:
+            if manager.autostart_supported() and manager.autostart_points_elsewhere():
+                manager.set_autostart(True)
+        except OSError:
+            pass
         for delay in (2, 5, 15, 40):  # bản cũ có thể chưa thoát hẳn ngay
             time.sleep(delay)
             try:
@@ -1006,7 +1019,8 @@ def has_active_jobs():
 def restart_into_new_version():
     keep = [a for a in sys.argv[1:] if a in ('--background', '--no-browser')]
     # PYINSTALLER_RESET_ENVIRONMENT: bản mới tự giải nén riêng, không dùng thư mục tạm của bản này
-    subprocess.Popen([sys.executable, '--after-update', *keep], close_fds=True,
+    exe = update_target['path'] or sys.executable
+    subprocess.Popen([exe, '--after-update', *keep], close_fds=True,
                      env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT='1', YTDLP_STUDIO_CLEAN='1'),
                      creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
     stop_tunnel()
