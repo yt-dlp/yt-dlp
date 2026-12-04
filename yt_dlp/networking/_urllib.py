@@ -219,6 +219,7 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # We also strip the Proxy-Authorization header to align
         # our behavior with a pending CPython security patch PR:
         # - https://github.com/python/cpython/pull/157584
+        # - https://github.com/python/cpython/issues/157583
         # Since we are overriding this method where part of the CPython
         # fix is being applied, we'll need to keep it in our remove_headers
         remove_headers = ['Cookie', 'Proxy-Authorization']
@@ -229,6 +230,7 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # before stripping any other potentially sensitive headers.
         # NB: There is a pending CPython PR to strip Authorization:
         # - https://github.com/python/cpython/pull/11292
+        # - https://github.com/python/cpython/issues/77842
         # However, since we are overriding the method where the
         # CPython fix is being applied, we'll still need our fix
         if _should_strip_sensitive_headers(req.full_url, newurl):
