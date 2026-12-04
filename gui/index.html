@@ -1289,7 +1289,7 @@ async function loadSettings() {
         <div class="ctl"><button class="btn btn-ghost btn-sm" id="setCopyLink">Sao chép link</button>
           <a class="btn btn-ghost btn-sm" href="${esc(APP_PAGE)}" target="_blank" rel="noopener">Mở trang</a></div></div>
       <div class="srow"><div class="lbl"><b>ffmpeg</b><span>Cần để ghép video chất lượng cao và chuyển sang MP3</span></div>
-        <div class="ctl">${dot(s.ffmpeg, 'Đã cài', 'Chưa cài · chạy: winget install ffmpeg')}</div></div>
+        <div class="ctl">${dot(s.ffmpeg, 'Đã có', s.tools && s.tools.status === 'downloading' ? `Đang tự tải ${s.tools.progress || 0}%` : 'Chưa có · app tự tải khi mở lại (cần mạng)')}</div></div>
       <div class="srow"><div class="lbl"><b>Khởi động cùng Windows</b><span>App chạy nền ngay khi bật máy (cần cho truy cập từ xa)</span></div>
         <div class="ctl">${s.autostart == null ? '<span class="state" style="color:var(--dim)">Chỉ có ở bản exe</span>' : local
           ? `<label class="tg"><input type="checkbox" id="setAutostart" ${s.autostart ? 'checked' : ''}><i></i></label>` : dot(s.autostart, 'Đang bật', 'Đang tắt')}</div></div>
@@ -1412,9 +1412,20 @@ $('#pillStudio').onclick = async () => {
       $('#pillLogout').onclick = async () => { await api('/api/logout', {}).catch(() => {}); location.reload(); };
     }
     const p = $('#pillFfmpeg');
-    p.querySelector('.dot').classList.add(state.config.ffmpeg ? 'ok' : 'warn');
-    p.title = state.config.ffmpeg ? 'Có ffmpeg: ghép video chất lượng cao, chuyển MP3' : 'Không có ffmpeg: chỉ tải được file có sẵn, không chuyển MP3';
-    p.lastChild.textContent = state.config.ffmpeg ? 'ffmpeg sẵn sàng' : 'thiếu ffmpeg';
+    const paintTools = () => {
+      const t = state.config.tools || {};
+      const busy = !state.config.ffmpeg && (t.status === 'downloading' || t.status === 'idle');
+      const dot = p.querySelector('.dot');
+      dot.classList.toggle('ok', !!state.config.ffmpeg);
+      dot.classList.toggle('warn', !state.config.ffmpeg);
+      p.title = state.config.ffmpeg ? 'Có ffmpeg: ghép video chất lượng cao, chuyển MP3'
+        : busy ? 'Lần đầu mở app: đang tự tải ffmpeg và deno, xong là tải được mọi video'
+        : 'Không tải được ffmpeg' + (t.error ? ': ' + t.error : '') + '. Kiểm tra mạng rồi mở lại app.';
+      p.lastChild.textContent = state.config.ffmpeg ? 'ffmpeg sẵn sàng'
+        : busy ? `đang tải ffmpeg ${t.progress || 0}%` : 'thiếu ffmpeg';
+      if (busy) setTimeout(async () => { try { state.config = await api('/api/config'); } catch {} paintTools(); }, 1500);
+    };
+    paintTools();
   } catch {}
   refreshJobs();
   setInterval(refreshJobs, 700);

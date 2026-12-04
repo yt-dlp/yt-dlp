@@ -65,7 +65,7 @@ jobs:
       - name: Cai thu vien
         run: |
           python -m pip install -U pip
-          python -m pip install -e ".[default]" pyinstaller==6.22.0 pywebview==6.2.1
+          python -m pip install -e ".[default,curl-cffi]" pyinstaller==6.22.0 pywebview==6.2.1
 
       - name: Build exe
         run: |

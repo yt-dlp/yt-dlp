@@ -49,8 +49,75 @@ from studio_version import STUDIO_VERSION, UPDATE_URL  # noqa: E402
 # Máy nào có ổ D thì lưu ở D, không thì vào thư mục Downloads của người dùng
 DEFAULT_FOLDER = r'D:\Downloads\yt-dlp' if os.path.isdir('D:\\') else str(Path.home() / 'Downloads' / 'yt-dlp')
 PORT = int(os.environ.get('YTDLP_STUDIO_PORT') or 8765)  # đổi cổng chỉ để chạy thử
-HAS_FFMPEG = shutil.which('ffmpeg') is not None
-JS_RUNTIMES = {name: {} for name in ('deno', 'node', 'bun') if shutil.which(name)} or {'deno': {}}
+# Bộ công cụ đi kèm (ffmpeg, ffprobe, deno): máy nào chưa có thì app tự tải về một lần
+TOOLS_DIR = Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'yt-dlp-studio' / 'tools'
+TOOLS_URL = 'https://github.com/luanlengoc1991-art/yt-dlp/releases/download/studio-tools-v1/studio-tools-win64.zip'
+TOOLS_SHA256 = '400d1c1b538b8f0d9d3ff096bcd0022b59e53b10e22d98cecaee6db4f79cf8a7'
+TOOLS_SIZE = 120366298
+if (TOOLS_DIR / 'ffmpeg.exe').is_file():
+    os.environ['PATH'] = str(TOOLS_DIR) + os.pathsep + os.environ.get('PATH', '')
+
+
+def detect_tools():
+    global HAS_FFMPEG, JS_RUNTIMES
+    HAS_FFMPEG = shutil.which('ffmpeg') is not None
+    JS_RUNTIMES = {name: {} for name in ('deno', 'node', 'bun') if shutil.which(name)} or {'deno': {}}
+
+
+HAS_FFMPEG = False
+JS_RUNTIMES = {'deno': {}}
+detect_tools()
+tools = {'status': 'ready' if HAS_FFMPEG and shutil.which('deno') else 'idle', 'progress': 0, 'error': None}
+tools_ready = threading.Event()
+if tools['status'] == 'ready':
+    tools_ready.set()
+
+
+def ensure_tools():
+    """Tải ffmpeg + deno về TOOLS_DIR nếu máy chưa có, kiểm sha256 rồi giải nén."""
+    if tools_ready.is_set():
+        return
+    if sys.platform != 'win32':
+        tools['status'] = 'ready'
+        tools_ready.set()
+        return
+    import zipfile
+    tmp = TOOLS_DIR.with_name('tools-download.zip')
+    for attempt in range(3):
+        try:
+            tools.update(status='downloading', progress=0, error=None)
+            TOOLS_DIR.parent.mkdir(parents=True, exist_ok=True)
+            req = urllib.request.Request(TOOLS_URL, headers={'User-Agent': f'yt-dlp-studio/{STUDIO_VERSION}'})
+            digest = hashlib.sha256()
+            done = 0
+            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp, 'wb') as out:
+                while True:
+                    chunk = resp.read(1 << 16)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+                    digest.update(chunk)
+                    done += len(chunk)
+                    tools['progress'] = min(99, done * 100 // TOOLS_SIZE)
+            if digest.hexdigest() != TOOLS_SHA256:
+                raise ValueError('File tải về bị lỗi (sai sha256)')
+            staging = TOOLS_DIR.with_name('tools-new')
+            shutil.rmtree(staging, ignore_errors=True)
+            with zipfile.ZipFile(tmp) as zf:
+                zf.extractall(staging)
+            shutil.rmtree(TOOLS_DIR, ignore_errors=True)
+            staging.rename(TOOLS_DIR)
+            tmp.unlink(missing_ok=True)
+            if str(TOOLS_DIR) not in os.environ.get('PATH', '').split(os.pathsep):
+                os.environ['PATH'] = str(TOOLS_DIR) + os.pathsep + os.environ.get('PATH', '')
+            detect_tools()
+            tools.update(status='ready', progress=100)
+            break
+        except Exception as e:
+            tools.update(status='error', error=str(e))
+            tmp.unlink(missing_ok=True)
+            time.sleep(5 * (attempt + 1))
+    tools_ready.set()
 QUALITIES = {'best', '2160', '1440', '1080', '720', '480', '360'}
 AUDIO_FORMATS = {'mp3', 'm4a', 'best'}
 
@@ -354,6 +421,9 @@ def release_slot():
 
 
 def run_job(job, options):
+    if not tools_ready.is_set():
+        update_job(job, status='starting')
+        tools_ready.wait(timeout=1800)
     if not wait_for_slot(job):
         update_job(job, status='cancelled')
         return
@@ -691,6 +761,7 @@ class Handler(BaseHTTPRequestHandler):
                 'studio_version': STUDIO_VERSION,
                 'ytdlp_version': YTDLP_VERSION,
                 'ffmpeg': HAS_FFMPEG,
+                'tools': tools,
                 'app_path': sys.executable if getattr(sys, 'frozen', False) else None,
                 'is_remote': self.is_remote(),
             })
@@ -698,6 +769,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({
                 'version': YTDLP_VERSION,
                 'ffmpeg': HAS_FFMPEG,
+                'tools': tools,
                 'default_folder': download_folder(),
                 'studio_version': STUDIO_VERSION,
                 'remote': self.is_remote(),
@@ -1134,6 +1206,7 @@ def main():
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
     print(f'yt-dlp Studio {STUDIO_VERSION} đang chạy tại {url}')
     threading.Thread(target=update_loop, daemon=True).start()
+    threading.Thread(target=ensure_tools, daemon=True).start()
     if tunnel_enabled():
         # Có tunnel: chạy liên tục để truy cập được từ xa, không tự tắt khi đóng cửa sổ
         start_tunnel(port)
