@@ -264,7 +264,6 @@ class ProxyHandler(urllib.request.BaseHandler):
             req.add_header('Ytdl-socks-proxy', proxy)
             # yt-dlp's http/https handlers do wrapping the socket with socks
             return None
-
         return urllib.request.ProxyHandler.proxy_open(
             self, req, proxy, None)
 
