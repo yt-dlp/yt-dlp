@@ -988,8 +988,19 @@ def update_loop():
         time.sleep(3)
     while True:
         check_update()
-        # Lỗi mạng thì thử lại sớm, bình thường kiểm tra 1 tiếng một lần
-        time.sleep(900 if update['status'] == 'error' else 3600)
+        if update['status'] == 'ready' and getattr(sys, 'frozen', False):
+            # Bắt buộc lên bản mới: chờ các lượt tải đang chạy xong rồi tự khởi động lại
+            while has_active_jobs():
+                time.sleep(15)
+            restart_into_new_version()
+            return
+        # Lỗi mạng thì thử lại sớm, bình thường kiểm tra 10 phút một lần
+        time.sleep(300 if update['status'] == 'error' else 600)
+
+
+def has_active_jobs():
+    with jobs_lock:
+        return any(j.get('status') not in ('done', 'error', 'cancelled') for j in jobs.values())
 
 
 def restart_into_new_version():

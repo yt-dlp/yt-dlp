@@ -1364,7 +1364,7 @@ async function pollUpdate() {
   if (u.status === 'ready') {
     box.hidden = false; btn.hidden = false;
     $('#updTitle').textContent = `Đã có phiên bản ${u.latest}, sẵn sàng cập nhật`;
-    $('#updNotes').textContent = u.notes || 'Bấm "Cập nhật ngay" hoặc mở lại app lần sau sẽ tự dùng bản mới.';
+    $('#updNotes').textContent = 'App sẽ tự khởi động lại sang bản mới khi các lượt tải đang chạy xong. ' + (u.notes || '');
   } else if (u.status === 'downloading' || u.status === 'available') {
     box.hidden = false; btn.hidden = true;
     $('#updTitle').textContent = `Đang tải phiên bản ${u.latest}… ${u.progress ? Math.round(u.progress) + '%' : ''}`;
