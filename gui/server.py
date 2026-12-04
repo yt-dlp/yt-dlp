@@ -119,6 +119,8 @@ def ensure_tools():
             tmp.unlink(missing_ok=True)
             time.sleep(5 * (attempt + 1))
     tools_ready.set()
+
+
 QUALITIES = {'best', '2160', '1440', '1080', '720', '480', '360'}
 AUDIO_FORMATS = {'mp3', 'm4a', 'best'}
 
