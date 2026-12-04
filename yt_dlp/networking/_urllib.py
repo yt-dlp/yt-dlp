@@ -228,12 +228,12 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # recalculated for the redirected request using the cookiejar,
         # but we need to actually check if this is a cross-origin redirect
         # before stripping any other potentially sensitive headers.
-        # There is a pending CPython PR to strip Authorization:
-        # - https://github.com/python/cpython/pull/11292
-        # - https://github.com/python/cpython/issues/77842
-        # However, since we are overriding the method where the
-        # CPython fix is being applied, we'll still need our fix
         if _should_strip_sensitive_headers(req.full_url, newurl):
+            # There is a pending CPython PR to strip Authorization:
+            # - https://github.com/python/cpython/pull/11292
+            # - https://github.com/python/cpython/issues/77842
+            # However, since we are overriding the method where the
+            # CPython fix is being applied, we'll still need our fix
             remove_headers.append('Authorization')
 
         new_method = get_redirect_method(req.get_method(), code)
