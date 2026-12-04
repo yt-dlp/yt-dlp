@@ -57,9 +57,12 @@ class TedTalkIE(TedBaseIE):
             'tags': ['culture', 'sound', 'communication'],
             'upload_date': '20140627',
             'release_date': '20130610',
-            'formats': 'mincount:48',
+            'formats': 'mincount:29',
         },
-         'params': {'skip_download': 'm3u8'},
+        'params': {
+            'skip_download': 'm3u8',
+            'extractor_args': {'tedtalk': {'dub_languages': ['original', 'ru']}},
+        },
      }]
 
     def _real_extract(self, url):
@@ -68,61 +71,57 @@ class TedTalkIE(TedBaseIE):
         talk_info = self._search_nextjs_data(webpage, display_id)['props']['pageProps']['videoData']
         video_id = talk_info['id']
         player_data = talk_info.get('videoPlayerData') or {}
+        dubs_data = {
+            dub['languageCode']: dub['url']
+            for dub in traverse_obj(player_data, (
+            'dubbedVideoStreams', lambda _, v: v.get('languageCode') and url_or_none(v.get('url'))))
+        }
+        arguments = self._configuration_arg('dub_languages', ['original'])
+        if 'all' in arguments:
+            arguments = ['original', *sorted(dubs_data)]
 
         http_url = None
         formats, subtitles = [], {}
-        for format_id, resources in (player_data.get('resources') or {}).items():
-            if format_id == 'hls':
-                stream_url = url_or_none(try_get(resources, lambda x: x['stream']))
-                if not stream_url:
-                    continue
-                m3u8_formats, m3u8_subs = self._extract_m3u8_formats_and_subtitles(
-                    stream_url, video_id, 'mp4', m3u8_id=format_id, fatal=False)
-                formats.extend(m3u8_formats)
-                subtitles = self._merge_subtitles(subtitles, m3u8_subs)
-                continue
-
-            if not isinstance(resources, list):
-                continue
-            if format_id == 'h264':
-                for resource in resources:
-                    h264_url = resource.get('file')
-                    if not h264_url:
+        if 'original' in arguments:
+            for format_id, resources in (player_data.get('resources') or {}).items():
+                if format_id == 'hls':
+                    stream_url = url_or_none(try_get(resources, lambda x: x['stream']))
+                    if not stream_url:
                         continue
-                    bitrate = int_or_none(resource.get('bitrate'))
-                    formats.append({
-                        'url': h264_url,
-                        'format_id': f'{format_id}-{bitrate}k',
-                        'tbr': bitrate,
-                    })
-                    if re.search(r'\d+k', h264_url):
-                        http_url = h264_url
-            elif format_id == 'rtmp':
-                streamer = talk_info.get('streamer')
-                if not streamer:
+                    m3u8_formats, m3u8_subs = self._extract_m3u8_formats_and_subtitles(
+                        stream_url, video_id, 'mp4', m3u8_id=format_id, fatal=False)
+                    formats.extend(m3u8_formats)
+                    subtitles = self._merge_subtitles(subtitles, m3u8_subs)
                     continue
-                formats.extend({
-                    'format_id': '{}-{}'.format(format_id, resource.get('name')),
-                    'url': streamer,
-                    'play_path': resource['file'],
-                    'ext': 'flv',
-                    'width': int_or_none(resource.get('width')),
-                    'height': int_or_none(resource.get('height')),
-                    'tbr': int_or_none(resource.get('bitrate')),
-                } for resource in resources if resource.get('file'))
 
-        for dub in traverse_obj(player_data, ('dubbedVideoStreams', lambda _, v: url_or_none(v['url']))):
-            dub_url = dub['url']
-
-            lang = traverse_obj(dub, ('languageCode', {str}))
-            if determine_ext(dub_url) == 'm3u8':
-                fmts, _ = self._extract_m3u8_formats_and_subtitles(
-                    dub_url, video_id, 'mp4', m3u8_id=join_nonempty('hls', lang), fatal=False, )
-                for f in fmts:
-                    if f.get('vcodec') == 'none':
-                        f['language'] = lang
-                        f['language_preference'] = -10
-                        formats.append(f)
+                if not isinstance(resources, list):
+                    continue
+                if format_id == 'h264':
+                    for resource in resources:
+                        h264_url = resource.get('file')
+                        if not h264_url:
+                            continue
+                        bitrate = int_or_none(resource.get('bitrate'))
+                        formats.append({
+                            'url': h264_url,
+                            'format_id': f'{format_id}-{bitrate}k',
+                            'tbr': bitrate,
+                        })
+                        if re.search(r'\d+k', h264_url):
+                            http_url = h264_url
+                elif format_id == 'rtmp':
+                    streamer = talk_info.get('streamer')
+                    if not streamer:
+                        continue
+                    formats.extend({
+                        'format_id': '{}-{}'.format(format_id, resource.get('name')),
+                        'url': streamer,
+                        'play_path': resource['file'],
+                        'ext': 'flv',
+                        'width': int_or_none(resource.get('width')),
+                        'height': int_or_none(resource.get('height')),
+                        'tbr': int_or_none(resource.get('bitrate')),
+                    } for resource in resources if resource.get('file'))
 
         if http_url:
             m3u8_formats = [f for f in formats if f.get('protocol') == 'm3u8' and f.get('vcodec') != 'none']
@@ -151,6 +150,28 @@ class TedTalkIE(TedBaseIE):
                 'format_id': 'audio',
                 'vcodec': 'none',
             })
+
+        for lang in dubs_data:
+            dub_url = dubs_data[lang]
+
+            if lang in arguments:
+                if determine_ext(dub_url) == 'm3u8':
+                    fmts, m3u8_subs = self._extract_m3u8_formats_and_subtitles(
+                        dub_url, video_id, 'mp4', m3u8_id=join_nonempty('hls', lang), fatal=False)
+                    if not subtitles:
+                        subtitles = self._merge_subtitles(subtitles, m3u8_subs)
+                    for f in fmts:
+                        f['language'] = lang
+                        f['language_preference'] = -arguments.index(lang)
+                        formats.append(f)
+
+        orig_pref = -arguments.index('original') if 'original' in arguments else None
+
+        for f in formats:
+            if orig_pref is not None:
+                f.setdefault('language_preference', orig_pref)
+            if f.get('vcodec') == 'none':
+                f['quality'] = {'low': 1, 'medium': 2, 'high': 3}.get(f.get('format_note'))
 
         if not formats:
             external = player_data.get('external') or {}
