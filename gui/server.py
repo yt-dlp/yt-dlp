@@ -1005,13 +1005,14 @@ def update_loop():
     while True:
         check_update()
         if update['status'] == 'ready' and getattr(sys, 'frozen', False):
-            # Bắt buộc lên bản mới: chờ các lượt tải đang chạy xong rồi tự khởi động lại
-            while has_active_jobs():
-                time.sleep(15)
+            # Bắt buộc lên bản mới: chờ các lượt tải đang chạy xong (tối đa 30 phút) rồi tự khởi động lại
+            deadline = time.monotonic() + 30 * 60
+            while has_active_jobs() and time.monotonic() < deadline:
+                time.sleep(10)
             restart_into_new_version()
             return
-        # Lỗi mạng thì thử lại sớm, bình thường kiểm tra 10 phút một lần
-        time.sleep(300 if update['status'] == 'error' else 600)
+        # Lỗi mạng thì thử lại sau 1 phút, bình thường kiểm tra 2 phút một lần
+        time.sleep(60 if update['status'] == 'error' else 120)
 
 
 def has_active_jobs():
