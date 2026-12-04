@@ -228,7 +228,7 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # recalculated for the redirected request using the cookiejar,
         # but we need to actually check if this is a cross-origin redirect
         # before stripping any other potentially sensitive headers.
-        # NB: There is a pending CPython PR to strip Authorization:
+        # There is a pending CPython PR to strip Authorization:
         # - https://github.com/python/cpython/pull/11292
         # - https://github.com/python/cpython/issues/77842
         # However, since we are overriding the method where the
