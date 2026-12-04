@@ -224,14 +224,17 @@ def autostart_enabled():
 
 
 def autostart_points_elsewhere():
-    """Có mục khởi động cùng Windows của app nhưng trỏ tới file exe khác (bản cũ đã đổi tên)."""
+    """Mục khởi động cùng Windows trỏ tới file exe cũ cùng thư mục, đã mất vì bị đổi tên khi cập nhật."""
     import winreg
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
             value, _ = winreg.QueryValueEx(key, RUN_NAME)
     except OSError:
         return False
-    return os.path.normcase(sys.executable) not in os.path.normcase(value)
+    path = value.split('"')[1] if value.startswith('"') and value.count('"') >= 2 else value.split(' ')[0]
+    if os.path.normcase(path) == os.path.normcase(sys.executable) or os.path.exists(path):
+        return False
+    return os.path.normcase(os.path.dirname(path)) == os.path.normcase(os.path.dirname(sys.executable))
 
 
 def set_autostart(enabled):
