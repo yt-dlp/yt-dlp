@@ -21,23 +21,26 @@ concurrency:
   group: studio-release
   cancel-in-progress: false
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   release:
+    name: Build va phat hanh
     runs-on: windows-latest
+    permissions:
+      contents: write  # tao GitHub Release
     defaults:
       run:
         shell: pwsh
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
 
@@ -79,12 +82,14 @@ jobs:
           if (-not (Test-Path dist/yt-dlp-studio.exe) -or (Get-Item dist/yt-dlp-studio.exe).Length -lt 5MB) { throw 'Build exe that bai' }
 
       - name: Tao Release
+        env:
+          STUDIO_VER: ${{ steps.ver.outputs.version }}
         run: |
-          $v = '${{ steps.ver.outputs.version }}'
+          $v = $env:STUDIO_VER
           $exe = Get-Item dist/yt-dlp-studio.exe
           $manifest = [ordered]@{
             version = $v
-            url     = "https://github.com/${{ github.repository }}/releases/download/studio-v$v/yt-dlp-studio.exe"
+            url     = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/download/studio-v$v/yt-dlp-studio.exe"
             sha256  = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
             size    = $exe.Length
             notes   = (Get-Content notes.txt -Raw).Trim()

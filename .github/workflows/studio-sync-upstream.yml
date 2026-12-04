@@ -1,0 +1,63 @@
+# Tu dong theo kip yt-dlp goc: khi yt-dlp/yt-dlp ra ban moi (YouTube, TikTok... doi cach chan),
+# gop ban do vao nhanh studio roi chay Studio Release. Cac may dang dung app tu len ban moi.
+# Lich chay chi hoat dong tu nhanh mac dinh (master), nen file nay co ca o master lan studio.
+name: Studio Sync Upstream
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: studio-sync-upstream
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  sync:
+    name: Gop yt-dlp goc
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # day ban gop len nhanh studio
+      actions: write  # chay Studio Release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: studio
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Gop ban yt-dlp moi nhat
+        id: merge
+        run: |
+          latest=$(gh release view -R yt-dlp/yt-dlp --json tagName -q .tagName)
+          git fetch --no-tags https://github.com/yt-dlp/yt-dlp.git "refs/tags/${latest}:refs/tags/upstream-${latest}"
+          if git merge-base --is-ancestor "upstream-${latest}" HEAD; then
+            echo "Da co yt-dlp ${latest}, khong can lam gi"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-commit --no-ff "upstream-${latest}" || true
+          # Token cua Actions khong duoc sua workflow: giu nguyen .github cua nhanh studio
+          git restore --source=HEAD --staged --worktree -- .github
+          git clean -fdq -- .github
+          if git diff --name-only --diff-filter=U | grep -q .; then
+            echo "::error::Gop yt-dlp ${latest} bi xung dot, can sua tay"
+            git diff --name-only --diff-filter=U
+            exit 1
+          fi
+          git commit --no-edit -m "Studio: cap nhat yt-dlp len ${latest}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:studio
+          echo "version=${latest}" >> "$GITHUB_OUTPUT"
+
+      - name: Phat hanh ban app moi
+        if: steps.merge.outputs.version != ''
+        env:
+          YTDLP_VERSION: ${{ steps.merge.outputs.version }}
+        run: |
+          gh workflow run studio-release.yml -R "$REPO" --ref studio -f notes="Cap nhat yt-dlp len ${YTDLP_VERSION}"

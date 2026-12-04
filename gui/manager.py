@@ -10,6 +10,7 @@ import subprocess
 import sys
 from ctypes import wintypes
 from pathlib import Path
+import contextlib
 
 VIDEO_EXTS = {'.mp4', '.mkv', '.webm', '.mov', '.avi', '.flv', '.m4v', '.ts'}
 AUDIO_EXTS = {'.mp3', '.m4a', '.opus', '.ogg', '.wav', '.flac', '.aac', '.weba'}
@@ -243,7 +244,5 @@ def set_autostart(enabled):
         if enabled:
             winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, f'"{sys.executable}" --background')
         else:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 winreg.DeleteValue(key, RUN_NAME)
-            except FileNotFoundError:
-                pass

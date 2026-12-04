@@ -2,6 +2,7 @@
 
 Chạy: python gui/server.py  (mở http://127.0.0.1:8765 trong trình duyệt)
 """
+import contextlib
 import hashlib
 import hmac
 import json
@@ -831,7 +832,7 @@ class Handler(BaseHTTPRequestHandler):
             if path in LOCAL_ONLY:
                 return self.send_json({'error': 'Chỉ làm được trên chính máy tính'}, 403)
 
-        if path.startswith('/api/library/') or path.startswith('/api/settings') or path in ('/api/quit', '/api/pick-folder'):
+        if path.startswith(('/api/library/', '/api/settings')) or path in ('/api/quit', '/api/pick-folder'):
             return self.manage(path, data)
 
         if path == '/api/info':
@@ -1200,10 +1201,8 @@ def main():
             setattr(sys, name, open(os.devnull, 'w', encoding='utf-8'))
         else:
             # App khác bật nền với stdout là NUL / ống: Windows dùng cp1252, in chữ "đ" làm sập app.
-            try:
+            with contextlib.suppress(Exception):
                 getattr(sys, name).reconfigure(encoding='utf-8', errors='replace')
-            except Exception:
-                pass
 
     if '--set-password' in sys.argv:
         # yt-dlp-studio.exe --set-password "mật khẩu mới"
@@ -1238,10 +1237,8 @@ def main():
     elif not no_window:
         threading.Thread(target=watchdog, daemon=True).start()
     if no_window:
-        try:
+        with contextlib.suppress(KeyboardInterrupt):
             server.serve_forever()
-        except KeyboardInterrupt:
-            pass
         return
     threading.Thread(target=server.serve_forever, daemon=True).start()
     # Cửa sổ riêng: đóng cửa sổ thì app vẫn chạy tiếp nếu còn video đang tải (watchdog tự tắt khi xong) hoặc có tunnel.
