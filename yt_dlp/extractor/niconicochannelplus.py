@@ -14,6 +14,7 @@ from ..cookies import LenientSimpleCookie
 from ..utils import (
     ExtractorError,
     OnDemandPagedList,
+    encode_data_uri,
     filter_dict,
     int_or_none,
     jwt_decode_hs256,
@@ -486,6 +487,13 @@ class NiconicoChannelPlusIE(NicoChannelBaseIE):
         headers['Fc_site_id'] = self._get_fanclub_site_id(url)
         return self._download_api_json(url, *args, headers=headers, **kwargs)['data']
 
+    def _process_preview(self, fmt):
+        m3u8_doc = self._download_webpage(fmt['url'], fmt['format_id'])
+        m3u8_doc = re.sub(r'#EXT-X-KEY:METHOD=NONE\n#EXT-X-MAP:URI=.+/blank/.+\n#EXT-X-DISCONTINUITY[\s\S]*',
+                          '#EXT-X-ENDLIST', m3u8_doc)
+        fmt['url'] = encode_data_uri(m3u8_doc.encode(), 'application/x-mpegurl')
+        fmt['format_id'] += '-preview'
+
     def _real_extract(self, url):
         video_id = self._match_video_id(url).group('id')
 
@@ -497,11 +505,22 @@ class NiconicoChannelPlusIE(NicoChannelBaseIE):
         if live_status == 'is_upcoming':
             formats = []
         elif video_info.get('video'):
-            session_id = self._download_channel_data(
-                url, f'/video_pages/{video_id}/session_ids', video_id, data=json.dumps(session_payload).encode(),
-                headers={'content-type': 'application/json'}, note='Downloading video session')['session_id']
-            formats = self._extract_m3u8_formats(
-                video_info['video_stream']['authenticated_url'].format(session_id=session_id), video_id)
+            if video_info.get('video_vendor_id') == 2:
+                m3u8_url = self._download_channel_data(url, f'/video_pages/{video_id}/domand_content_access', video_id,
+                                                       note='Downloading video url')['content_url']
+                formats = self._extract_m3u8_formats(m3u8_url, video_id)
+                if self._configuration_arg('preview', ie_key='niconicochannelplus'):
+                    for fmt in formats:
+                        self._process_preview(fmt)
+                else:
+                    self.report_warning('Use --extractor-args "niconicochannelplus:preview=1" to download '
+                                        'preview if you see "ERROR: Initialization frag..."', only_once=True)
+            else:
+                session_id = self._download_channel_data(
+                    url, f'/video_pages/{video_id}/session_ids', video_id, data=json.dumps(session_payload).encode(),
+                    headers={'content-type': 'application/json'}, note='Downloading video session')['session_id']
+                formats = self._extract_m3u8_formats(
+                    video_info['video_stream']['authenticated_url'].format(session_id=session_id), video_id)
         elif video_info.get('audio'):
             audio_url = self._download_channel_data(
                 url, f'/video_pages/{video_id}/content_access', video_id)['resource']
