@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 import functools
 import http.client
 import io
@@ -218,9 +217,9 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # however in practice some may set it in normal headers anyway.
         # We will remove it here to prevent any leaks.
         # We also strip the Proxy-Authorization header to align
-        # our behavior with a pending upstream security patch PR:
+        # our behavior with a pending CPython security patch PR:
         # - https://github.com/python/cpython/pull/157584
-        # Since we are overriding this method where part of the upstream
+        # Since we are overriding this method where part of the CPython
         # fix is being applied, we'll need to keep it in our remove_headers
         remove_headers = ['Cookie', 'Proxy-Authorization']
 
@@ -228,10 +227,10 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # recalculated for the redirected request using the cookiejar,
         # but we need to actually check if this is a cross-origin redirect
         # before stripping any other potentially sensitive headers.
-        # NB: There is a pending upstream PR to strip Authorization:
+        # NB: There is a pending CPython PR to strip Authorization:
         # - https://github.com/python/cpython/pull/11292
         # However, since we are overriding the method where the
-        # upstream fix is being applied, we'll still need our fix
+        # CPython fix is being applied, we'll still need our fix
         if _should_strip_sensitive_headers(req.full_url, newurl):
             remove_headers.append('Authorization')
 
@@ -261,24 +260,10 @@ class ProxyHandler(urllib.request.BaseHandler):
         proxy = select_proxy(req.get_full_url(), self.proxies)
         if proxy is None:
             return
-        parsed_proxy = urllib.parse.urlparse(proxy)
-        if parsed_proxy.scheme.lower() in ('socks4', 'socks4a', 'socks5', 'socks5h'):
+        if urllib.parse.urlparse(proxy).scheme.lower() in ('socks4', 'socks4a', 'socks5', 'socks5h'):
             req.add_header('Ytdl-socks-proxy', proxy)
             # yt-dlp's http/https handlers do wrapping the socket with socks
             return None
-
-        # TODO @yt-dlp/core: The following block aligns our
-        # behavior with a pending upstream security patch PR:
-        # - https://github.com/python/cpython/pull/157584
-        # Remove when it has landed in all non-EOL Python versions
-        user_pass = parsed_proxy.netloc.rpartition('@')[0]
-        user, delim, passwd = user_pass.partition(':')
-        if user and delim and passwd:
-            # Strip user:passwd from proxy URL so that unpatched urllib doesn't add its own header
-            proxy = parsed_proxy._replace(netloc=parsed_proxy.netloc.removeprefix(f'{user_pass}@')).geturl()
-            creds = base64.b64encode(
-                f'{urllib.parse.unquote(user)}:{urllib.parse.unquote(passwd)}'.encode()).decode('ascii')
-            req.add_unredirected_header('Proxy-authorization', f'Basic {creds}')
 
         return urllib.request.ProxyHandler.proxy_open(
             self, req, proxy, None)
