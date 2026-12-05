@@ -55,7 +55,7 @@ default = [
     "requests>=2.32.2,<3",
     "urllib3>=2.0.2,<3",
     "websockets>=13.0",
-    "yt-dlp-ejs==0.8.0",
+    "yt-dlp-ejs==0.9.0",
 ]
 curl-cffi = [
     "curl-cffi>=0.5.10,!=0.6.*,!=0.7.*,!=0.8.*,!=0.9.*,<0.18 ; implementation_name == 'cpython'",
@@ -78,7 +78,7 @@ pin = [
     "requests==2.34.2",
     "urllib3==2.8.0",
     "websockets==17.4",
-    "yt-dlp-ejs==0.8.0",
+    "yt-dlp-ejs==0.9.0",
 ]
 pin-curl-cffi = [
     "certifi==2026.11.20 ; implementation_name == 'cpython'",
