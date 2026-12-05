@@ -2915,6 +2915,16 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         return any(expected in reason for expected in AGE_GATE_REASONS for reason in reasons)
 
     @staticmethod
+    def _is_gated_community(player_response):
+        if traverse_obj(player_response, ('playabilityStatus', 'status')) != 'LOGIN_REQUIRED':
+            return False
+
+        # NB: This is a different reason than "Sign in to confirm you're not a bot":
+        # errorScreen.playerInterstitialRenderer.content.interstitialViewModel.description.content
+        # is present as "This helps protect our community" on web clients only.
+        return traverse_obj(player_response, ('playabilityStatus', 'reason')) == 'Please sign in'
+
+    @staticmethod
     def _is_unplayable(player_response):
         return traverse_obj(player_response, ('playabilityStatus', 'status')) == 'UNPLAYABLE'
 
@@ -3159,11 +3169,20 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 and (self._is_unplayable(pr) or self._is_error_response(pr))
                 and webpage and 'made for kids' in webpage
             ):
+                # We assume the user is not authenticated if using android_vr or visionos
+                append_client('ios_producer')
                 # Is a JS runtime available?
                 if any(p.is_available() for p in self._jsc_director.providers.values()):
                     append_client('web_embedded')
-                if not self.is_authenticated:
-                    append_client('ios_producer')
+
+            # web_embedded can work around sign-in request present on some non-agegated videos
+            if self._is_gated_community(pr):
+                append_client('web_embedded')
+                # There are other cases that lead here, so keep our message somewhat vague
+                self.to_screen(
+                    f'{video_id}: One or more player clients are being asked to sign in; '
+                    f'some formats may be missing without authentication. {self._youtube_login_hint}',
+                    only_once=True)
 
             # web_embedded can work around age-gate and age-verification for some embeddable videos
             if self._is_agegated(pr) and variant != 'web_embedded':
