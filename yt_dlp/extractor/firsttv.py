@@ -1,13 +1,16 @@
+import re
 import urllib.parse
 
 from .common import InfoExtractor
 from ..utils import (
+    ExtractorError,
     determine_ext,
     float_or_none,
     int_or_none,
     join_nonempty,
     mimetype2ext,
     parse_qs,
+    str_or_none,
     unescapeHTML,
     unified_strdate,
     url_or_none,
@@ -28,7 +31,7 @@ class FirstTVIE(InfoExtractor):
             'id': '40049',
             'ext': 'mp4',
             'title': 'Гость Людмила Сенчина. Наедине со всеми. Выпуск от 12.02.2015',
-            'thumbnail': r're:https?://.+/.+\.jpg',
+            'thumbnail': r're:https?://.+/.+\.[jJ][pP][gG]',
             'upload_date': '20150212',
             'duration': 2694,
         },
@@ -40,7 +43,7 @@ class FirstTVIE(InfoExtractor):
             'id': '364746',
             'ext': 'mp4',
             'title': 'Весенняя аллергия. Доброе утро. Фрагмент выпуска от 07.04.2016',
-            'thumbnail': r're:https?://.+/.+\.jpg',
+            'thumbnail': r're:https?://.+/.+\.[jJ][pP][gG]',
             'upload_date': '20160407',
             'duration': 179,
             'formats': 'mincount:3',
@@ -50,20 +53,21 @@ class FirstTVIE(InfoExtractor):
         'url': 'https://www.1tv.ru/news/issue/2016-12-01/14:00',
         'info_dict': {
             'id': '14:00',
-            'title': 'Выпуск программы «Время» в 20:00   1 декабря 2016 года. Новости. Первый канал',
-            'thumbnail': 'https://static.1tv.ru/uploads/photo/image/8/big/338448_big_8fc7eb236f.jpg',
+            'title': 'Выпуск программы «Время» в 20:00 от 01.12.2016. Новости. Первый канал',
+            'thumbnail': 'https://www.1tv.ru/resources/images/social-stub-image.jpg',
         },
         'playlist_count': 13,
     }, {
-        # has timestamp; has item.uid but not item.id
+        # has timestamp
         'url': 'https://www.1tv.ru/shows/segodnya-vecherom/vypuski/avtory-odnogo-hita-segodnya-vecherom-vypusk-ot-03-05-2025',
         'info_dict': {
-            'id': '270411',
+            'id': '810771',
             'ext': 'mp4',
             'title': 'Авторы одного хита. Сегодня вечером. Выпуск от 03.05.2025',
-            'thumbnail': r're:https?://.+/.+\.jpg',
+            'thumbnail': r're:https?://.+/.+\.[jJ][pP][gG]',
             'timestamp': 1746286020,
             'upload_date': '20250503',
+            'duration': 7268,
         },
         'params': {'skip_download': 'm3u8'},
     }, {
@@ -124,13 +128,54 @@ class FirstTVIE(InfoExtractor):
         display_id = self._match_id(url)
 
         webpage = self._download_webpage(url, display_id)
-        playlist_url = urllib.parse.urljoin(url, self._html_search_regex(
+        playlist_url = self._html_search_regex(
             r'data-playlist-url=(["\'])(?P<url>(?:(?!\1).)+)\1',
-            webpage, 'playlist url', group='url'))
+            webpage, 'playlist url', default=None, group='url')
 
-        item_ids = traverse_obj(parse_qs(playlist_url), 'video_id', 'videos_ids[]', 'news_ids[]')
+        if playlist_url:
+            playlist_url = urllib.parse.urljoin(url, playlist_url)
+            item_ids = traverse_obj(parse_qs(playlist_url), 'video_id', 'videos_ids[]', 'news_ids[]')
+            data = self._download_json(playlist_url, display_id)
+        elif content_id := self._html_search_meta('ya:ovs:content_id', webpage, default=None):
+            video_id = self._search_regex(r'^(\d+)', content_id, 'video id')
+            item_ids = [video_id]
+            data = self._download_json(
+                urllib.parse.urljoin(url, '/video_materials.json'), display_id,
+                query={'video_id': video_id, 'single': 'true'})
+        elif mobj := re.search(r'\\?"uid\\?"\s*:\s*(?P<uid>\d+)\s*,\s*\\?"type\\?"\s*:\s*(?P<type>\d+)', webpage):
+            video_uid, video_type = mobj.group('uid'), int(mobj.group('type'))
+            query_key = {
+                11: 'news_id',
+                12: 'video_id',
+                13: 'ug_video_id',
+                16: 'collection_id',
+            }.get(video_type, 'video_id')
+            query = {query_key: video_uid}
+            if video_type in (11, 12):
+                query['single'] = 'true'
+                item_ids = [video_uid]
+            else:
+                item_ids = None
+            data = self._download_json(
+                urllib.parse.urljoin(url, '/video_materials.json'), display_id, query=query)
+        else:
+            nextjs_data = self._search_nextjs_v13_data(webpage, display_id, fatal=False)
+            item_ids = traverse_obj(nextjs_data, (
+                ..., 'playerSlot', ..., 'data', 'fragments',
+                lambda _, v: v['videoMaterialPresent'], 'id', {str_or_none}))
+            if not item_ids:
+                fragments = self._search_regex(
+                    r'\\?"fragments\\?"\s*:\s*\[([^\]]+)\]',
+                    webpage, 'fragments', default='')
+                item_ids = re.findall(r'\\?"id\\?"\s*:\s*(\d+)', fragments)
+            if not item_ids:
+                raise ExtractorError('Unable to extract video id')
+            data = self._download_json(
+                urllib.parse.urljoin(url, '/video_materials.json'), display_id,
+                query={'news_id': item_ids[0]})
+
         items = traverse_obj(
-            self._download_json(playlist_url, display_id),
+            data,
             lambda _, v: v['uid'] and (str(v['uid']) in item_ids if item_ids else True))
 
         return self.playlist_result(
