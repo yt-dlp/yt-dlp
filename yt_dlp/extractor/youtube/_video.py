@@ -1883,7 +1883,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
     _DEFAULT_PLAYER_JS_VERSION = 'actual'
     _DEFAULT_PLAYER_JS_VARIANT_STS_V5 = 'tv'
-    _DEFAULT_PLAYER_JS_VARIANT_STS_V8 = 'tv_tcl'
+    _DEFAULT_PLAYER_JS_VARIANT_STS_V8 = 'tcl'
     _PLAYER_JS_VARIANT_MAP_STS_V5 = {
         # 5-digit STS variants
         'main': 'player_ias.vflset/en_US/base.js',
