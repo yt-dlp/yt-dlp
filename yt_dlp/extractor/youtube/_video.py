@@ -3178,8 +3178,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             # web_embedded can work around sign-in request present on some non-agegated videos
             if self._is_gated_community(pr):
                 append_client('web_embedded')
+                # There are other cases that lead here, so keep our message somewhat vague
                 self.to_screen(
-                    f'{video_id}: This video requires most player clients to be signed-in; '
+                    f'{video_id}: This video requires one or more player clients to be signed-in; '
                     f'some formats may be missing without authentication. {self._youtube_login_hint}',
                     only_once=True)
 
