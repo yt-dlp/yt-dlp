@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+import uuid
 import warnings
 
 from ..compat.compat_utils import passthrough_module
@@ -56,6 +57,33 @@ def make_dir(path, to_screen=None):
         if to_screen is not None:
             to_screen(f'Unable to create directory: {e}')
         return False
+
+
+def number_of_digits(number):
+    return len('%d' % number)
+
+
+def random_uuidv4():
+    return str(uuid.uuid4())
+
+
+def encodeArgument(s):
+    return s if isinstance(s, str) else s.decode('ascii')
+
+
+def bytes_to_long(s):
+    return int.from_bytes(s, 'big')
+
+
+def long_to_bytes(n, blocksize=0):
+    n = int(n)
+    if n <= 0:
+        return bytes(blocksize) if blocksize > 0 else b'\x00'
+
+    length = (n.bit_length() + 7) // 8
+    if blocksize > 0:
+        length += -length % blocksize
+    return n.to_bytes(length, 'big')
 
 
 compiled_regex_type = type(re.compile(''))
