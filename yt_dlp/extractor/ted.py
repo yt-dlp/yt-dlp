@@ -3,12 +3,12 @@ import re
 
 from .common import InfoExtractor
 from ..utils import (
-    int_or_none,
     determine_ext,
+    int_or_none,
     join_nonempty,
-    traverse_obj,
     parse_duration,
     str_to_int,
+    traverse_obj,
     try_get,
     unified_strdate,
     url_or_none,
@@ -151,8 +151,7 @@ class TedTalkIE(TedBaseIE):
                 'vcodec': 'none',
             })
 
-        for lang in dubs_data:
-            dub_url = dubs_data[lang]
+        for lang, dub_url in dubs_data.items():
 
             if lang in arguments:
                 if determine_ext(dub_url) == 'm3u8':
