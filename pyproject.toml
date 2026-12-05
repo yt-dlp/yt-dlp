@@ -55,7 +55,7 @@ default = [
     "requests>=2.32.2,<3",
     "urllib3>=2.0.2,<3",
     "websockets>=13.0",
-    "yt-dlp-ejs==0.8.0",
+    "yt-dlp-ejs==0.9.0",
 ]
 curl-cffi = [
     "curl-cffi>=0.5.10,!=0.6.*,!=0.7.*,!=0.8.*,!=0.9.*,<0.18 ; implementation_name == 'cpython'",
@@ -69,8 +69,8 @@ deno = [
 pin = [
     "brotli==1.2.1 ; implementation_name == 'cpython' and sys_platform != 'ios'",
     "brotlicffi==1.2.1.0 ; implementation_name != 'cpython'",
-    "certifi==2026.10.23",
-    "charset-normalizer==3.5.2",
+    "certifi==2026.11.20",
+    "charset-normalizer==3.5.3",
     "idna==3.20",
     "mutagen==1.48.1",
     "pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'",
@@ -78,10 +78,10 @@ pin = [
     "requests==2.34.2",
     "urllib3==2.8.0",
     "websockets==17.4",
-    "yt-dlp-ejs==0.8.0",
+    "yt-dlp-ejs==0.9.0",
 ]
 pin-curl-cffi = [
-    "certifi==2026.10.23 ; implementation_name == 'cpython'",
+    "certifi==2026.11.20 ; implementation_name == 'cpython'",
     "cffi==2.1.1 ; implementation_name == 'cpython'",
     "curl-cffi==0.17.0 ; implementation_name == 'cpython'",
     "pycparser==3.12 ; implementation_name == 'cpython'",

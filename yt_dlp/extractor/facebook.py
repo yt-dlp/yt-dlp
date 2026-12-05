@@ -493,7 +493,11 @@ class FacebookIE(FacebookBaseIE):
             media = traverse_obj(post, (..., 'attachments', ..., lambda k, v: (
                 k == 'media' and str(v['id']) == video_id and v['__typename'] == 'Video')), expected_type=dict)
             title = get_first(media, ('title', 'text'))
-            description = get_first(media, ('creation_story', 'comet_sections', 'message', 'story', 'message', 'text'))
+            description = (
+                get_first(media, ('creation_story', 'comet_sections', 'message', 'story', 'message', 'text'))
+                or traverse_obj(post, (
+                    lambda _, v: video_id in traverse_obj(v, ('attachments', ..., 'media', 'id', {str_or_none})),
+                    'message', 'text', {str.strip}, filter, any)))
             page_title = title or self._html_search_regex((
                 r'<h2\s+[^>]*class="uiHeaderTitle"[^>]*>(?P<content>[^<]*)</h2>',
                 r'(?s)<span class="fbPhotosPhotoCaption".*?id="fbPhotoPageCaption"><span class="hasCaption">(?P<content>.*?)</span>',
@@ -992,18 +996,21 @@ class FacebookReelIE(InfoExtractor):
     _VALID_URL = r'https?://(?:[\w-]+\.)?facebook\.com/reel/(?P<id>\d+)'
     IE_NAME = 'facebook:reel'
     _TESTS = [{
+        # TODO: fix comment_count and repost_count extraction
         'url': 'https://www.facebook.com/reel/1195289147628387',
-        'md5': 'aeb0153ecb2eaacdf2dc2bf88f593fef',
+        'md5': '9882da548b31f8e9ba0c1d6acb239f24',
         'info_dict': {
             'id': '1195289147628387',
             'ext': 'mp4',
-            'title': '9.7K views · 352 reactions | When your trying to help your partner out with an arrest and #FAAFO games begin. Let the “Slapathon” commence!! 👊👋 | Beast Camp Training',
-            'description': 'md5:5a767dc7e78718667b150a7facc4a34f',
-            'uploader': '9.7K views &#xb7; 352 reactions | When your trying to help your partner out with an arrest and #FAAFO games begin. Let the &#x201c;Slapathon&#x201d; commence!! &#x1f44a;&#x1f44b; | Beast Camp Training',
+            'title': r're:.+ views · .+ reactions \| When your trying to help your partner .+ \| Beast Camp Training',
+            'description': r're:When your trying to help your partner out with an arrest and #FAAFO games begin\. Let .+',
+            'uploader': 'Beast Camp Training',
             'uploader_id': '100040874179269',
+            'view_count': int,
+            'concurrent_view_count': int,
             'duration': 9.579,
-            'thumbnail': r're:https?://scontent\.fitm\d-1\.fna\.fbcdn\.net/.+',
-            'timestamp': 1637502609,
+            'thumbnail': r're:https://[\w.-]+\.fbcdn\.net/.+_n\.jpg',
+            'timestamp': 1637502604,
             'upload_date': '20211121',
             'comment_count': int,
             'repost_count': int,
