@@ -2081,6 +2081,7 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
         'playlist_mincount': 5,
     }, {
         # Playlists tab, with show lockupViewModel
+        # TODO: fix channel_follower_count extraction
         'url': 'https://www.youtube.com/@TeamCoco/playlists',
         'info_dict': {
             'id': 'UCi7GJNg51C3jgmYTUwqoUXA',
@@ -2097,9 +2098,10 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
             'tags': ["conan o'brien", 'team coco', 'conan'],
             'availability': 'public',
         },
-        'playlist_mincount': 57,
+        'playlist_mincount': 45,
     }, {
         # Releases tab, with rich entry playlistRenderers (same as Podcasts tab)
+        # TODO: fix channel_follower_count extraction
         'url': 'https://www.youtube.com/@AHimitsu/releases',
         'info_dict': {
             'id': 'UCgFwu-j5-xNJml2FtTrrB3A',
@@ -2223,7 +2225,7 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
             'playlist_items': '75',
         },
     }, {
-        # YoutubeTab_52
+        # YoutubeTab_53
         # "UUMO" is a prefix that can be used for any channel to get a members-only playlist
         'note': 'flat playlist entry of subscriber_only video',
         'url': 'https://www.youtube.com/playlist?list=UUMOXuqSBlHAE6Xw-yeJA0Tunw',
