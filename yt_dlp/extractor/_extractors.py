@@ -498,7 +498,10 @@ from .dw import (
     DWArticleIE,
 )
 from .ebaumsworld import EbaumsWorldIE
-from .ebay import EbayIE
+from .ebay import (
+    EbayIE,
+    EbayLiveIE,
+)
 from .egghead import (
     EggheadCourseIE,
     EggheadLessonIE,
@@ -872,7 +875,9 @@ from .khanacademy import (
 )
 from .kick import (
     KickClipIE,
+    KickClipsIE,
     KickIE,
+    KickVideosIE,
     KickVODIE,
 )
 from .kicker import KickerIE
@@ -896,11 +901,7 @@ from .kuwo import (
     KuwoMvIE,
     KuwoSingerIE,
 )
-from .la7 import (
-    LA7IE,
-    LA7PodcastEpisodeIE,
-    LA7PodcastIE,
-)
+from .la7 import LA7IE
 from .laracasts import (
     LaracastsIE,
     LaracastsPlaylistIE,
@@ -1398,10 +1399,6 @@ from .peloton import (
     PelotonLiveIE,
 )
 from .performgroup import PerformGroupIE
-from .periscope import (
-    PeriscopeIE,
-    PeriscopeUserIE,
-)
 from .pgatour import PGATourIE
 from .philharmoniedeparis import PhilharmonieDeParisIE
 from .phoenix import PhoenixIE
@@ -1846,6 +1843,7 @@ from .streamable import StreamableIE
 from .streamcz import StreamCZIE
 from .streetvoice import StreetVoiceIE
 from .stripchat import StripchatIE
+from .studyflix import StudyflixIE
 from .stv import STVPlayerIE
 from .subsplash import (
     SubsplashIE,
@@ -2098,6 +2096,7 @@ from .twitter import (
     TwitterAmplifyIE,
     TwitterBroadcastIE,
     TwitterCardIE,
+    TwitterEventIE,
     TwitterIE,
     TwitterShortenerIE,
     TwitterSpacesIE,
