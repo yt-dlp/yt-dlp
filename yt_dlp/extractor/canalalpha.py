@@ -92,7 +92,7 @@ class CanalAlphaIE(InfoExtractor):
             }),
         } for video in traverse_obj(media_data, ('video', 'mp4', lambda _, v: url_or_none(v['$url'])))]
 
-        manifests = traverse_obj(media_data, ('video', 'manifests', {dict}), default={})
+        manifests = traverse_obj(media_data, ('video', 'manifests', {dict})) or {}
         if manifests.get('hls'):
             fmts, subs = self._extract_m3u8_formats_and_subtitles(
                 manifests['hls'], video_id, m3u8_id='hls', fatal=False)
@@ -109,7 +109,7 @@ class CanalAlphaIE(InfoExtractor):
             'formats': formats,
             'subtitles': subtitles,
             **traverse_obj(media_data, {
-                'title': ('title', {str}, {lambda v: v.strip()}),
+                'title': ('title', {str.strip}),
                 'description': (('longDesc', 'shortDesc'), {clean_html}, any),
                 'thumbnail': ('poster', {url_or_none}),
                 'timestamp': (('webPublishAt', 'featuredAt', 'diffusionDate'), {unified_timestamp}, any),
