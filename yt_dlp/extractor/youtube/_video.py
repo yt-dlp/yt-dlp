@@ -143,9 +143,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
     _SUBTITLE_FORMATS = ('json3', 'srv1', 'srv2', 'srv3', 'ttml', 'srt', 'vtt')
     _DEFAULT_CLIENTS = ('tv_samsung', 'visionos')
     _DEFAULT_JSLESS_CLIENTS = ('visionos',)
-    _DEFAULT_AUTHED_CLIENTS = ('tv_samsung', 'web_embedded', 'web')
+    _DEFAULT_AUTHED_CLIENTS = ('tv_downgraded', 'tv_samsung', 'web')
     # Premium does not require POT (except for subtitles)
-    _DEFAULT_PREMIUM_CLIENTS = ('web_creator', 'tv_samsung', 'web')
+    _DEFAULT_PREMIUM_CLIENTS = ('tv_downgraded', 'tv_samsung', 'web')
     _WEBPAGE_CLIENTS = ('web', 'web_safari')
     _DEFAULT_WEBPAGE_CLIENT = 'web'
 
