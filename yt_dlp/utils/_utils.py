@@ -1723,11 +1723,12 @@ def shell_quote(args, *, shell=False):
 def smuggle_url(url, data):
     """ Pass additional data in a URL for internal use. """
 
-    url, idata = unsmuggle_url(url, {})
-    data.update(idata)
-    sdata = urllib.parse.urlencode(
-        {'__youtubedl_smuggle': json.dumps(data)})
-    return url + '#' + sdata
+    url, url_data = unsmuggle_url(url, {})
+    fragment = urllib.parse.urlencode({
+        '__youtubedl_smuggle': json.dumps({**url_data, **data}),
+    })
+
+    return f'{url}#{fragment}'
 
 
 def unsmuggle_url(smug_url, default=None):
