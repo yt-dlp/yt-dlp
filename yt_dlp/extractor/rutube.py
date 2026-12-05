@@ -75,8 +75,8 @@ class RutubeBaseIE(InfoExtractor):
             headers=self.geo_verification_headers(), query=query)
         if traverse_obj(resp, ('detail', 'type')) == 'blocking_rule':
             raise ExtractorError(traverse_obj(
-                resp, ('detail', 'languages', ..., 'title', {str}, any),
-                default='Request is blocked for unknown reasons'), expected=True)
+                resp, ('detail', 'languages', ..., 'title', {str}, any))
+                or 'Request is blocked for unknown reasons', expected=True)
         return resp
 
     def _extract_formats_and_subtitles(self, options, video_id):
