@@ -20,6 +20,12 @@ if MACHINE in ('x86', 'x86_64', 'amd64', 'i386', 'i686'):
 
 
 def main():
+    if OS_NAME == 'win32':
+        from PyInstaller.utils.win32 import versioninfo
+
+        if not hasattr(versioninfo, 'write_version_info_to_executable'):
+            raise SystemExit('PyInstaller 5.8+ is required for Windows builds')
+
     opts, version = parse_options(), read_version()
 
     onedir = '--onedir' in opts or '-D' in opts
