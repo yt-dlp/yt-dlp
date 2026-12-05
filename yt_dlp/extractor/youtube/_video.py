@@ -3180,7 +3180,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 append_client('web_embedded')
                 # There are other cases that lead here, so keep our message somewhat vague
                 self.to_screen(
-                    f'{video_id}: This video requires one or more player clients to be signed-in; '
+                    f'{video_id}: One or more player clients are being asked to sign in; '
                     f'some formats may be missing without authentication. {self._youtube_login_hint}',
                     only_once=True)
 
