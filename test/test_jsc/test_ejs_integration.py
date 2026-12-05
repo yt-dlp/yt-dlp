@@ -107,8 +107,7 @@ for test in CHALLENGES:
     }[test.type]
 
     if test.type == JsChallengeType.SIG:
-        new_values = {hex_to_sig(k): hex_to_sig(v) for k, v in test.values.items()}
-        test.values = new_values
+        test.values = {hex_to_sig(k): hex_to_sig(v) for k, v in test.values.items()}
 
     request = JsChallengeRequest(test.type, input_type(test.url(), list(test.values.keys())), test.player)
     requests.append(request)
