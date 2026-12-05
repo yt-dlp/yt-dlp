@@ -72,4 +72,23 @@ def encode_compat_str(string, encoding=preferredencoding(), errors='strict'):
     return string if isinstance(string, str) else str(string, encoding, errors)
 
 
+def encodeArgument(s):
+    return s if isinstance(s, str) else s.decode('ascii')
+
+
+def bytes_to_long(s):
+    return int.from_bytes(s, 'big')
+
+
+def long_to_bytes(n, blocksize=0):
+    n = int(n)
+    if n <= 0:
+        return bytes(blocksize) if blocksize > 0 else b'\x00'
+
+    length = (n.bit_length() + 7) // 8
+    if blocksize > 0:
+        length += -length % blocksize
+    return n.to_bytes(length, 'big')
+
+
 compiled_regex_type = type(re.compile(''))
