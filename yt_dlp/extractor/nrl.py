@@ -68,9 +68,10 @@ class NRLTVIE(InfoExtractor):
         video_id = self._match_id(url)
         webpage = self._download_webpage(url, video_id)
 
-        anon_login_form = traverse_obj(webpage, ({find_element(
-            tag='form', attr='action', value=self._SIGNIN_URL, html=True)}))
-        if anon_login_form:
+        if anon_login_form := traverse_obj(
+            webpage,
+            {find_element(tag='form', attr='action', value=self._SIGNIN_URL, html=True)},
+        ):
             matches = re.finditer(r'''(?x)<input
                 (?=[^>]*\sname\s*=\s*(?P<_q1>['"])(?P<name>(?:(?!(?P=_q1)).)+)(?P=_q1))
                 (?=[^>]*\svalue\s*=\s*(?P<_q2>['"])(?P<value>(?:(?!(?P=_q2)).)+)(?P=_q2))
