@@ -1,10 +1,8 @@
 import itertools
 
-from .common import (
-    ExtractorError,
-    InfoExtractor,
-)
+from .common import InfoExtractor
 from ..utils import (
+    ExtractorError,
     UnsupportedError,
     bool_or_none,
     determine_ext,
