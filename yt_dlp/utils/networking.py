@@ -272,3 +272,32 @@ def select_proxy(url, proxies):
             return
 
     return traverse_obj(proxies, url_components.scheme or 'http', 'all')
+
+
+_DEFAULT_PORTS = {
+    'http': 80,
+    'https': 443,
+}
+
+
+def _should_strip_sensitive_headers(old_url, new_url):
+    """
+    Detect a cross-origin redirect on which sensitive headers should be stripped.
+
+    This is only used by the legacy UrllibRH and shouldn't be used anywhere else.
+    """
+    old_parsed = urllib.parse.urlparse(old_url)
+    old_scheme = old_parsed.scheme
+    old_port = old_parsed.port if old_parsed.port is not None else _DEFAULT_PORTS.get(old_scheme)
+
+    new_parsed = urllib.parse.urlparse(new_url)
+    new_scheme = new_parsed.scheme
+    new_port = new_parsed.port if new_parsed.port is not None else _DEFAULT_PORTS.get(new_scheme)
+
+    return any((
+        old_parsed.hostname != new_parsed.hostname,
+        # Do not strip headers on http -> https upgrades to align behavior with requests:
+        # https://github.com/psf/requests/blob/v2.34.2/src/requests/sessions.py#L160-L170
+        old_scheme != new_scheme and not (old_scheme == 'http' and new_scheme == 'https'),
+        old_port != new_port and not (old_port == _DEFAULT_PORTS['http'] and new_port == _DEFAULT_PORTS['https']),
+    ))
