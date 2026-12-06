@@ -2229,6 +2229,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
     @classmethod
     def _extract_player_info(cls, player_url):
+        if not player_url:
+            raise ExtractorError('No player URL available')
         if m := re.search(r'/s/player/(?P<id>[a-fA-F0-9]{8,})/', player_url):
             return m.group('id')
         raise ExtractorError(f'Cannot identify player {player_url!r}')
@@ -3118,22 +3120,23 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             else:
                 player_ytcfg = {}
 
+            require_js_player = self._get_default_ytcfg(client).get('REQUIRE_JS_PLAYER')
+            if 'js' in self._configuration_arg('player_skip'):
+                require_js_player = False
+
+            if not require_js_player:
+                player_url = None
             # XXX: We need to manually adjust the tv_downgraded player variant to tcl (8-digit STS)
-            if client == 'tv_downgraded':
+            elif client == 'tv_downgraded':
                 player_url = self._construct_player_url(
-                    player_id=self._extract_player_info(self._extract_player_url(player_ytcfg, raw=True)),
+                    player_id=self._extract_player_info(self._extract_player_url(player_ytcfg, webpage_ytcfg, raw=True)),
                     variant=self._DEFAULT_PLAYER_JS_VARIANT_STS_V8)
             else:
-                player_url = self._extract_player_url(player_ytcfg)
+                player_url = self._extract_player_url(player_ytcfg, webpage_ytcfg)
 
             # XXX: Downgraded tv clients request config only for player_url and discard the rest
             if client in ('tv_downgraded', 'tv_samsung'):
                 player_ytcfg = {}
-
-            require_js_player = self._get_default_ytcfg(client).get('REQUIRE_JS_PLAYER')
-            if 'js' in self._configuration_arg('player_skip'):
-                require_js_player = False
-                player_url = None
 
             if player_url:
                 player_url_map.setdefault(client, player_url)
