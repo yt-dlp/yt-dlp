@@ -182,21 +182,7 @@ class EJSBaseJCP(JsChallengeProvider):
                         NChallengeOutput(response_data['data']) if request.type is JsChallengeType.N
                         else SigChallengeOutput(response_data['data']))))
 
-    def _construct_stdin(self, player: str, preprocessed: bool, requests: list[JsChallengeRequest], /) -> str:
-        json_requests = [{
-            'type': request.type.value,
-            'challenges': request.input.challenges,
-        } for request in requests]
-        data = {
-            'type': 'preprocessed',
-            'preprocessed_player': player,
-            'requests': json_requests,
-        } if preprocessed else {
-            'type': 'player',
-            'player': player,
-            'requests': json_requests,
-            'output_preprocessed': True,
-        }
+    def _get_init_script(self):
         return f'''\
         {self._lib_script.code}
         function require(name) {{
@@ -210,7 +196,28 @@ class EJSBaseJCP(JsChallengeProvider):
           function structuredClone(x) {{ return JSON.parse(JSON.stringify(x)); }}
         }}
         {self._core_script.code}
-        console.log(JSON.stringify(jsc.default({json.dumps(data)})));
+        '''
+
+    def _construct_request_object(self, player: str, preprocessed: bool, requests: list[JsChallengeRequest], /):
+        json_requests = [{
+            'type': request.type.value,
+            'challenges': request.input.challenges,
+        } for request in requests]
+        return {
+            'type': 'preprocessed',
+            'preprocessed_player': player,
+            'requests': json_requests,
+        } if preprocessed else {
+            'type': 'player',
+            'player': player,
+            'requests': json_requests,
+            'output_preprocessed': True,
+        }
+
+    def _construct_stdin(self, player: str, preprocessed: bool, requests: list[JsChallengeRequest], /) -> str:
+        return f'''\
+        {self._get_init_script()}
+        console.log(JSON.stringify(jsc.default({json.dumps(self._construct_request_object(player, preprocessed, requests))})));
         '''
 
     # region: challenge solver script
