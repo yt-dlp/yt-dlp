@@ -101,7 +101,7 @@ class JavaScriptCoreJCP(EJSBaseJCP, BuiltinIEContentProvider):
             self.JSGlobalContextRelease(ctx)
 
     def _construct_stdin(self, player: str, preprocessed: bool, requests: list[JsChallengeRequest], /) -> str:
-        return f'jsc({json.dumps(self._construct_request_object(player, preprocessed, requests))})'
+        return f'jsc.default({json.dumps(self._construct_request_object(player, preprocessed, requests))})'
 
     def is_available(self):
         return self.lib and super().is_available()
