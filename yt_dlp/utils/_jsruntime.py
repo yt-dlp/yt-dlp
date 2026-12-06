@@ -176,7 +176,7 @@ class JavaScriptCoreRuntime(JsRuntime):
                     import plistlib
                     with open('/System/Library/Frameworks/JavaScriptCore.framework/Resources/Info.plist', 'rb') as file:
                         version = plistlib.load(file).get('CFBundleVersion', 'unknown')
-                    vt = runtime_version_tuple(version)
+                    vt = version_tuple(version, lenient=True)
                     return JsRuntimeInfo(
                         name='javascriptcore',
                         path='/System/Library/Frameworks/JavaScriptCore.framework/JavaScriptCore',
