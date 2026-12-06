@@ -451,6 +451,10 @@ INNERTUBE_CLIENTS = {
                 required=True,
                 recommended=True,
             ),
+            StreamingProtocol.SABR: GvsPoTokenPolicy(
+                required=True,
+                recommended=True,
+            ),
             StreamingProtocol.DASH: GvsPoTokenPolicy(
                 required=True,
                 recommended=True,
