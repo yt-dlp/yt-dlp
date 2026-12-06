@@ -365,6 +365,7 @@ The only reliable way to check if a site is supported is to try it.
  - **dzen.ru:channel**
  - **EbaumsWorld**
  - **Ebay**
+ - **ebay:live**
  - **egghead:course**: egghead.io course
  - **egghead:lesson**: egghead.io lesson
  - **eggs:artist**
@@ -1320,6 +1321,7 @@ The only reliable way to check if a site is supported is to try it.
  - **StreamCZ**
  - **StreetVoice**
  - **Stripchat**
+ - **Studyflix**
  - **stv:player**
  - **stvr**: Slovak Television and Radio (formerly RTVS)
  - **Subsplash**
@@ -1623,7 +1625,7 @@ The only reliable way to check if a site is supported is to try it.
  - **WeverseMediaTab**: [*weverse*](## "netrc machine")
  - **WeverseMoment**: [*weverse*](## "netrc machine")
  - **WeVidi**
- - **whowatch**: (**Currently broken**)
+ - **whowatch**: ふわっち
  - **Whyp**
  - **wikimedia.org**
  - **Wimbledon**

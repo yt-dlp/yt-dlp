@@ -14,7 +14,7 @@ on:
       - yt_dlp/extractor/common.py
       - yt_dlp/extractor/extractors.py
   pull_request:
-    branches: ['**']
+    branches: ['master']
     paths:
       - pyproject.toml
       - .github/workflows/core.yml
