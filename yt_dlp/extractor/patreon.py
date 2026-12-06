@@ -87,7 +87,6 @@ class PatreonIE(PatreonBaseIE):
             'channel_url': 'https://www.patreon.com/dissonancepod',
             'channel_follower_count': int,
         },
-        'skip': 'FIXME: Fails due to no description extracted',
     }, {
         'url': 'http://www.patreon.com/creation?hid=754133',
         'md5': '3eb09345bf44bf60451b8b0b81759d0a',
@@ -179,7 +178,6 @@ class PatreonIE(PatreonBaseIE):
             'channel_follower_count': int,
             'duration': 163.16,
         },
-        'skip': 'FIXME: Fails due to no description extracted',
     }, {
         # bad videos under media (if media is included). Real one is under post_file
         'url': 'https://www.patreon.com/posts/premium-access-70282931',
@@ -374,7 +372,6 @@ class PatreonIE(PatreonBaseIE):
             'upload_date': '20251102',
             'duration': 18.25,
         },
-        'skip': 'FIXME: need to extract description',
     }]
     _RETURN_TYPE = 'video'
     _HTTP_HEADERS = {
