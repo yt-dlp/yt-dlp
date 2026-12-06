@@ -3225,9 +3225,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             if self._is_gated_community(pr):
                 append_client('web_embedded')
                 # There are other cases that lead here, so keep our message somewhat vague
-                self.to_screen(
+                self.report_warning(
                     f'{video_id}: One or more player clients are being asked to sign in; '
-                    f'some formats may be missing without authentication. {self._youtube_login_hint}',
+                    f'some/all formats may be missing without authentication. {self._youtube_login_hint}',
                     only_once=True)
 
             # web_embedded can work around age-gate and age-verification for some embeddable videos
@@ -3235,8 +3235,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 append_client(f'web_embedded.{base_client}')
             # Unauthenticated users will only get web_embedded client formats if age-gated
             if self._is_agegated(pr) and not self.is_authenticated:
-                self.to_screen(
-                    f'{video_id}: This video is age-restricted; some formats may be missing '
+                self.report_warning(
+                    f'{video_id}: This video is age-restricted; some/all formats may be missing '
                     f'without authentication. {self._youtube_login_hint}', only_once=True)
 
             # EU countries require age-verification for accounts to access age-restricted videos
