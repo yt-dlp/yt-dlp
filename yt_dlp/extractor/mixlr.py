@@ -57,7 +57,7 @@ class MixlrIE(InfoExtractor):
             if urlh and urlh.status == 200:
                 ext = urlhandle_detect_ext(urlh)
                 if not ext or ext == 'octet-stream':
-                    ext = self._detect_media_ext(format_url, event_id)
+                    ext = self._detect_media_ext(format_url, event_id) or 'mp3'
                 formats.append({
                     'url': format_url,
                     'ext': ext,

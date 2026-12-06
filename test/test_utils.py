@@ -2217,11 +2217,19 @@ Line 1
         self.assertEqual(urlhandle_detect_ext(unittest.mock.Mock(headers=headers)), 'webm')
 
     def test_detect_media_ext(self):
+        def ogg_page(packet, *, serial=0, seq=0):
+            return (
+                b'OggS\x00' + bytes([0x02 if seq == 0 else 0]) + bytes(8)
+                + serial.to_bytes(4, 'little') + seq.to_bytes(4, 'little') + bytes(4)
+                + bytes([1, len(packet)]) + packet)
+
         ftyp = b'\x00\x00\x00\x10ftyp'
         mov64 = b'\x00\x00\x00\x01ftyp' + (24).to_bytes(8, 'big') + b'qt  ' + bytes(4)
         avif = b'\x00\x00\x00\x14ftypisom' + bytes(4) + b'avif'
-        ogg = b'OggS\x00' + bytes(21) + b'\x01'
-        opus = ogg + b'\x13OpusHead'
+        opus = ogg_page(b'OpusHead\x01\x02' + bytes(9))
+        opus_tags = ogg_page(b'OpusTags' + bytes(8), seq=1)
+        theora = ogg_page(b'\x80theora', serial=1)
+        vorbis = ogg_page(b'\x01vorbis', serial=1)
         webm = b'\x1a\x45\xdf\xa3\x8c\x42\x86\x81\x01\x42\x82\x85webm\x00'
         mp3 = bytes.fromhex('fffb9064') + bytes(413)
         adts = bytes.fromhex('fff05080017ffc') + bytes(4)
@@ -2246,6 +2254,7 @@ Line 1
 
             (b'RIFF\x00\x00\x00\x00AVI ', 'avi'),
             (b'RF64\xff\xff\xff\xffWAVE', 'wav'),
+            (b'RIFX\x00\x00\x06\x64WAVE', 'wav'),
             (b'FORM\x00\x00\x00\x00AIFF', 'aiff'),
             (b'RIFF\x16\x00\x00\x00WEBPVP8L', 'webp'),
             (b'RF64\xff\xff\xff\xffWEBP', None),
@@ -2255,17 +2264,19 @@ Line 1
             (ftyp + b'M4A ' + bytes(4), 'm4a'),
             (ftyp + b'M4B ' + bytes(4), 'm4b'),
             (ftyp + b'M4V ' + bytes(4), 'm4v'),
+            (b'\x00\x00\x00\x18ftypf4v ' + bytes(4) + b'f4v isom', 'f4v'),
             (ftyp + b'3gp6' + bytes(4), '3gp'),
+            (b'\x00\x00\x00\x18ftyp3ge6' + bytes(4) + b'3ge6iso2', '3gp'),
             (ftyp + b'3g2a' + bytes(4), '3g2'),
             (avif, 'avif'),
             (mov64[:15], None),
             (avif[:-1], None),
             (ftyp + b'mif1' + bytes(4), None),
 
-            (opus, 'opus'),
-            (ogg + b'\x07\x80theora', 'ogv'),
-            (ogg + b'\x07\x01vorbis', 'ogg'),
-            (opus[:-1], None),
+            (opus + opus_tags, 'opus'),
+            (opus + theora, 'ogv'),
+            (opus + vorbis + opus_tags, 'ogg'),
+            (opus, None),
             (webm, 'webm'),
             (b'\x1a\x45\xdf\xa3\x8b\x42\x82\x88matroska', 'mkv'),
             (webm[:-1], None),

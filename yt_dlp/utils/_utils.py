@@ -3184,12 +3184,12 @@ def detect_media_ext(data):
         if data.startswith(signature):
             return ext
 
-    if data.startswith((b'BW64', b'FORM', b'RF64', b'RIFF')):
+    if data.startswith((b'BW64', b'FORM', b'RF64', b'RIFF', b'RIFX')):
         file_type = data[8:12]
         for signature, file_types, ext in (
             (b'FORM', (b'AIFC', b'AIFF'), 'aiff'),
             (b'RIFF', (b'AVI ',), 'avi'),
-            ((b'BW64', b'RF64', b'RIFF'), (b'WAVE',), 'wav'),
+            ((b'BW64', b'RF64', b'RIFF', b'RIFX'), (b'WAVE',), 'wav'),
             (b'RIFF', (b'WEBP',), 'webp'),
         ):
             if file_type in file_types and data.startswith(signature):
@@ -3197,21 +3197,30 @@ def detect_media_ext(data):
         return None
 
     # https://www.xiph.org/ogg/doc/framing.html
+    # https://www.rfc-editor.org/info/rfc3533/#section-4
     # https://www.rfc-editor.org/info/rfc7845/#section-5.1
+    # https://www.rfc-editor.org/info/rfc7845/#section-9
     # https://www.theora.org/doc/Theora.pdf
-    if len(data) >= 27 and data.startswith(b'OggS\x00'):
-        packet_offset = 27 + data[26]
-        if packet_offset < len(data):
-            packet = data[packet_offset:packet_offset + 8]
-            for signature, ext in (
-                (b'OpusHead', 'opus'),
-                (b'\x80theora', 'ogv'),
-            ):
-                if packet.startswith(signature):
-                    return ext
-                if signature.startswith(packet):
-                    return None
-            return 'ogg'
+    if data.startswith(b'OggS\x00'):
+        offset = 0
+        ext = None
+        while offset + 27 <= len(data) and data.startswith(b'OggS\x00', offset):
+            if not data[offset + 5] & 0x02:
+                return ext or 'ogg'
+
+            table_offset = offset + 27
+            packet_offset = table_offset + data[offset + 26]
+            lacing = data[table_offset:packet_offset]
+            offset = packet_offset + sum(lacing)
+            if not lacing or offset > len(data):
+                return None
+
+            signature = data[packet_offset:packet_offset + min(lacing[0], 8)]
+            if signature.startswith(b'\x80theora'):
+                return 'ogv'
+
+            ext = 'opus' if ext is None and signature == b'OpusHead' else 'ogg'
+        return None
 
     # https://www.rfc-editor.org/info/rfc8794/
     # https://www.rfc-editor.org/info/rfc9559/
@@ -3249,46 +3258,72 @@ def detect_media_ext(data):
     # https://developer.apple.com/documentation/quicktime-file-format/atoms
     # https://developer.apple.com/documentation/quicktime-file-format/file_type_compatibility_atom
     # https://mp4ra.org/registered-types/brands
-    offset = 0
-    while offset + 8 <= len(data):
-        size, box_type = struct.unpack_from('>I4s', data, offset)
-        header_size = 8
-        if size == 1:
-            if offset + 16 > len(data):
+    data_size = len(data)
+
+    def iter_boxes(offset=0, parent_end=None, *, target=None):
+        limit = data_size if parent_end is None else min(data_size, parent_end)
+        while offset + 8 <= limit:
+            size, box_type = struct.unpack_from('>I4s', data, offset)
+            header_size = 8
+            if size == 1:
+                if offset + 16 > limit:
+                    break
+                size = struct.unpack_from('>Q', data, offset + 8)[0]
+                header_size = 16
+            end = offset + size
+            if size < header_size or (parent_end is not None and end > parent_end):
                 break
-            size = struct.unpack_from('>Q', data, offset + 8)[0]
-            header_size = 16
-        if size < header_size or offset + size > len(data):
+            if target is None or box_type == target:
+                yield box_type, offset + header_size, end
+            offset = end
+
+    moov = None
+    for box_type, start, end in iter_boxes():
+        if box_type != b'ftyp':
+            if box_type == b'moov':
+                moov = (start, end)
+            continue
+        if end > data_size:
             break
-        if box_type == b'ftyp':
-            start, end = offset + header_size, offset + size
-            if end - start < 8 or (end - start) % 4:
-                return None
-            extensions = {
-                b'qt  ': 'mov',
-                b'mp41': 'mp4',
-                b'mp42': 'mp4',
-                b'M4A ': 'm4a',
-                b'M4B ': 'm4b',
-                b'M4V ': 'm4v',
-                b'avif': 'avif',
-                b'avis': 'avif',
-            }
-            fallback = None
-            for i in itertools.chain((start,), range(start + 8, end, 4)):
-                brand = data[i:i + 4]
-                if ext := extensions.get(brand):
-                    return ext
-                if brand.startswith(b'3g2'):
-                    return '3g2'
-                if brand.startswith(b'3gp'):
-                    return '3gp'
-                if fallback is None and (
-                    brand in (b'isom', b'avc1', b'dash') or re.fullmatch(rb'iso[2-9a-c]', brand)
-                ):
-                    fallback = 'mp4'
-            return fallback
-        offset += size
+        if end - start < 8 or (end - start) % 4:
+            return None
+
+        extensions = {
+            b'qt  ': 'mov',
+            b'mp41': 'mp4',
+            b'mp42': 'mp4',
+            b'M4A ': 'm4a',
+            b'M4B ': 'm4b',
+            b'M4V ': 'm4v',
+            b'f4v ': 'f4v',
+            b'avif': 'avif',
+            b'avis': 'avif',
+        }
+        fallback = None
+        for i in itertools.chain((start,), range(start + 8, end, 4)):
+            brand = data[i:i + 4]
+            if ext := extensions.get(brand):
+                return ext
+            if brand.startswith(b'3g2'):
+                return '3g2'
+            if brand.startswith(b'3gp') or brand in {
+                b'3ge6', b'3ge7', b'3ge9', b'3gf9', b'3gg6', b'3gg9', b'3gh9',
+                b'3gr6', b'3gr9', b'3gs6', b'3gs9', b'3gt8', b'3gt9',
+            }:
+                return '3gp'
+            if fallback is None and (
+                brand in (b'isom', b'avc1', b'dash') or re.fullmatch(rb'iso[2-9a-c]', brand)
+            ):
+                fallback = 'mp4'
+        return fallback
+    else:
+        if moov is not None and any(
+            start + 24 <= min(end, data_size) and data.startswith(b'mhlr', start + 4)
+            for _, track_start, track_end in iter_boxes(*moov, target=b'trak')
+            for _, media_start, media_end in iter_boxes(track_start, track_end, target=b'mdia')
+            for _, start, end in iter_boxes(media_start, media_end, target=b'hdlr')
+        ):
+            return 'mov'
 
     # https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/mpegaudiotabs.h
     # https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/mpegaudiodecheader.h
