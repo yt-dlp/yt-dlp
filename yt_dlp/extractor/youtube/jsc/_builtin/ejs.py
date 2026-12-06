@@ -21,6 +21,7 @@ from yt_dlp.extractor.youtube.jsc.provider import (
 )
 from yt_dlp.extractor.youtube.pot._provider import configuration_arg
 from yt_dlp.extractor.youtube.pot.provider import provider_bug_report_message
+from yt_dlp.utils import version_tuple
 from yt_dlp.utils._jsruntime import JsRuntimeInfo
 
 if _has_ejs:
@@ -184,7 +185,16 @@ class EJSBaseJCP(JsChallengeProvider):
     def _get_init_script(self):
         return f'''\
         {self._lib_script.code}
-        Object.assign(globalThis, lib);
+        function require(name) {{
+          const result = (lib?.lib ?? lib)[name];
+          if (!result) {{
+            throw `Missing library: ${{name}}`;
+          }}
+          return result;
+        }}
+        if (typeof structuredClone !== "function") {{
+          function structuredClone(x) {{ return JSON.parse(JSON.stringify(x)); }}
+        }}
         {self._core_script.code}
         '''
 
@@ -207,7 +217,7 @@ class EJSBaseJCP(JsChallengeProvider):
     def _construct_stdin(self, player: str, preprocessed: bool, requests: list[JsChallengeRequest], /) -> str:
         return f'''\
         {self._get_init_script()}
-        console.log(JSON.stringify(jsc({json.dumps(self._construct_request_object(player, preprocessed, requests))})));
+        console.log(JSON.stringify(jsc.default({json.dumps(self._construct_request_object(player, preprocessed, requests))})));
         '''
 
     # region: challenge solver script
@@ -230,7 +240,8 @@ class EJSBaseJCP(JsChallengeProvider):
                 skipped_components.append(script)
                 continue
             if not self.is_dev:
-                if script.version != self._SCRIPT_VERSION:
+                # Matching patch version is expected to have same hash
+                if version_tuple(script.version, lenient=True)[:2] != version_tuple(self._SCRIPT_VERSION, lenient=True)[:2]:
                     self.logger.warning(
                         f'Challenge solver {script_type.value} script version {script.version} '
                         f'is not supported (source: {script.source.value}, variant: {script.variant}, supported version: {self._SCRIPT_VERSION})')
@@ -238,8 +249,8 @@ class EJSBaseJCP(JsChallengeProvider):
                         self.logger.debug('Clearing outdated cached script')
                         self.ie.cache.store(self._CACHE_SECTION, script_type.value, None)
                     continue
-                script_hashes = self._ALLOWED_HASHES[script.type].get(script.variant, [])
-                if script_hashes and script.hash not in script_hashes:
+                expected_hash = self._ALLOWED_HASHES[script.type].get(script.variant)
+                if expected_hash and script.hash != expected_hash:
                     self.logger.warning(
                         f'Hash mismatch on challenge solver {script.type.value} script '
                         f'(source: {script.source.value}, variant: {script.variant}, hash: {script.hash})!{provider_bug_report_message(self)}')

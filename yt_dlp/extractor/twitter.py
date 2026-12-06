@@ -1,3 +1,4 @@
+import datetime as dt
 import functools
 import json
 import math
@@ -5,11 +6,11 @@ import re
 import urllib.parse
 
 from .common import InfoExtractor
-from .periscope import PeriscopeBaseIE, PeriscopeIE
 from ..jsinterp import js_number_to_string
 from ..networking.exceptions import HTTPError
 from ..utils import (
     ExtractorError,
+    clean_html,
     dict_get,
     filter_dict,
     float_or_none,
@@ -17,82 +18,30 @@ from ..utils import (
     int_or_none,
     join_nonempty,
     make_archive_id,
+    parse_qs,
     remove_end,
+    smuggle_url,
     str_or_none,
     strip_or_none,
     truncate_string,
     try_call,
     try_get,
     unified_timestamp,
+    unsmuggle_url,
     update_url_query,
     url_or_none,
+    urljoin,
     xpath_text,
 )
 from ..utils.traversal import require, traverse_obj
 
 
 class TwitterBaseIE(InfoExtractor):
-    _NETRC_MACHINE = 'twitter'
     _API_BASE = 'https://api.x.com/1.1/'
     _GRAPHQL_API_BASE = 'https://x.com/i/api/graphql/'
     _BASE_REGEX = r'https?://(?:(?:www|m(?:obile)?)\.)?(?:(?:twitter|x)\.com|twitter3e4tixl4xyajtrzo62zg5vztmjuricljdp2c5kshju4avyoid\.onion)/'
     _AUTH = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA'
     _LEGACY_AUTH = 'AAAAAAAAAAAAAAAAAAAAAIK1zgAAAAAA2tUWuhGZ2JceoId5GwYWU5GspY4%3DUq7gzFoCZs1QfwGoVdvSac3IniczZEYXIcDyumCauIXpcAPorE'
-    _flow_token = None
-
-    _LOGIN_INIT_DATA = json.dumps({
-        'input_flow_data': {
-            'flow_context': {
-                'debug_overrides': {},
-                'start_location': {
-                    'location': 'unknown',
-                },
-            },
-        },
-        'subtask_versions': {
-            'action_list': 2,
-            'alert_dialog': 1,
-            'app_download_cta': 1,
-            'check_logged_in_account': 1,
-            'choice_selection': 3,
-            'contacts_live_sync_permission_prompt': 0,
-            'cta': 7,
-            'email_verification': 2,
-            'end_flow': 1,
-            'enter_date': 1,
-            'enter_email': 2,
-            'enter_password': 5,
-            'enter_phone': 2,
-            'enter_recaptcha': 1,
-            'enter_text': 5,
-            'enter_username': 2,
-            'generic_urt': 3,
-            'in_app_notification': 1,
-            'interest_picker': 3,
-            'js_instrumentation': 1,
-            'menu_dialog': 1,
-            'notifications_permission_prompt': 2,
-            'open_account': 2,
-            'open_home_timeline': 1,
-            'open_link': 1,
-            'phone_verification': 4,
-            'privacy_options': 1,
-            'security_key': 3,
-            'select_avatar': 4,
-            'select_banner': 2,
-            'settings_list': 7,
-            'show_code': 1,
-            'sign_up': 2,
-            'sign_up_review': 4,
-            'tweet_selection_urt': 1,
-            'update_users': 1,
-            'upload_media': 1,
-            'user_recommendations_list': 4,
-            'user_recommendations_urt': 1,
-            'wait_spinner': 3,
-            'web_modal': 1,
-        },
-    }, separators=(',', ':')).encode()
 
     def _extract_variant_formats(self, variant, video_id):
         variant_url = variant.get('url')
@@ -172,135 +121,6 @@ class TwitterBaseIE(InfoExtractor):
             'x-csrf-token': try_call(lambda: self._get_cookies(self._API_BASE)['ct0'].value),
         })
 
-    def _call_login_api(self, note, headers, query={}, data=None):
-        response = self._download_json(
-            f'{self._API_BASE}onboarding/task.json', None, note,
-            headers=headers, query=query, data=data, expected_status=400)
-        error = traverse_obj(response, ('errors', 0, 'message', {str}))
-        if error:
-            raise ExtractorError(f'Login failed, Twitter API says: {error}', expected=True)
-        elif traverse_obj(response, 'status') != 'success':
-            raise ExtractorError('Login was unsuccessful')
-
-        subtask = traverse_obj(
-            response, ('subtasks', ..., 'subtask_id', {str}), get_all=False)
-        if not subtask:
-            raise ExtractorError('Twitter API did not return next login subtask')
-
-        self._flow_token = response['flow_token']
-
-        return subtask
-
-    def _perform_login(self, username, password):
-        if self.is_logged_in:
-            return
-
-        guest_token = self._fetch_guest_token(None)
-        headers = {
-            **self._set_base_headers(),
-            'content-type': 'application/json',
-            'x-guest-token': guest_token,
-            'x-twitter-client-language': 'en',
-            'x-twitter-active-user': 'yes',
-            'Referer': 'https://x.com/',
-            'Origin': 'https://x.com',
-        }
-
-        def build_login_json(*subtask_inputs):
-            return json.dumps({
-                'flow_token': self._flow_token,
-                'subtask_inputs': subtask_inputs,
-            }, separators=(',', ':')).encode()
-
-        def input_dict(subtask_id, text):
-            return {
-                'subtask_id': subtask_id,
-                'enter_text': {
-                    'text': text,
-                    'link': 'next_link',
-                },
-            }
-
-        next_subtask = self._call_login_api(
-            'Downloading flow token', headers, query={'flow_name': 'login'}, data=self._LOGIN_INIT_DATA)
-
-        while not self.is_logged_in:
-            if next_subtask == 'LoginJsInstrumentationSubtask':
-                next_subtask = self._call_login_api(
-                    'Submitting JS instrumentation response', headers, data=build_login_json({
-                        'subtask_id': next_subtask,
-                        'js_instrumentation': {
-                            'response': '{}',
-                            'link': 'next_link',
-                        },
-                    }))
-
-            elif next_subtask == 'LoginEnterUserIdentifierSSO':
-                next_subtask = self._call_login_api(
-                    'Submitting username', headers, data=build_login_json({
-                        'subtask_id': next_subtask,
-                        'settings_list': {
-                            'setting_responses': [{
-                                'key': 'user_identifier',
-                                'response_data': {
-                                    'text_data': {
-                                        'result': username,
-                                    },
-                                },
-                            }],
-                            'link': 'next_link',
-                        },
-                    }))
-
-            elif next_subtask == 'LoginEnterAlternateIdentifierSubtask':
-                next_subtask = self._call_login_api(
-                    'Submitting alternate identifier', headers,
-                    data=build_login_json(input_dict(next_subtask, self._get_tfa_info(
-                        'one of username, phone number or email that was not used as --username'))))
-
-            elif next_subtask == 'LoginEnterPassword':
-                next_subtask = self._call_login_api(
-                    'Submitting password', headers, data=build_login_json({
-                        'subtask_id': next_subtask,
-                        'enter_password': {
-                            'password': password,
-                            'link': 'next_link',
-                        },
-                    }))
-
-            elif next_subtask == 'AccountDuplicationCheck':
-                next_subtask = self._call_login_api(
-                    'Submitting account duplication check', headers, data=build_login_json({
-                        'subtask_id': next_subtask,
-                        'check_logged_in_account': {
-                            'link': 'AccountDuplicationCheck_false',
-                        },
-                    }))
-
-            elif next_subtask == 'LoginTwoFactorAuthChallenge':
-                next_subtask = self._call_login_api(
-                    'Submitting 2FA token', headers, data=build_login_json(input_dict(
-                        next_subtask, self._get_tfa_info('two-factor authentication token'))))
-
-            elif next_subtask == 'LoginAcid':
-                next_subtask = self._call_login_api(
-                    'Submitting confirmation code', headers, data=build_login_json(input_dict(
-                        next_subtask, self._get_tfa_info('confirmation code sent to your email or phone'))))
-
-            elif next_subtask == 'ArkoseLogin':
-                self.raise_login_required('Twitter is requiring captcha for this login attempt', method='cookies')
-
-            elif next_subtask == 'DenyLoginSubtask':
-                self.raise_login_required('Twitter rejected this login attempt as suspicious', method='cookies')
-
-            elif next_subtask == 'LoginSuccessSubtask':
-                raise ExtractorError('Twitter API did not grant auth token cookie')
-
-            else:
-                raise ExtractorError(f'Unrecognized subtask ID "{next_subtask}"')
-
-        self.report_login()
-
     def _call_api(self, path, video_id, query={}, graphql=False):
         headers = self._set_base_headers(legacy=not graphql and self._selected_api == 'legacy')
         headers.update({
@@ -316,11 +136,15 @@ class TwitterBaseIE(InfoExtractor):
             video_id, headers=headers, query=query, expected_status=allowed_status,
             note=f'Downloading {"GraphQL" if graphql else "legacy API"} JSON')
 
-        if result.get('errors'):
-            errors = ', '.join(set(traverse_obj(result, ('errors', ..., 'message', {str}))))
-            if errors and 'not authorized' in errors:
-                self.raise_login_required(remove_end(errors, '.'))
-            raise ExtractorError(f'Error(s) while querying API: {errors or "Unknown error"}')
+        if error_msg := ', '.join(set(traverse_obj(result, ('errors', ..., 'message', {str})))):
+            # Errors with the message 'Dependency: Unspecified' are a false positive
+            # See https://github.com/yt-dlp/yt-dlp/issues/15963
+            if error_msg.lower() == 'dependency: unspecified':
+                self.write_debug(f'Ignoring Twitter API error: "{error_msg}"')
+            elif 'not authorized' in error_msg.lower():
+                self.raise_login_required(remove_end(error_msg, '.'))
+            else:
+                raise ExtractorError(f'Error(s) while querying API: {error_msg or "Unknown error"}')
 
         return result
 
@@ -416,6 +240,7 @@ class TwitterCardIE(InfoExtractor):
                 'live_status': 'not_live',
             },
             'add_ie': ['Youtube'],
+            'skip': 'The page does not exist',
         },
         {
             'url': 'https://twitter.com/i/videos/tweet/705235433198714880',
@@ -580,20 +405,6 @@ class TwitterIE(TwitterBaseIE):
             '_old_archive_ids': ['twitter 719944021058060289'],
         },
     }, {
-        'url': 'https://twitter.com/OPP_HSD/status/779210622571536384',
-        'info_dict': {
-            'id': '1zqKVVlkqLaKB',
-            'ext': 'mp4',
-            'title': 'Sgt Kerry Schmidt - Ontario Provincial Police - Road rage, mischief, assault, rollover and fire in one occurrence',
-            'upload_date': '20160923',
-            'uploader_id': '1PmKqpJdOJQoY',
-            'uploader': 'Sgt Kerry Schmidt - Ontario Provincial Police',
-            'timestamp': 1474613214,
-            'thumbnail': r're:^https?://.*\.jpg',
-        },
-        'add_ie': ['Periscope'],
-        'skip': 'Broadcast not found',
-    }, {
         # has mp4 formats via mobile API
         'url': 'https://twitter.com/news_al3alm/status/852138619213144067',
         'info_dict': {
@@ -617,6 +428,7 @@ class TwitterIE(TwitterBaseIE):
             'comment_count': int,
             '_old_archive_ids': ['twitter 852138619213144067'],
         },
+        'skip': 'Suspended',
     }, {
         'url': 'https://twitter.com/i/web/status/910031516746514432',
         'info_dict': {
@@ -694,20 +506,24 @@ class TwitterIE(TwitterBaseIE):
         },
         'skip': 'This Tweet is unavailable',
     }, {
-        # not available in Periscope
-        'url': 'https://twitter.com/ViviEducation/status/1136534865145286656',
+        'url': 'https://x.com/SpaceX/status/2077785645645209727',
         'info_dict': {
-            'id': '1vOGwqejwoWxB',
+            'id': '1MKgNNXAZdmxL',
             'ext': 'mp4',
-            'title': 'Vivi - Vivi founder @lior_rauchy announcing our new student feedback tool live at @EduTECH_AU #EduTECH2019',
-            'uploader': 'Vivi',
-            'uploader_id': '1eVjYOLGkGrQL',
-            'thumbnail': r're:^https?://.*\.jpg',
-            'tags': ['EduTECH2019'],
+            'title': 'Starship\'s Thirteenth Flight Test',
+            'concurrent_view_count': int,
+            'live_status': 'was_live',
+            'release_date': '20260716',
+            'release_timestamp': 1784239800,
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1784239795,
+            'upload_date': '20260716',
+            'uploader': 'SpaceX',
+            'uploader_id': 'SpaceX',
+            'uploader_url': 'https://x.com/SpaceX',
             'view_count': int,
         },
         'add_ie': ['TwitterBroadcast'],
-        'skip': 'Broadcast no longer exists',
     }, {
         # unified card
         'url': 'https://twitter.com/BrooklynNets/status/1349794411333394432?s=20',
@@ -763,10 +579,10 @@ class TwitterIE(TwitterBaseIE):
         'url': 'https://twitter.com/UltimaShadowX/status/1577719286659006464',
         'info_dict': {
             'id': '1577719286659006464',
-            'title': 'Ultima - Test',
+            'title': r're:Ultima.* - Test$',
             'description': 'Test https://t.co/Y3KEZD7Dad',
             'channel_id': '168922496',
-            'uploader': 'Ultima',
+            'uploader': r're:Ultima.*',
             'uploader_id': 'UltimaShadowX',
             'uploader_url': 'https://twitter.com/UltimaShadowX',
             'upload_date': '20221005',
@@ -895,11 +711,12 @@ class TwitterIE(TwitterBaseIE):
             'uploader': r're:Monique Camarra.+?',
             'uploader_id': 'MoniqueCamarra',
             'live_status': 'was_live',
-            'release_timestamp': 1658417414,
+            'release_timestamp': 1658417305,
             'description': r're:Twitter Space participated by Sergej Sumlenny.+',
             'timestamp': 1658407771,
             'release_date': '20220721',
             'upload_date': '20220721',
+            'thumbnail': 'https://pbs.twimg.com/profile_images/1920514378006188033/xQs6J_yI_400x400.jpg',
         },
         'add_ie': ['TwitterSpaces'],
         'params': {'skip_download': 'm3u8'},
@@ -1010,10 +827,10 @@ class TwitterIE(TwitterBaseIE):
             'description': 'This is a genius ad by Apple. \U0001f525\U0001f525\U0001f525\U0001f525\U0001f525 https://t.co/cNsA0MoOml',
             'thumbnail': 'https://pbs.twimg.com/ext_tw_video_thumb/1600009362759733248/pu/img/XVhFQivj75H_YxxV.jpg?name=orig',
             'age_limit': 0,
-            'uploader': 'Boy Called Mün',
+            'uploader': 'D U N I Y A',
             'repost_count': int,
             'upload_date': '20221206',
-            'title': 'Boy Called Mün - This is a genius ad by Apple. \U0001f525\U0001f525\U0001f525\U0001f525\U0001f525',
+            'title': 'D U N I Y A - This is a genius ad by Apple. \U0001f525\U0001f525\U0001f525\U0001f525\U0001f525',
             'comment_count': int,
             'like_count': int,
             'tags': [],
@@ -1068,6 +885,7 @@ class TwitterIE(TwitterBaseIE):
             'comment_count': int,
             '_old_archive_ids': ['twitter 1695424220702888009'],
         },
+        'skip': 'Suspended',
     }, {
         # retweeted_status w/ legacy API
         'url': 'https://twitter.com/playstrumpcard/status/1695424220702888009',
@@ -1092,6 +910,7 @@ class TwitterIE(TwitterBaseIE):
             '_old_archive_ids': ['twitter 1695424220702888009'],
         },
         'params': {'extractor_args': {'twitter': {'api': ['legacy']}}},
+        'skip': 'Suspended',
     }, {
         # Broadcast embedded in tweet
         'url': 'https://twitter.com/JessicaDobsonWX/status/1731121063248175384',
@@ -1135,7 +954,6 @@ class TwitterIE(TwitterBaseIE):
     }, {
         # "stale tweet" with typename "TweetWithVisibilityResults"
         'url': 'https://twitter.com/RobertKennedyJr/status/1724884212803834154',
-        'md5': '511377ff8dfa7545307084dca4dce319',
         'info_dict': {
             'id': '1724883339285544960',
             'ext': 'mp4',
@@ -1154,6 +972,7 @@ class TwitterIE(TwitterBaseIE):
             'repost_count': int,
             'like_count': int,
             'comment_count': int,
+            'view_count': int,
             'age_limit': 0,
             '_old_archive_ids': ['twitter 1724884212803834154'],
         },
@@ -1178,9 +997,35 @@ class TwitterIE(TwitterBaseIE):
             'comment_count': int,
             'repost_count': int,
             'like_count': int,
+            'view_count': int,
             'thumbnail': r're:https://pbs\.twimg\.com/amplify_video_thumb/.+',
             'age_limit': 0,
             '_old_archive_ids': ['twitter 1790637656616943991'],
+        },
+    }, {
+        # unified_card with 2 items of type video and photo
+        'url': 'https://x.com/TopHeroes_/status/2001950365332455490',
+        'info_dict': {
+            'id': '2001841416071450628',
+            'ext': 'mp4',
+            'display_id': '2001950365332455490',
+            'title': 'Top Heroes - Forgot to close My heroes solo level up in my phone  ✨Unlock the fog,...',
+            'description': r're:Forgot to close My heroes solo level up in my phone  ✨Unlock the fog.+',
+            'uploader': 'Top Heroes',
+            'uploader_id': 'TopHeroes_',
+            'uploader_url': 'https://twitter.com/TopHeroes_',
+            'channel_id': '1737324725620326400',
+            'comment_count': int,
+            'like_count': int,
+            'repost_count': int,
+            'view_count': int,
+            'age_limit': 0,
+            'duration': 30.278,
+            'thumbnail': 'https://pbs.twimg.com/amplify_video_thumb/2001841416071450628/img/hpy5KpJh4pO17b65.jpg?name=orig',
+            'tags': [],
+            'timestamp': 1766137136,
+            'upload_date': '20251219',
+            '_old_archive_ids': ['twitter 2001950365332455490'],
         },
     }, {
         # onion route
@@ -1235,7 +1080,7 @@ class TwitterIE(TwitterBaseIE):
             raise ExtractorError(f'Twitter API says: {cause or "Unknown error"}', expected=True)
         elif typename == 'TweetUnavailable':
             reason = result.get('reason')
-            if reason == 'NsfwLoggedOut':
+            if reason in ('NsfwLoggedOut', 'NsfwViewerHasNoStatedAge'):
                 self.raise_login_required('NSFW tweet requires authentication')
             elif reason == 'Protected':
                 self.raise_login_required('You are not authorized to view this protected tweet')
@@ -1263,6 +1108,8 @@ class TwitterIE(TwitterBaseIE):
         }
         if binding_values:
             status['card']['binding_values'] = binding_values
+
+        status.update(traverse_obj(result, {'view_count': ('views', 'count', {int_or_none})}))
 
         return status
 
@@ -1375,6 +1222,7 @@ class TwitterIE(TwitterBaseIE):
             'channel_id': str_or_none(status.get('user_id_str')) or str_or_none(user.get('id_str')),
             'uploader_id': uploader_id,
             'uploader_url': format_field(uploader_id, None, 'https://twitter.com/%s'),
+            'view_count': int_or_none(status.get('view_count')),
             'like_count': int_or_none(status.get('favorite_count')),
             'repost_count': int_or_none(status.get('retweet_count')),
             'comment_count': int_or_none(status.get('reply_count')),
@@ -1412,7 +1260,6 @@ class TwitterIE(TwitterBaseIE):
                 'formats': formats,
                 'subtitles': subtitles,
                 'thumbnails': thumbnails,
-                'view_count': traverse_obj(media, ('mediaStats', 'viewCount', {int_or_none})),  # No longer available
                 'duration': float_or_none(traverse_obj(media, ('video_info', 'duration_millis')), 1000),
                 # Prioritize m3u8 formats for compat, see https://github.com/yt-dlp/yt-dlp/issues/8117
                 '_format_sort_fields': ('res', 'proto:m3u8', 'br', 'size'),  # http format codec is unknown
@@ -1422,24 +1269,18 @@ class TwitterIE(TwitterBaseIE):
             if not card:
                 return
 
-            self.write_debug(f'Extracting from card info: {card.get("url")}')
+            card_name = card['name'].split(':')[-1]
+            self.write_debug(f'Extracting from {card_name} card info: {card.get("url")}')
             binding_values = card['binding_values']
 
             def get_binding_value(k):
                 o = binding_values.get(k) or {}
                 return try_get(o, lambda x: x[x['type'].lower() + '_value'])
 
-            card_name = card['name'].split(':')[-1]
             if card_name == 'player':
                 yield {
                     '_type': 'url',
                     'url': get_binding_value('player_url'),
-                }
-            elif card_name == 'periscope_broadcast':
-                yield {
-                    '_type': 'url',
-                    'url': get_binding_value('url') or get_binding_value('player_url'),
-                    'ie_key': PeriscopeIE.ie_key(),
                 }
             elif card_name == 'broadcast':
                 yield {
@@ -1461,7 +1302,7 @@ class TwitterIE(TwitterBaseIE):
             elif card_name == 'unified_card':
                 unified_card = self._parse_json(get_binding_value('unified_card'), twid)
                 yield from map(extract_from_video_info, traverse_obj(
-                    unified_card, ('media_entities', ...), expected_type=dict))
+                    unified_card, ('media_entities', lambda _, v: v['type'] == 'video')))
             # amplify, promo_video_website, promo_video_convo, appplayer,
             # video_direct_message, poll2choice_video, poll3choice_video,
             # poll4choice_video, ...
@@ -1594,63 +1435,150 @@ class TwitterAmplifyIE(TwitterBaseIE):
         }
 
 
-class TwitterBroadcastIE(TwitterBaseIE, PeriscopeBaseIE):
+class TwitterBroadcastIE(TwitterBaseIE):
     IE_NAME = 'twitter:broadcast'
 
-    _VALID_URL = TwitterBaseIE._BASE_REGEX + r'i/(?P<type>broadcasts|events)/(?P<id>\w+)'
+    _VALID_URL = TwitterBaseIE._BASE_REGEX + r'i/broadcasts/(?P<id>\w+)'
     _TESTS = [{
-        # untitled Periscope video
-        'url': 'https://twitter.com/i/broadcasts/1yNGaQLWpejGj',
+        # Untitled broadcast
+        'url': 'https://x.com/i/broadcasts/1yNGaQLWpejGj',
         'info_dict': {
             'id': '1yNGaQLWpejGj',
             'ext': 'mp4',
-            'title': 'Andrea May Sahouri - Periscope Broadcast',
-            'display_id': '1yNGaQLWpejGj',
-            'uploader': 'Andrea May Sahouri',
-            'uploader_id': 'andreamsahouri',
-            'uploader_url': 'https://twitter.com/andreamsahouri',
-            'timestamp': 1590973638,
-            'upload_date': '20200601',
-            'thumbnail': r're:^https?://[^?#]+\.jpg\?token=',
-            'view_count': int,
+            'title': 'Andrea May Sahouri - X Broadcast',
             'concurrent_view_count': int,
             'live_status': 'was_live',
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1590973647,
+            'upload_date': '20200601',
+            'uploader': 'Andrea May Sahouri',
+            'uploader_id': 'andreamsahouri',
+            'uploader_url': 'https://x.com/andreamsahouri',
+            'view_count': int,
         },
     }, {
-        'url': 'https://twitter.com/i/broadcasts/1ZkKzeyrPbaxv',
+        'url': 'https://x.com/i/broadcasts/1ZkKzeyrPbaxv',
         'info_dict': {
             'id': '1ZkKzeyrPbaxv',
             'ext': 'mp4',
             'title': 'Starship | SN10 | High-Altitude Flight Test',
-            'display_id': '1ZkKzeyrPbaxv',
-            'uploader': 'SpaceX',
-            'uploader_id': 'SpaceX',
-            'uploader_url': 'https://twitter.com/SpaceX',
-            'timestamp': 1614812942,
-            'upload_date': '20210303',
-            'thumbnail': r're:^https?://[^?#]+\.jpg\?token=',
-            'view_count': int,
             'concurrent_view_count': int,
             'live_status': 'was_live',
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1614812964,
+            'upload_date': '20210303',
+            'uploader': 'SpaceX',
+            'uploader_id': 'SpaceX',
+            'uploader_url': 'https://x.com/SpaceX',
+            'view_count': int,
         },
     }, {
-        'url': 'https://twitter.com/i/broadcasts/1OyKAVQrgzwGb',
+        'url': 'https://x.com/i/broadcasts/1OyKAVQrgzwGb',
         'info_dict': {
             'id': '1OyKAVQrgzwGb',
             'ext': 'mp4',
             'title': 'Starship Flight Test',
-            'display_id': '1OyKAVQrgzwGb',
-            'uploader': 'SpaceX',
-            'uploader_id': 'SpaceX',
-            'uploader_url': 'https://twitter.com/SpaceX',
-            'timestamp': 1681993964,
-            'upload_date': '20230420',
-            'thumbnail': r're:^https?://[^?#]+\.jpg\?token=',
-            'view_count': int,
             'concurrent_view_count': int,
             'live_status': 'was_live',
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1681994486,
+            'upload_date': '20230420',
+            'uploader': 'SpaceX',
+            'uploader_id': 'SpaceX',
+            'uploader_url': 'https://x.com/SpaceX',
+            'view_count': int,
         },
-    }, {
+    }]
+
+    def _build_graphql_query(self, broadcast_id):
+        return {'variables': {'id': broadcast_id}}
+
+    def _real_extract(self, url):
+        url, smuggled_data = unsmuggle_url(url, {})
+        display_id = self._match_id(url)
+        graphql = self._call_graphql_api('0THBwNgta8LrS-cno61adw/BroadcastQuery', display_id)
+        broadcast = traverse_obj(graphql, ('broadcast', {dict}))
+
+        broadcast_id = traverse_obj(broadcast, ('broadcast_id', {str}))
+        live_status = {
+            'notstarted': 'is_upcoming',
+            'prepublished': 'is_upcoming',
+            'running': 'is_live',
+            'canceled': 'was_live',
+            'ended': 'was_live',
+            'timedout': 'was_live',
+        }.get(traverse_obj(broadcast, ('state', {str.lower})))
+        if not broadcast_id or (
+            live_status == 'was_live'
+            and not traverse_obj(broadcast, ('available_for_replay', {bool}))
+        ):
+            raise ExtractorError('This broadcast is no longer available', expected=True)
+
+        release_timestamp = traverse_obj(broadcast, (
+            'scheduled_start_time', {int_or_none(scale=1000)}))
+
+        if live_status == 'is_upcoming':
+            if release_timestamp is not None:
+                start_time = dt.datetime.fromtimestamp(
+                    release_timestamp, dt.UTC,
+                ).astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')
+                msg = f'This broadcast is scheduled to start at {start_time}'
+            else:
+                msg = 'This broadcast has not yet started'
+
+            self.raise_no_formats(msg, expected=True)
+
+            return {
+                'id': broadcast_id,
+                'live_status': live_status,
+                'release_timestamp': release_timestamp,
+            }
+
+        media_key = traverse_obj(broadcast, (
+            'media_key', {str}, filter, any, {require('media key')}))
+        stream = self._call_api(f'live_video_stream/status/{media_key}', broadcast_id)
+        m3u8_url = traverse_obj(stream, (
+            'source', ('noRedirectPlaybackUrl', 'location'), {url_or_none}, any))
+        if m3u8_url and '/live_video_stream/geoblocked/' in m3u8_url:
+            self.raise_geo_restricted()
+
+        formats = self._extract_m3u8_formats(
+            m3u8_url, broadcast_id, 'mp4',
+            m3u8_id=traverse_obj(m3u8_url, ({parse_qs}, 'type', -1)))
+        if len(formats) == 1:
+            fmt = formats[0]
+            for key in ('height', 'width'):
+                if not fmt.get(key):
+                    fmt[key] = traverse_obj(broadcast, (key, {int_or_none}))
+
+        return {
+            'id': broadcast_id,
+            'display_id': smuggled_data.get('display_id', display_id),
+            'formats': formats,
+            'live_status': live_status,
+            'release_timestamp': release_timestamp,
+            **traverse_obj(broadcast, ('user_results', 'result', 'core', {
+                'title': ('name', {clean_html},
+                          {lambda name: join_nonempty(name, 'X Broadcast', delim=' - ')}),
+                'uploader': ('name', {clean_html}, filter),
+                'uploader_id': ('screen_name', {str}, filter),
+                'uploader_url': ('screen_name', {urljoin('https://x.com/')}),
+            })),
+            **traverse_obj(broadcast, {
+                'title': ('status', {clean_html}, filter),
+                'concurrent_view_count': ('total_watching', {int_or_none}),
+                'thumbnails': (('image_url_small', 'image_url_medium', 'image_url'), {'url': {url_or_none}}),
+                'timestamp': ('start_time', {int_or_none(scale=1000)}),
+                'view_count': ('total_watched', {int_or_none}),
+            }),
+        }
+
+
+class TwitterEventIE(TwitterBaseIE):
+    IE_NAME = 'twitter:event'
+
+    _VALID_URL = TwitterBaseIE._BASE_REGEX + r'i/events/(?P<id>\d+)'
+    _TESTS = [{
         'url': 'https://x.com/i/events/1910629646300762112',
         'info_dict': {
             'id': '1LyxBWDRNqyKN',
@@ -1661,63 +1589,51 @@ class TwitterBroadcastIE(TwitterBaseIE, PeriscopeBaseIE):
             'live_status': 'was_live',
             'release_date': '20250423',
             'release_timestamp': 1745409000,
-            'tags': ['ガンニバル'],
-            'thumbnail': r're:https?://[^?#]+\.jpg\?token=',
-            'timestamp': 1745403328,
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1745408996,
             'upload_date': '20250423',
             'uploader': 'ディズニープラス公式',
             'uploader_id': 'DisneyPlusJP',
-            'uploader_url': 'https://twitter.com/DisneyPlusJP',
+            'uploader_url': 'https://x.com/DisneyPlusJP',
             'view_count': int,
         },
+    }, {
+        'url': 'https://x.com/i/events/2018869372748472320',
+        'info_dict': {
+            'id': '2018869372748472320',
+            'title': '#カワラボ4周年おめでとう 記念キャンペーン',
+        },
+        'playlist_count': 18,
     }]
 
     def _real_extract(self, url):
-        broadcast_type, display_id = self._match_valid_url(url).group('type', 'id')
+        event_id = self._match_id(url)
+        timeline = self._call_api(
+            f'live_event/1/{event_id}/timeline.json', event_id)
+        twitter_objects = traverse_obj(timeline, ('twitter_objects', {dict}))
 
-        if broadcast_type == 'events':
-            timeline = self._call_api(
-                f'live_event/1/{display_id}/timeline.json', display_id)
-            broadcast_id = traverse_obj(timeline, (
-                'twitter_objects', 'broadcasts', ..., ('id', 'broadcast_id'),
-                {str}, any, {require('broadcast ID')}))
-        else:
-            broadcast_id = display_id
+        if tweet_ids := traverse_obj(twitter_objects, (
+            'tweets', ..., 'id_str', {str},
+        )):
+            event_title = traverse_obj(twitter_objects, (
+                'live_events', event_id, 'title', {clean_html}, filter))
 
-        broadcast = self._call_api(
-            'broadcasts/show.json', broadcast_id,
-            {'ids': broadcast_id})['broadcasts'][broadcast_id]
-        if not broadcast:
-            raise ExtractorError('Broadcast no longer exists', expected=True)
-        info = self._parse_broadcast_data(broadcast, broadcast_id)
-        info.update({
-            'display_id': display_id,
-            'title': broadcast.get('status') or info.get('title'),
-            'uploader_id': broadcast.get('twitter_username') or info.get('uploader_id'),
-            'uploader_url': format_field(
-                broadcast, 'twitter_username', 'https://twitter.com/%s', default=None),
-        })
-        if info['live_status'] == 'is_upcoming':
-            self.raise_no_formats('This live broadcast has not yet started', expected=True)
-            return info
+            return self.playlist_result([self.url_result(
+                f'https://x.com/i/web/status/{tweet_id}', TwitterIE,
+            ) for tweet_id in tweet_ids], event_id, event_title)
 
-        media_key = broadcast['media_key']
-        source = self._call_api(
-            f'live_video_stream/status/{media_key}', media_key)['source']
-        m3u8_url = source.get('noRedirectPlaybackUrl') or source['location']
-        if '/live_video_stream/geoblocked/' in m3u8_url:
-            self.raise_geo_restricted()
-        m3u8_id = urllib.parse.parse_qs(urllib.parse.urlparse(
-            m3u8_url).query).get('type', [None])[0]
-        state, width, height = self._extract_common_format_info(broadcast)
-        info['formats'] = self._extract_pscp_m3u8_formats(
-            m3u8_url, broadcast_id, m3u8_id, state, width, height)
-        return info
+        broadcast_id = traverse_obj(twitter_objects, (
+            'broadcasts', ..., ('id', 'broadcast_id'), {str}, any, {require('broadcast ID')}))
+
+        return self.url_result(smuggle_url(
+            f'https://x.com/i/broadcasts/{broadcast_id}',
+            {'display_id': event_id},
+        ), TwitterBroadcastIE)
 
 
 class TwitterSpacesIE(TwitterBaseIE):
     IE_NAME = 'twitter:spaces'
-    _VALID_URL = TwitterBaseIE._BASE_REGEX + r'i/spaces/(?P<id>[0-9a-zA-Z]{13})'
+    _VALID_URL = TwitterBaseIE._BASE_REGEX + r'i/spaces/(?P<id>[0-9a-zA-Z]{13,})'
 
     _TESTS = [{
         'url': 'https://twitter.com/i/spaces/1OwxWwQOPlNxQ',
@@ -1764,7 +1680,7 @@ class TwitterSpacesIE(TwitterBaseIE):
             'ext': 'm4a',
             'title': 'あ',
             'description': 'Twitter Space participated by nobody yet',
-            'uploader': '息根とめる',
+            'uploader': '息根とめる@録音機能付き拡声器',
             'uploader_id': 'tomeru_ikinone',
             'live_status': 'was_live',
             'release_date': '20230601',
@@ -1793,6 +1709,23 @@ class TwitterSpacesIE(TwitterBaseIE):
             'release_timestamp': 1723932056,
             'release_date': '20240817',
             'protocol': 'm3u8_native',  # not ffmpeg, detected as video space
+        },
+        'params': {'skip_download': 'm3u8'},
+    }, {
+        'url': 'https://x.com/i/spaces/1ybQVJRXmjnKWb',
+        'info_dict': {
+            'id': '1ybQVJRXmjnKWb',
+            'ext': 'mp4',
+            'title': '𝟱𝗞+🔸𝐈𝐧𝐭𝐞𝐫𝐧𝐚𝐭𝐢𝐨𝐧𝐚𝐥 𝗮𝗰𝘁𝗶𝘃𝗲 𝗺𝘂𝘁𝘂𝗮𝗹 🇮🇳 𝗦𝐩𝐚𝐜𝐞 𝐟𝐨𝐫 𝐚𝐥𝐥 ⚡️Turn on 🔔 Host ☑️ 2026-11-17 12:05',
+            'description': 'md5:bb31bcbaea413da307a4bd56d580e9eb',
+            'uploader': 'Tҽαɱ Ɲιтуα™ ✘',
+            'uploader_id': 'taashi2016',
+            'thumbnail': 'https://pbs.twimg.com/profile_images/2116385713436729344/5HgVbAA1_400x400.jpg',
+            'timestamp': 1794880385,
+            'upload_date': '20261117',
+            'release_timestamp': 1794880391,
+            'release_date': '20261117',
+            'live_status': 'is_live',
         },
         'params': {'skip_download': 'm3u8'},
     }]
@@ -1832,7 +1765,7 @@ class TwitterSpacesIE(TwitterBaseIE):
 
     def _real_extract(self, url):
         space_id = self._match_id(url)
-        space_data = self._call_graphql_api('HPEisOmj1epUNLCWTYhUWw/AudioSpaceById', space_id)['audioSpace']
+        space_data = self._call_graphql_api('zm3JmUpYWDXIUsf_33-ZrA/AudioSpaceById', space_id)['audioSpace']
         if not space_data:
             raise ExtractorError('Twitter Space not found', expected=True)
 
@@ -1880,10 +1813,10 @@ class TwitterSpacesIE(TwitterBaseIE):
                 'release_timestamp': (('started_at', 'scheduled_start'), {int_or_none(scale=1000)}, any),
                 'timestamp': ('created_at', {int_or_none(scale=1000)}),
             }),
-            **traverse_obj(metadata, ('creator_results', 'result', 'legacy', {
-                'uploader': ('name', {str}),
-                'uploader_id': ('screen_name', {str_or_none}),
-                'thumbnail': ('profile_image_url_https', {lambda x: x.replace('_normal', '_400x400')}, {url_or_none}),
+            **traverse_obj(metadata, ('creator_results', 'result', {
+                'uploader': ('core', 'name', {str}),
+                'uploader_id': ('core', 'screen_name', {str_or_none}),
+                'thumbnail': ('avatar', 'image_url', {lambda x: x.replace('_normal', '_400x400')}, {url_or_none}),
             })),
         }
 

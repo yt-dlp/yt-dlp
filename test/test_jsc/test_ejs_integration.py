@@ -32,12 +32,37 @@ class Variant(enum.Enum):
     main = 'player_ias.vflset/en_US/base.js'
     tcc = 'player_ias_tcc.vflset/en_US/base.js'
     tce = 'player_ias_tce.vflset/en_US/base.js'
-    es5 = 'player_es5.vflset/en_US/base.js'
     es6 = 'player_es6.vflset/en_US/base.js'
+    es6_tcc = 'player_es6_tcc.vflset/en_US/base.js'
+    es6_tce = 'player_es6_tce.vflset/en_US/base.js'
     tv = 'tv-player-ias.vflset/tv-player-ias.js'
+    tv_tcc = 'tv-player-ias-tcc.vflset/tv-player-ias-tcc.js'
+    tv_tce = 'tv-player-ias-tce.vflset/tv-player-ias-tce.js'
     tv_es6 = 'tv-player-es6.vflset/tv-player-es6.js'
+    tv_es6_tcc = 'tv-player-es6-tcc.vflset/tv-player-es6-tcc.js'
+    tv_es6_tce = 'tv-player-es6-tce.vflset/tv-player-es6-tce.js'
     phone = 'player-plasma-ias-phone-en_US.vflset/base.js'
-    tablet = 'player-plasma-ias-tablet-en_US.vflset/base.js'
+    phone_tcc = 'player-plasma-ias-phone-tcc-en_US.vflset/base.js'
+    phone_tce = 'player-plasma-ias-phone-tce-en_US.vflset/base.js'
+    plasma_es6 = 'player-plasma-es6-en_US.vflset/base.js'
+    plasma_es6_tcc = 'player-plasma-es6-tcc-en_US.vflset/base.js'
+    plasma_es6_tce = 'player-plasma-es6-tce-en_US.vflset/base.js'
+    embed = 'player_embed.vflset/en_US/base.js'
+    embed_tcc = 'player_embed_tcc.vflset/en_US/base.js'
+    embed_tce = 'player_embed_tce.vflset/en_US/base.js'
+    embed_es6 = 'player_embed_es6.vflset/en_US/base.js'
+    embed_es6_tcc = 'player_embed_es6_tcc.vflset/en_US/base.js'
+    embed_es6_tce = 'player_embed_es6_tce.vflset/en_US/base.js'
+    house = 'house_brand_player.vflset/en_US/base.js'
+    house_es6 = 'house_brand_player_es6.vflset/en_US/base.js'
+    tcl = 'player_ias_tcl.vflset/en_US/base.js'
+    es6_tcl = 'player_es6_tcl.vflset/en_US/base.js'
+    tv_tcl = 'tv-player-ias-tcl.vflset/tv-player-ias-tcl.js'
+    tv_es6_tcl = 'tv-player-es6-tcl.vflset/tv-player-es6-tcl.js'
+    phone_tcl = 'player-plasma-ias-phone-tcl-en_US.vflset/base.js'
+    plasma_es6_tcl = 'player-plasma-es6-tcl-en_US.vflset/base.js'
+    embed_tcl = 'player_embed_tcl.vflset/en_US/base.js'
+    embed_es6_tcl = 'player_embed_es6_tcl.vflset/en_US/base.js'
 
 
 @dataclasses.dataclass
@@ -51,43 +76,26 @@ class Challenge:
         return f'https://www.youtube.com/s/player/{self.player}/{self.variant.value}'
 
 
+def hex_to_sig(value):
+    return bytes.fromhex(value).decode()
+
+
 CHALLENGES: list[Challenge] = [
-    Challenge('3d3ba064', Variant.tce, JsChallengeType.N, {
-        'ZdZIqFPQK-Ty8wId': 'qmtUsIz04xxiNW',
-        '4GMrWHyKI5cEvhDO': 'N9gmEX7YhKTSmw',
+    # 20790
+    Challenge('3661b2b3', Variant.tv, JsChallengeType.N, {
+        'rYKKd90cGmViBQaX': 'tgcTVQWa8TJ',
     }),
-    Challenge('3d3ba064', Variant.tce, JsChallengeType.SIG, {
-        'gN7a-hudCuAuPH6fByOk1_GNXN0yNMHShjZXS2VOgsEItAJz0tipeavEOmNdYN-wUtcEqD3bCXjc0iyKfAyZxCBGgIARwsSdQfJ2CJtt':
-            'ttJC2JfQdSswRAIgGBCxZyAfKyi0cjXCb3gqEctUw-NYdNmOEvaepit0zJAtIEsgOV2SXZjhSHMNy0NXNG_1kNyBf6HPuAuCduh-a7O',
+    Challenge('3661b2b3', Variant.tv, JsChallengeType.SIG, {
+        '000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F404142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F606162636465666768696A':
+            '696867666564636261605F5E5D5C5B5A595857565554535251504F4E4D4C4B4A494847464544434241403F3E3D023B3A393837363534333231302F2E2D2C2B2A292827262524232221201F1E1D1C1B1A191817161514131211100F0E0D0C0B0A0908070605',
     }),
-    Challenge('5ec65609', Variant.tce, JsChallengeType.N, {
-        '0eRGgQWJGfT5rFHFj': '4SvMpDQH-vBJCw',
+    # 20790 (*tcl)
+    Challenge('3661b2b3', Variant.tcl, JsChallengeType.N, {
+        'rYKKd90cGmViBQaX': '40yTxc5suauj',
     }),
-    Challenge('5ec65609', Variant.tce, JsChallengeType.SIG, {
-        'AAJAJfQdSswRQIhAMG5SN7-cAFChdrE7tLA6grH0rTMICA1mmDc0HoXgW3CAiAQQ4=CspfaF_vt82XH5yewvqcuEkvzeTsbRuHssRMyJQ=I':
-            'AJfQdSswRQIhAMG5SN7-cAFChdrE7tLA6grI0rTMICA1mmDc0HoXgW3CAiAQQ4HCspfaF_vt82XH5yewvqcuEkvzeTsbRuHssRMyJQ==',
-    }),
-    Challenge('6742b2b9', Variant.tce, JsChallengeType.N, {
-        '_HPB-7GFg1VTkn9u': 'qUAsPryAO_ByYg',
-        'K1t_fcB6phzuq2SF': 'Y7PcOt3VE62mog',
-    }),
-    Challenge('6742b2b9', Variant.tce, JsChallengeType.SIG, {
-        'MMGZJMUucirzS_SnrSPYsc85CJNnTUi6GgR5NKn-znQEICACojE8MHS6S7uYq4TGjQX_D4aPk99hNU6wbTvorvVVMgIARwsSdQfJAA':
-            'AJfQdSswRAIgMVVvrovTbw6UNh99kPa4D_XQjGT4qYu7S6SHM8EjoCACIEQnz-nKN5RgG6iUTnNJC58csYPSrnS_SzricuUMJZGM',
-    }),
-    Challenge('2b83d2e0', Variant.main, JsChallengeType.N, {
-        '0eRGgQWJGfT5rFHFj': 'euHbygrCMLksxd',
-    }),
-    Challenge('2b83d2e0', Variant.main, JsChallengeType.SIG, {
-        'MMGZJMUucirzS_SnrSPYsc85CJNnTUi6GgR5NKn-znQEICACojE8MHS6S7uYq4TGjQX_D4aPk99hNU6wbTvorvVVMgIARwsSdQfJA':
-            '-MGZJMUucirzS_SnrSPYsc85CJNnTUi6GgR5NKnMznQEICACojE8MHS6S7uYq4TGjQX_D4aPk99hNU6wbTvorvVVMgIARwsSdQfJ',
-    }),
-    Challenge('638ec5c6', Variant.main, JsChallengeType.N, {
-        'ZdZIqFPQK-Ty8wId': '1qov8-KM-yH',
-    }),
-    Challenge('638ec5c6', Variant.main, JsChallengeType.SIG, {
-        'gN7a-hudCuAuPH6fByOk1_GNXN0yNMHShjZXS2VOgsEItAJz0tipeavEOmNdYN-wUtcEqD3bCXjc0iyKfAyZxCBGgIARwsSdQfJ2CJtt':
-            'MhudCuAuP-6fByOk1_GNXN7gNHHShjyXS2VOgsEItAJz0tipeav0OmNdYN-wUtcEqD3bCXjc0iyKfAyZxCBGgIARwsSdQfJ2CJtt',
+    Challenge('3661b2b3', Variant.tcl, JsChallengeType.SIG, {
+        '000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F404142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F606162636465666768696A':
+            '2E0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F202122232425262728292A2B2C2D002F3031326A3435363738393A3B3C3D3E3F694142434445464748494A4B4C4D4E4F505152535455565758595A5B5C5D5E5F6061626364656667',
     }),
 ]
 
@@ -98,6 +106,9 @@ for test in CHALLENGES:
         JsChallengeType.N: (NChallengeInput, NChallengeOutput),
         JsChallengeType.SIG: (SigChallengeInput, SigChallengeOutput),
     }[test.type]
+
+    if test.type == JsChallengeType.SIG:
+        test.values = {hex_to_sig(k): hex_to_sig(v) for k, v in test.values.items()}
 
     request = JsChallengeRequest(test.type, input_type(test.url(), list(test.values.keys())), test.player)
     requests.append(request)
