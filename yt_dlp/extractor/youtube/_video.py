@@ -3357,13 +3357,13 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
     def _reload_sabr_config(self, video_id, client_name, reload_playback_token):
         url = 'https://www.youtube.com/watch?v=' + video_id
-        _, _, _, _, prs, player_url = self._initial_extract(
+        _, _, _, _, prs, player_url_map = self._initial_extract(
             url, {}, url, self._webpage_client, video_id, reload_playback_token)
         video_details = traverse_obj(prs, (..., 'videoDetails'), expected_type=dict)
         microformats = traverse_obj(
             prs, (..., 'microformat', 'playerMicroformatRenderer'),
             expected_type=dict)
-        _, _, formats, _ = self._list_formats(video_id, microformats, video_details, prs, player_url)
+        _, _, formats, _ = self._list_formats(video_id, microformats, video_details, prs, player_url_map)
 
         for f in formats:
             if f.get('protocol') == 'sabr':
@@ -3547,8 +3547,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     n_challenges[player_url].add(n_challenge)
 
             # SABR formats
-            if n_challenge := traverse_obj(streaming_data, ('serverAbrStreamingUrl', {parse_qs}, 'n', 0)):
-                n_challenges.add(n_challenge)
+            if sabr_n_challenge := traverse_obj(streaming_data, ('serverAbrStreamingUrl', {parse_qs}, 'n', 0)):
+                n_challenges[player_url].update(sabr_n_challenge)
 
             # Manifest formats
             if manifest_n_challenges := traverse_obj(
