@@ -3225,9 +3225,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             if self._is_gated_community(pr):
                 append_client('web_embedded')
                 # There are other cases that lead here, so keep our message somewhat vague
-                self.to_screen(
+                self.report_warning(
                     f'{video_id}: One or more player clients are being asked to sign in; '
-                    f'some formats may be missing without authentication. {self._youtube_login_hint}',
+                    f'some (or all) formats may be missing without authentication. {self._youtube_login_hint}',
                     only_once=True)
 
             # web_embedded can work around age-gate and age-verification for some embeddable videos
@@ -3235,17 +3235,17 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 append_client(f'web_embedded.{base_client}')
             # Unauthenticated users will only get web_embedded client formats if age-gated
             if self._is_agegated(pr) and not self.is_authenticated:
-                self.to_screen(
-                    f'{video_id}: This video is age-restricted; some formats may be missing '
+                self.report_warning(
+                    f'{video_id}: This video is age-restricted; some (or all) formats may be missing '
                     f'without authentication. {self._youtube_login_hint}', only_once=True)
 
             # EU countries require age-verification for accounts to access age-restricted videos
             # If account is not age-verified, _is_agegated() will be truthy for non-embedded clients
             embedding_is_disabled = variant == 'web_embedded' and self._is_unplayable(pr)
             if self.is_authenticated and (self._is_agegated(pr) or embedding_is_disabled):
-                self.to_screen(
+                self.report_warning(
                     f'{video_id}: This video is age-restricted and YouTube is requiring '
-                    'account age-verification; some formats may be missing', only_once=True)
+                    'account age-verification; some (or all) formats may be missing', only_once=True)
                 # web_creator may work around age-verification for all videos but requires PO token
                 append_client('web_creator')
 
@@ -3427,11 +3427,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     f'For more details, refer to  {_EJS_WIKI_URL}')
                 if any(s_challenges.values()):
                     self.report_warning(
-                        f'Signature solving failed: Some formats may be missing. {help_message}',
+                        f'Signature solving failed: Some (or all) formats may be missing. {help_message}',
                         video_id=video_id, only_once=True)
                 if any(n_challenges.values()):
                     self.report_warning(
-                        f'n challenge solving failed: Some formats may be missing. {help_message}',
+                        f'n challenge solving failed: Some (or all) formats may be missing. {help_message}',
                         video_id=video_id, only_once=True)
 
                 # Clear challenge sets so that any subsequent call of this function is a no-op
