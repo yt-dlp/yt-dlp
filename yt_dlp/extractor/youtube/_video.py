@@ -3548,7 +3548,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
             # SABR formats
             if sabr_n_challenge := traverse_obj(streaming_data, ('serverAbrStreamingUrl', {parse_qs}, 'n', 0)):
-                n_challenges[player_url].update(sabr_n_challenge)
+                n_challenges[player_url].add(sabr_n_challenge)
 
             # Manifest formats
             if manifest_n_challenges := traverse_obj(
