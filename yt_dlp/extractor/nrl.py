@@ -6,6 +6,7 @@ from ..utils import (
     float_or_none,
     get_element_by_class,
     traverse_obj,
+    unescapeHTML,
     unified_timestamp,
     urlencode_postdata,
 )
@@ -84,8 +85,8 @@ class NRLTVIE(InfoExtractor):
         if get_element_by_class('locked-content-video-wrapper', webpage):
             self.raise_login_required(method='cookies')
 
-        q_data = self._parse_json(self._html_search_regex(
-            r'(?s)q-data="({.+?})"', webpage, 'player data'), video_id)
+        q_data = self._search_json(
+            r'q-data="', webpage, 'player data', video_id, transform_source=unescapeHTML)
 
         formats = self._extract_m3u8_formats(q_data['streams']['hls'], video_id, 'mp4')
         # The 1080p formats for full matches are just broken (failing to play in a browser as well).
