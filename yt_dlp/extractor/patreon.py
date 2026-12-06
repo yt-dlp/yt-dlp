@@ -176,6 +176,7 @@ class PatreonIE(PatreonBaseIE):
             'channel_id': '1641751',
             'channel_url': 'https://www.patreon.com/loish',
             'channel_follower_count': int,
+            'duration': 163.16,
         },
     }, {
         # bad videos under media (if media is included). Real one is under post_file
@@ -284,6 +285,7 @@ class PatreonIE(PatreonBaseIE):
             'channel_follower_count': int,
             'timestamp': 1729897015,
             'channel_id': '9346307',
+            'duration': 702.566667,
         },
         'params': {'getcomments': True},
     }, {
@@ -326,6 +328,7 @@ class PatreonIE(PatreonBaseIE):
             'thumbnail': 're:^https?://.*$',
             'timestamp': 1762101034,
             'upload_date': '20251102',
+            'duration': 18.25,
         },
     }]
     _RETURN_TYPE = 'video'
@@ -487,6 +490,8 @@ class PatreonIE(PatreonBaseIE):
                 })
             if media_id := traverse_obj(post_file, ('media_id', {int}, {str_or_none})):
                 seen_media_ids.add(media_id)
+
+            info['duration'] = traverse_obj(post_file, ('full_content_duration', {float_or_none}))
 
         for media_id in traverse_obj(attributes, (
             'content', {find_elements(attr='data-media-id', value=r'\d+', regex=True, html=True)},
