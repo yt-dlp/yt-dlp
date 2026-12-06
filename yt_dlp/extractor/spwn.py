@@ -52,7 +52,7 @@ class SPWNBaseIE(WrestleUniverseBaseIE):
         firestore_data = self._download_json(
             url, item_id, f'Downloading {note}', fatal=False)
 
-        return traverse_obj(firestore_data, ('fields', {dict}), default={})
+        return traverse_obj(firestore_data, ('fields', {dict})) or {}
 
     def _extract_formats(self, content_data, video_id, crew=False):
         if crew:
@@ -92,7 +92,7 @@ class SPWNBaseIE(WrestleUniverseBaseIE):
 
 
 class SPWNIE(SPWNBaseIE):
-    _VALID_URL = r'https?://spwn\.jp/events/(?P<id>[^/?#]+)(/streaming)?'
+    _VALID_URL = r'https?://spwn\.jp/events/(?P<id>[^/?#]+)'
     _TESTS = [{
         'url': 'https://spwn.jp/events/181217-tubeout-vol1/streaming?vid=Vi181217-tubeout-vol1C1v1',
         'info_dict': {
@@ -150,7 +150,7 @@ class SPWNIE(SPWNBaseIE):
 
         return {
             'id': video_id,
-            'title': traverse_obj(video_data, ('name', 'stringValue', {clean_html}, filter)),
+            'title': traverse_obj(video_data, ('name', 'stringValue', {clean_html}, filter)) or event_title,
             'formats': self._extract_formats(content_data, video_id),
             'series': event_title,
             'series_id': event_id,
