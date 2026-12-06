@@ -49,7 +49,6 @@ from . import traversal
 
 from ..compat import (
     compat_datetime_from_timestamp,
-    compat_etree_fromstring,
     compat_expanduser,
     compat_HTMLParseError,
 )
@@ -95,6 +94,7 @@ TIMEZONE_NAMES = {
     'MST': -7, 'MDT': -6,  # Mountain
     'PST': -8, 'PDT': -7,   # Pacific
 }
+_TIMEZONE_NAME_RE = re.compile(r'(?P<tz>(?<=[\d\s])[A-Za-z]+|(?<=\.)Z)$')
 
 # needed for sanitizing filenames in restricted mode
 ACCENT_CHARS = dict(zip('ÂÃÄÀÁÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖŐØŒÙÚÛÜŰÝÞßàáâãäåæçèéêëìíîïðñòóôõöőøœùúûüűýþÿ',
@@ -265,6 +265,7 @@ def xpath_element(node, xpath, name=None, fatal=False, default=NO_DEFAULT):
     if isinstance(xpath, str):
         n = _find_xpath(xpath)
     else:
+        n = None
         for xp in xpath:
             n = _find_xpath(xp)
             if n is not None:
@@ -546,7 +547,6 @@ def clean_html(html):
 
 
 class LenientJSONDecoder(json.JSONDecoder):
-    # TODO: Write tests
     def __init__(self, *args, transform_source=None, ignore_extra=False, close_objects=0, **kwargs):
         self.transform_source, self.ignore_extra = transform_source, ignore_extra
         self._close_attempts = 2 * close_objects
@@ -581,7 +581,8 @@ class LenientJSONDecoder(json.JSONDecoder):
                     s = self._close_object(e)
                     if s is not None:
                         continue
-                raise type(e)(f'{e.msg} in {s[e.pos - 10:e.pos + 10]!r}', s, e.pos)
+                raise type(e)(
+                    f'{e.msg} in {e.doc[max(e.pos - 10, 0):e.pos + 10]!r}', e.doc, e.pos)
         assert False, 'Too many attempts to decode JSON'
 
 
@@ -929,13 +930,6 @@ class Popen(subprocess.Popen):
             return stdout or default, stderr or default, proc.returncode
 
 
-def encodeArgument(s):
-    # Legacy code that uses byte strings
-    # Uncomment the following line after fixing all post processors
-    # assert isinstance(s, str), 'Internal error: %r should be of type %r, is %r' % (s, str, type(s))
-    return s if isinstance(s, str) else s.decode('ascii')
-
-
 _timetuple = collections.namedtuple('Time', ('hours', 'minutes', 'seconds', 'milliseconds'))
 
 
@@ -1200,32 +1194,31 @@ def is_path_like(f):
 def extract_timezone(date_str, default=None):
     m = re.search(
         r'''(?x)
-            ^.{8,}?                                              # >=8 char non-TZ prefix, if present
-            (?P<tz>Z|                                            # just the UTC Z, or
+            ^.{8,}?                                              # At least 8 characters before the timezone
+            (?P<tz>
                 (?:(?<=.\b\d{4}|\b\d{2}:\d\d)|                   # preceded by 4 digits or hh:mm or
                    (?<!.\b[a-zA-Z]{3}|[a-zA-Z]{4}|..\b\d\d))     # not preceded by 3 alpha word or >= 4 alpha or 2 digits
                    [ ]?                                          # optional space
-                (?P<sign>\+|-)                                   # +/-
+                (?P<sign>[+-])                                   # +/-
                 (?P<hours>[0-9]{2}):?(?P<minutes>[0-9]{2})       # hh[:]mm
-            $)
+            )$
         ''', date_str)
     timezone = None
 
-    if not m:
-        m = re.search(r'\d{1,2}:\d{1,2}(?:\.\d+)?(?P<tz>\s*[A-Z]+)$', date_str)
-        timezone = TIMEZONE_NAMES.get(m and m.group('tz').strip())
-        if timezone is not None:
-            date_str = date_str[:-len(m.group('tz'))]
-            timezone = dt.timedelta(hours=timezone)
+    if m:
+        sign = 1 if m.group('sign') == '+' else -1
+        timezone = dt.timedelta(
+            hours=sign * int(m.group('hours')),
+            minutes=sign * int(m.group('minutes')))
     else:
-        date_str = date_str[:-len(m.group('tz'))]
-        if m.group('sign'):
-            sign = 1 if m.group('sign') == '+' else -1
-            timezone = dt.timedelta(
-                hours=sign * int(m.group('hours')),
-                minutes=sign * int(m.group('minutes')))
+        m = _TIMEZONE_NAME_RE.search(date_str)
+        offset = TIMEZONE_NAMES.get(m and m.group('tz').upper())
+        if offset is not None:
+            timezone = dt.timedelta(hours=offset)
 
-    if timezone is None and default is not NO_DEFAULT:
+    if timezone is not None:
+        date_str = date_str[:m.start('tz')].rstrip()
+    elif default is not NO_DEFAULT:
         timezone = default or dt.timedelta()
 
     return timezone, date_str
@@ -1282,19 +1275,24 @@ def unified_timestamp(date_str, day_first=True, tz_offset=0):
         return None
 
     date_str = re.sub(r'\s+', ' ', re.sub(
-        r'(?i)[,|]|(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?', '', date_str))
+        r'(?i)[,|]|(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?', '', date_str)).strip()
 
-    pm_delta = 12 if re.search(r'(?i)PM', date_str) else 0
-    timezone, date_str = extract_timezone(
-        date_str, default=dt.timedelta(hours=tz_offset) if tz_offset else None)
-
-    # Remove AM/PM + timezone
-    date_str = re.sub(r'(?i)\s*(?:AM|PM)(?:\s+[A-Z]+)?', '', date_str)
-
-    # Remove unrecognized timezones from ISO 8601 alike timestamps
-    m = re.search(r'\d{1,2}:\d{1,2}(?:\.\d+)?(?P<tz>\s*[A-Z]+)$', date_str)
+    m = re.search(r'(?i)(?<=\d)\s*(AM|PM)\b', date_str)
     if m:
-        date_str = date_str[:-len(m.group('tz'))]
+        date_str = date_str[:m.start()] + date_str[m.end():]
+    am_pm = m.group(1).lower() if m else None
+
+    def am_pm_delta(hour):
+        if am_pm == 'pm' and hour != 12:
+            return 12
+        if am_pm == 'am' and hour == 12:
+            return -12
+        return 0
+
+    timezone, date_str = extract_timezone(date_str, default=dt.timedelta(hours=tz_offset or 0))
+
+    # Remove unrecognized timezones
+    date_str = _TIMEZONE_NAME_RE.sub('', date_str).rstrip()
 
     # Python only supports microseconds, so remove nanoseconds
     m = re.search(r'^([0-9]{4,}-[0-9]{1,2}-[0-9]{1,2}T[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}\.[0-9]{6})[0-9]+$', date_str)
@@ -1303,12 +1301,14 @@ def unified_timestamp(date_str, day_first=True, tz_offset=0):
 
     for expression in date_formats(day_first):
         with contextlib.suppress(ValueError):
-            dt_ = dt.datetime.strptime(date_str, expression) - timezone + dt.timedelta(hours=pm_delta)
-            return calendar.timegm(dt_.timetuple())
+            dt_ = dt.datetime.strptime(date_str, expression)
+            dt_ += dt.timedelta(hours=am_pm_delta(dt_.hour))
+
+            return calendar.timegm((dt_ - timezone).timetuple())
 
     timetuple = email.utils.parsedate_tz(date_str)
     if timetuple:
-        return calendar.timegm(timetuple) + pm_delta * 3600 - int(timezone.total_seconds())
+        return calendar.timegm(timetuple) + am_pm_delta(timetuple[3]) * 3600 - int(timezone.total_seconds())
 
 
 @partial_application
@@ -1723,11 +1723,12 @@ def shell_quote(args, *, shell=False):
 def smuggle_url(url, data):
     """ Pass additional data in a URL for internal use. """
 
-    url, idata = unsmuggle_url(url, {})
-    data.update(idata)
-    sdata = urllib.parse.urlencode(
-        {'__youtubedl_smuggle': json.dumps(data)})
-    return url + '#' + sdata
+    url, url_data = unsmuggle_url(url, {})
+    fragment = urllib.parse.urlencode({
+        '__youtubedl_smuggle': json.dumps({**url_data, **data}),
+    })
+
+    return f'{url}#{fragment}'
 
 
 def unsmuggle_url(smug_url, default=None):
@@ -1946,7 +1947,7 @@ def month_by_abbreviation(abbrev):
 def fix_xml_ampersands(xml_str):
     """Replace all the '&' by '&amp;' in XML"""
     return re.sub(
-        r'&(?!amp;|lt;|gt;|apos;|quot;|#x[0-9a-fA-F]{,4};|#[0-9]{,4};)',
+        r'&(?!amp;|lt;|gt;|apos;|quot;|#x[0-9a-fA-F]+;|#[0-9]+;)',
         '&amp;',
         xml_str)
 
@@ -2180,7 +2181,7 @@ def _get_exe_version_output(exe, args, ignore_return_code=False):
         # STDIN should be redirected too. On UNIX-like systems, ffmpeg triggers
         # SIGTTOU if yt-dlp is run in the background.
         # See https://github.com/ytdl-org/youtube-dl/issues/955#issuecomment-209789656
-        stdout, _, ret = Popen.run([encodeArgument(exe), *args], text=True,
+        stdout, _, ret = Popen.run([exe, *args], text=True,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if not ignore_return_code and ret:
             return None
@@ -2336,6 +2337,8 @@ class PagedList:
         return page_results
 
     def getslice(self, start=0, end=None):
+        if end is not None and start >= end:
+            return []
         return list(self._getslice(start, end))
 
     def _getslice(self, start, end):
@@ -2774,7 +2777,7 @@ def js_to_json(code, vars={}, *, strict=False):
     # vars is a dict of var, val pairs to substitute
     STRING_QUOTES = '\'"`'
     STRING_RE = '|'.join(rf'{q}(?:\\.|[^\\{q}])*{q}' for q in STRING_QUOTES)
-    COMMENT_RE = r'/\*(?:(?!\*/).)*?\*/|//[^\n]*\n'
+    COMMENT_RE = r'/\*(?:(?!\*/).)*?\*/|//[^\r\n\u2028\u2029]*(?:\r\n|[\r\n\u2028\u2029]|$)'
     SKIP_RE = fr'\s*(?:{COMMENT_RE})?\s*'
     INTEGER_TABLE = (
         (fr'(?s)^(0[xX][0-9a-fA-F]+){SKIP_RE}:?$', 16),
@@ -3541,7 +3544,7 @@ def dfxp2srt(dfxp_data):
         for ns in v:
             dfxp_data = dfxp_data.replace(ns, k)
 
-    dfxp = compat_etree_fromstring(dfxp_data)
+    dfxp = xml.etree.ElementTree.fromstring(dfxp_data)
     out = []
     paras = dfxp.findall(_x('.//ttml:p')) or dfxp.findall('.//p')
 
@@ -4374,57 +4377,6 @@ class GeoUtils:
         addr_max = addr_min | (0xffffffff >> int(preflen))
         return str(socket.inet_ntoa(
             struct.pack('!L', random.randint(addr_min, addr_max))))
-
-
-# Both long_to_bytes and bytes_to_long are adapted from PyCrypto, which is
-# released into Public Domain
-# https://github.com/dlitz/pycrypto/blob/master/lib/Crypto/Util/number.py#L387
-
-def long_to_bytes(n, blocksize=0):
-    """long_to_bytes(n:long, blocksize:int) : string
-    Convert a long integer to a byte string.
-
-    If optional blocksize is given and greater than zero, pad the front of the
-    byte string with binary zeros so that the length is a multiple of
-    blocksize.
-    """
-    # after much testing, this algorithm was deemed to be the fastest
-    s = b''
-    n = int(n)
-    while n > 0:
-        s = struct.pack('>I', n & 0xffffffff) + s
-        n = n >> 32
-    # strip off leading zeros
-    for i in range(len(s)):
-        if s[i] != b'\000'[0]:
-            break
-    else:
-        # only happens when n == 0
-        s = b'\000'
-        i = 0
-    s = s[i:]
-    # add back some pad bytes.  this could be done more efficiently w.r.t. the
-    # de-padding being done above, but sigh...
-    if blocksize > 0 and len(s) % blocksize:
-        s = (blocksize - len(s) % blocksize) * b'\000' + s
-    return s
-
-
-def bytes_to_long(s):
-    """bytes_to_long(string) : long
-    Convert a byte string to a long integer.
-
-    This is (essentially) the inverse of long_to_bytes().
-    """
-    acc = 0
-    length = len(s)
-    if length % 4:
-        extra = (4 - length % 4)
-        s = b'\000' * extra + s
-        length = length + extra
-    for i in range(0, length, 4):
-        acc = (acc << 32) + struct.unpack('>I', s[i:i + 4])[0]
-    return acc
 
 
 def ohdave_rsa_encrypt(data, exponent, modulus):
