@@ -369,6 +369,8 @@ INNERTUBE_CLIENTS = {
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 7,
         'SUPPORTS_COOKIES': True,
+        # XXX: Re-evaluate FORCE_STS_V8 on any changes to this client's INNERTUBE_CONTEXT
+        'FORCE_STS_V8': True,
     },
     'tv_downgraded': {
         'INNERTUBE_CONTEXT': {
@@ -380,6 +382,10 @@ INNERTUBE_CLIENTS = {
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 7,
         'SUPPORTS_COOKIES': True,
+        # XXX: Re-evaluate FORCE_STS_V8 on any changes to this client's INNERTUBE_CONTEXT
+        'FORCE_STS_V8': True,
+        # If our INNERTUBE_CONTEXT is updated w/ the fetched config's, clientVersion will be bumped
+        'DISCARD_FETCHED_CONFIG': True,
     },
     'tv_samsung': {
         'INNERTUBE_CONTEXT': {
@@ -395,6 +401,8 @@ INNERTUBE_CLIENTS = {
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 7,
         'SUPPORTS_COOKIES': True,
+        # If our INNERTUBE_CONTEXT is updated w/ the fetched config's, clientVersion will be bumped
+        'DISCARD_FETCHED_CONFIG': True,
     },
     'tv_simply': {
         'INNERTUBE_CONTEXT': {
@@ -418,6 +426,8 @@ INNERTUBE_CLIENTS = {
             ),
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 75,
+        # XXX: Re-evaluate FORCE_STS_V8 on any changes to this client's INNERTUBE_CONTEXT
+        'FORCE_STS_V8': True,
     },
 }
 
@@ -449,6 +459,8 @@ def build_innertube_clients():
     for client, ytcfg in tuple(INNERTUBE_CLIENTS.items()):
         ytcfg.setdefault('INNERTUBE_HOST', 'www.youtube.com')
         ytcfg.setdefault('REQUIRE_JS_PLAYER', True)
+        ytcfg.setdefault('FORCE_STS_V8', False)
+        ytcfg.setdefault('DISCARD_FETCHED_CONFIG', False)
         ytcfg.setdefault('GVS_PO_TOKEN_POLICY', {})
         for protocol in StreamingProtocol:
             ytcfg['GVS_PO_TOKEN_POLICY'].setdefault(protocol, GvsPoTokenPolicy())
