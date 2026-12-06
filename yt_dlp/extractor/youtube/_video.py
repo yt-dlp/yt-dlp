@@ -3120,26 +3120,27 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             else:
                 player_ytcfg = {}
 
-            require_js_player = self._get_default_ytcfg(client).get('REQUIRE_JS_PLAYER')
+            default_ytcfg = self._get_default_ytcfg(client)
+            require_js_player = default_ytcfg.get('REQUIRE_JS_PLAYER')
             if 'js' in self._configuration_arg('player_skip'):
                 require_js_player = False
 
             if not require_js_player:
                 player_url = None
-            # XXX: We need to manually adjust the tv_downgraded player variant to tcl (8-digit STS)
-            elif client == 'tv_downgraded':
+            # XXX: We need to force a *tcl player JS variant (8-digit STS) for these clients
+            elif default_ytcfg.get('FORCE_STS_V8'):
                 player_url = self._construct_player_url(
                     player_id=self._extract_player_info(self._extract_player_url(player_ytcfg, webpage_ytcfg, raw=True)),
                     variant=self._DEFAULT_PLAYER_JS_VARIANT_STS_V8)
             else:
                 player_url = self._extract_player_url(player_ytcfg, webpage_ytcfg)
 
-            # XXX: Downgraded tv clients request config only for player_url and discard the rest
-            if client in ('tv_downgraded', 'tv_samsung'):
-                player_ytcfg = {}
-
             if player_url:
                 player_url_map.setdefault(client, player_url)
+
+            # XXX: Downgraded clients request config only for the player_url and discard the rest
+            if default_ytcfg.get('DISCARD_FETCHED_CONFIG'):
+                player_ytcfg = {}
 
             pr = None
             if client == webpage_client and 'player_response' not in self._skipped_webpage_data:
