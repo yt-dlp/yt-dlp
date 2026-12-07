@@ -199,6 +199,31 @@ class PinterestIE(PinterestBaseIE):
             'tags': ['#BlueLagoonPediNails', '#SpaExperience'],
             'thumbnail': r're:^https?://.*\.(?:jpg|png)$',
         },
+    }, # with subtitles
+        {
+        'url': 'https://pin.it/5RNR5E4PX/',
+        'info_dict': {
+            'id': '879257527259224138',
+            'ext': 'mp4',
+            'subtitles': {
+                'hi-in': 'mincount:1',
+            },
+            'title': 'Pinterest video #879257527259224138',
+            'description': 'md5:cbcabcf42cf248d192244f75de631161',
+            'uploader': 'fashan',
+            'uploader_id': '879257664658510757',
+            'upload_date': '20251030',
+            'timestamp': 1761806300,
+            'duration': 34.433,
+            'comment_count': int,
+            'repost_count': int,
+            'categories': 'count:9',
+            'tags': [],
+            'thumbnail': r're:^https?://.*\.(?:jpg|png)$',
+        },
+        'params': {
+            'skip_download': 'm3u8',
+        },
     }]
 
     def _real_extract(self, url):
