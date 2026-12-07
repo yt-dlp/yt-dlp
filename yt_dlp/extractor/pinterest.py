@@ -201,7 +201,7 @@ class PinterestIE(PinterestBaseIE):
         },
     }, # with subtitles
         {
-        'url': 'https://pin.it/5RNR5E4PX/',
+        'url': 'https://www.pinterest.com/pin/879257527259224138/',
         'info_dict': {
             'id': '879257527259224138',
             'ext': 'mp4',
@@ -209,7 +209,7 @@ class PinterestIE(PinterestBaseIE):
                 'hi-in': 'mincount:1',
             },
             'title': 'Pinterest video #879257527259224138',
-            'description': 'md5:cbcabcf42cf248d192244f75de631161',
+            'description': 'md5:0e354c2b65ef98afa4798a36bfb05a4f',
             'uploader': 'fashan',
             'uploader_id': '879257664658510757',
             'upload_date': '20251030',
