@@ -40,7 +40,8 @@ from ..utils.traversal import require, traverse_obj
 class VKBaseIE(InfoExtractor):
     _NETRC_MACHINE = 'vk'
     _GUEST_TOKEN = None
-    _GUEST_ACCESS_TOKEN_CACHE_KEY = 'guess_token'
+    _GUEST_ACCESS_TOKEN_CACHE_KEY = 'guest_token'
+    _CLIENT_ID = '52461373'
 
     @staticmethod
     def _is_jwt_expired(jwt_token):
@@ -109,7 +110,7 @@ class VKBaseIE(InfoExtractor):
                 'Unable to login, incorrect username and/or password', expected=True)
 
     def _download_payload(self, path, video_id, data, fatal=True):
-        # vk.com redirect to login even with logged cookies
+        # Use vkvideo.ru since vk.com now redirects to login page even with cookies
         endpoint = f'https://vkvideo.ru/{path}.php'
         data['al'] = 1
         code, payload = self._download_json(
@@ -126,11 +127,11 @@ class VKBaseIE(InfoExtractor):
 
     @property
     def _is_logged_in(self):
-        return self._get_cookies('https://vkvideo.ru').get('remixdsid')
+        return bool(self._get_cookies('https://vkvideo.ru').get('remixdsid'))
 
     @staticmethod
     def _is_login_redirect(url):
-        return (urllib.parse.urlparse(url).netloc).startswith('login')
+        return urllib.parse.urlparse(url).netloc.startswith('login')
 
     def _get_access_token(self):
         if not self._is_logged_in:
@@ -187,11 +188,12 @@ class VKBaseIE(InfoExtractor):
             raise
 
     def _call_api(self, video_id, api_method, data=None, query=None, headers=None, **kwargs):
-        query = {'v': '5.282', 'client_id': '52461373', **(query or {})}
-        headers = {'Accept': '*/*', 'Content-Type': 'application/x-www-form-urlencoded', **(headers or {})}
+        query = {'v': '5.282', 'client_id': self._CLIENT_ID, **(query or {})}
+        headers = {'Accept': '*/*', **(headers or {})}
         payload = {'access_token': self._get_access_token() or self._get_guest_access_token(), **(data or {})}
         data = urlencode_postdata(payload)
-        response = self._download_json(f'https://api.vk.com/method/{api_method}', video_id=video_id, headers=headers, query=query, data=data, **kwargs)
+        api_url = f'https://api.vk.com/method/{api_method}'
+        response = self._download_json(api_url, video_id=video_id, headers=headers, query=query, data=data, **kwargs)
 
         code, message = traverse_obj(response, ('error', ('error_code', 'error_msg')), default=[0, ''])
         if code == 5 or 'authorization failed' in message:
@@ -199,7 +201,7 @@ class VKBaseIE(InfoExtractor):
                 self._get_access_token()
             else:
                 self._get_guest_access_token()
-            return self._call_api(video_id, api_method, payload, query, headers, **kwargs)
+            return self._download_json(api_url, video_id=video_id, headers=headers, query=query, data=data, **kwargs)
         elif message:
             raise ExtractorError(message)
 
@@ -573,6 +575,11 @@ class VKIE(VKBaseIE):
                 r'var\s+playerParams\s*=\s*({.+?})\s*;\s*\n',
                 info_page, 'player params'), video_id)
 
+        # External Embed is in player key and there will be platform key
+        if not info_page:
+            info_page = f'''
+            {mv_data('platform')}:{mv_data('player')}
+            '''
         youtube_url = YoutubeIE._extract_url(info_page)
         if youtube_url:
             return self.url_result(youtube_url, YoutubeIE.ie_key())
@@ -624,7 +631,7 @@ class VKIE(VKBaseIE):
 
         formats = []
         subtitles = {}
-        for format_id, format_url in traverse_obj(data, ('files', {dict.items}), default=data.items()):
+        for format_id, format_url in traverse_obj(data, ('files', {dict.items}, ...), default=data.items()):
             format_url = url_or_none(format_url)
             if not format_url or not format_url.startswith(('http', '//', 'rtmp')):
                 continue
@@ -658,7 +665,7 @@ class VKIE(VKBaseIE):
                 })
 
         automatic_subtitles = {}
-        for sub in traverse_obj(data, (('subs', 'subtitles'), {list}, any)) or []:
+        for sub in traverse_obj(data, (('subs', 'subtitles'), ..., {dict}, any)):
             # Force ext to WEBVTT as per https://st.vkvideo.ru/dist/web/chunks/83757e58.18a7cf4a.js
             sub_info = {
                 'url': url_or_none(sub.get('url')),
