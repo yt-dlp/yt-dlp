@@ -199,8 +199,8 @@ class PinterestIE(PinterestBaseIE):
             'tags': ['#BlueLagoonPediNails', '#SpaExperience'],
             'thumbnail': r're:^https?://.*\.(?:jpg|png)$',
         },
-    }, # with subtitles
-        {
+    }, {
+        # with subtitles
         'url': 'https://www.pinterest.com/pin/879257527259224138/',
         'info_dict': {
             'id': '879257527259224138',
