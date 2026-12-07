@@ -350,7 +350,6 @@ class PatreonIE(PatreonBaseIE):
             'timestamp': 1767061800,
             'upload_date': '20251230',
         },
-        'skip': 'Error: No supported media found in this post (see #17470, #17875, #17876)',
     }, {
         'url': 'https://www.patreon.com/Insanimate/posts/meatcanyon-in-142663524',
         'md5': '132332e3bb345f75d8b471242346dee6',
