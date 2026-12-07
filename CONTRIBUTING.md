@@ -186,7 +186,7 @@ We follow [youtube-dl's policy](https://github.com/ytdl-org/youtube-dl#can-you-a
 
 ###  Is the feature being requested abusive?
 
-yt-dlp does **not** support bypassing paywalls or unauthorized access of data. yt-dlp supports authenticating with websites, but it can only be expected to access what you already have access to in your web browser (whether that's anonymously or using the same credentials). Furthermore, yt-dlp does **not** support downloads or decryption of any [DRM protected content](https://en.wikipedia.org/wiki/Digital_rights_management). Anyone who submits comments, links, or pull requests for breaking DRM will be immediately and permanently blocked from the organization's repositories.
+yt-dlp does **not** support bypassing paywalls or unauthorized access of data. yt-dlp supports authenticating with websites, but it can only be expected to access what you already have access to in your web browser (whether that's anonymously or using the same credentials). Furthermore, yt-dlp does **not** support downloads or decryption of any [DRM protected content](https://en.wikipedia.org/wiki/Digital_rights_management). Any instructions, links, or pull requests for breaking DRM will be removed immediately, and the submitter will be permanently blocked from the organization's repositories.
 
 
 # DEVELOPER INSTRUCTIONS
