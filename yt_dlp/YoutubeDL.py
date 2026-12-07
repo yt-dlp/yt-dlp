@@ -2215,7 +2215,9 @@ class YoutubeDL:
             (?P<value>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)\s*
             '''.format('|'.join(map(re.escape, OPERATORS.keys()))))
         m = operator_rex.fullmatch(filter_spec)
+        raw_value = None
         if m:
+            raw_value = m.group('value')
             try:
                 comparison_value = float(m.group('value'))
             except ValueError:
@@ -2262,6 +2264,8 @@ class YoutubeDL:
             actual_value = f.get(m.group('key'))
             if actual_value is None:
                 return m.group('none_inclusive')
+            if raw_value is not None and isinstance(actual_value, str):
+                return op(actual_value, raw_value)
             return op(actual_value, comparison_value)
         return _filter
 
