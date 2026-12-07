@@ -15,6 +15,7 @@
     - [Is your question about yt-dlp?](#is-your-question-about-yt-dlp)
     - [Are you willing to share account details if needed?](#are-you-willing-to-share-account-details-if-needed)
     - [Is the website primarily used for piracy](#is-the-website-primarily-used-for-piracy)
+    - [Is the feature being requested abusive](#is-the-feature-being-requested-abusive)
 - [DEVELOPER INSTRUCTIONS](#developer-instructions)
     - [Adding new feature or making overarching changes](#adding-new-feature-or-making-overarching-changes)
     - [Adding support for a new site](#adding-support-for-a-new-site)
@@ -182,6 +183,10 @@ While these steps won't necessarily ensure that no misuse of the account takes p
 ### Is the website primarily used for piracy?
 
 We follow [youtube-dl's policy](https://github.com/ytdl-org/youtube-dl#can-you-add-support-for-this-anime-video-site-or-site-which-shows-current-movies-for-free) to not support services that is primarily used for infringing copyright. Additionally, it has been decided to not to support porn sites that specialize in fakes. We also cannot support any service that serves only [DRM protected content](https://en.wikipedia.org/wiki/Digital_rights_management).
+
+###  Is the feature being requested abusive?
+
+yt-dlp does **not** support bypassing paywalls or unauthorized access of data. yt-dlp supports authenticating with websites, but it can only be expected to access what you already have access to in your web browser (anonymously or with the same credentials). yt-dlp is **not** a hacking tool, and it's not magic.
 
 
 # DEVELOPER INSTRUCTIONS
