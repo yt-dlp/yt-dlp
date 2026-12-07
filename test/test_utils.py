@@ -2223,6 +2223,12 @@ Line 1
                 + serial.to_bytes(4, 'little') + seq.to_bytes(4, 'little') + bytes(4)
                 + bytes([1, len(packet)]) + packet)
 
+        def make_moov(component_type):
+            data = bytes(4) + component_type + b'vide' + bytes(13)
+            for atom_type in (b'hdlr', b'mdia', b'trak', b'moov'):
+                data = (len(data) + 8).to_bytes(4, 'big') + atom_type + data
+            return data
+
         ftyp = b'\x00\x00\x00\x10ftyp'
         mov64 = b'\x00\x00\x00\x01ftyp' + (24).to_bytes(8, 'big') + b'qt  ' + bytes(4)
         avif = b'\x00\x00\x00\x14ftypisom' + bytes(4) + b'avif'
@@ -2260,6 +2266,8 @@ Line 1
             (b'RF64\xff\xff\xff\xffWEBP', None),
 
             (b'\x00\x00\x00\x08free' + mov64, 'mov'),
+            (make_moov(b'mhlr'), 'mov'),
+            (make_moov(bytes(4)), None),
             (ftyp + b'isom' + bytes(4), 'mp4'),
             (ftyp + b'M4A ' + bytes(4), 'm4a'),
             (ftyp + b'M4B ' + bytes(4), 'm4b'),
