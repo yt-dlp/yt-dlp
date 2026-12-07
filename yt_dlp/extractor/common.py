@@ -2021,8 +2021,8 @@ class InfoExtractor:
         self.to_screen(msg)
         time.sleep(timeout)
 
-    def _detect_media_ext(self, url, video_id):
-        max_size = 1024 * 1024
+    def _detect_media_ext(self, url, video_id, *, read_limit=1024):
+        max_size = read_limit * 1024
         response = self._request_webpage(
             url, video_id, 'Detecting media extension',
             'Unable to detect media extension', fatal=False, headers={
