@@ -887,6 +887,7 @@ class BiliBiliIE(BilibiliBaseIE):
                     'http_headers': metainfo['http_headers'],
                     'formats': [{
                         **fragment,
+                        'downloader_options': formats[0].get('downloader_options', {}),
                         'format_id': formats[0].get('format_id'),
                     }],
                     'subtitles': self.extract_subtitles(video_id, cid) if idx == 0 else None,
