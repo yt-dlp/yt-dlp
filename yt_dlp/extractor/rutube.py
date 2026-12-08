@@ -2,6 +2,7 @@ import itertools
 
 from .common import InfoExtractor
 from ..utils import (
+    ExtractorError,
     UnsupportedError,
     bool_or_none,
     determine_ext,
@@ -69,11 +70,16 @@ class RutubeBaseIE(InfoExtractor):
         query['no_404'] = 'true'
         query['referer'] = 'https://tv3.ru/'
         # The referer must be made configurable by the user from the command line arguments/configuration file.
-        return self._download_json(
+        resp = self._download_json(
             f'https://rutube.ru/api/play/options/{video_id}/',
             video_id, 'Downloading options JSON',
             'Unable to download options JSON',
             headers=self.geo_verification_headers(), query=query)
+        if traverse_obj(resp, ('detail', 'type')) == 'blocking_rule':
+            raise ExtractorError(traverse_obj(
+                resp, ('detail', 'languages', ..., 'title', {str}, any))
+                or 'Request is blocked for unknown reasons', expected=True)
+        return resp
 
     def _extract_formats_and_subtitles(self, options, video_id):
         formats = []
