@@ -62,7 +62,7 @@ class YoutubeLiveChatFD(FragmentFD):
 
         def try_refresh_beginning(live_chat_continuation):
             live_chat_type = ie._configuration_arg('live_chat_type', ['live_chat'], ie_key='youtube')[0]
-            if live_chat_type != "top_chat":
+            if live_chat_type != 'top_chat':
                 # choose the second option that contains the unfiltered live chat
                 refresh_continuation = try_get(
                     live_chat_continuation,
