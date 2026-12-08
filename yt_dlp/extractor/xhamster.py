@@ -24,7 +24,7 @@ from ..utils import (
 class _ByteGenerator:
     # The Config can be change on every update.
     _TABLE = 'mK5kEwoGMevnTQcqLdYz-jt394J6xy_10hSIPAROBW8lCUrZiHVDp2gNufsbX7aF'
-    _KEY = 0x1237489019
+    _KEY = 1237489019
     _ORDER = [4, 5, 1, 0, 2, 3]
     _M32 = 0xFFFFFFFF
 
