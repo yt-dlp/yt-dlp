@@ -2225,7 +2225,7 @@ class YoutubeDL:
             (?P<value>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)\s*
             '''.format('|'.join(map(re.escape, OPERATORS.keys()))))
         m = operator_rex.fullmatch(filter_spec)
-        if m and m.group('key') in self._numeric_format_fields:
+        if m and m.group('key') in self._NUMERIC_FIELDS:
             try:
                 comparison_value = float(m.group('value'))
             except ValueError:
