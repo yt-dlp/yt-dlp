@@ -178,7 +178,6 @@ class InfoExtractor:
                     * container  Name of the container format
                     * filesize   The number of bytes, if known in advance
                     * filesize_approx  An estimate for the number of bytes
-                    * player_url SWF Player URL (used for rtmpdump).
                     * protocol   The protocol that will be used for the actual
                                  download, lower-case. One of "http", "https" or
                                  one of the protocols defined in downloader.PROTOCOL_MAP
@@ -268,14 +267,22 @@ class InfoExtractor:
                                  * max_quality     (NiconicoLiveFD only) Max stream quality string
                     * is_dash_periods  Whether the format is a result of merging
                                  multiple DASH periods.
-                    RTMP formats can also have the additional fields: page_url,
-                    app, play_path, tc_url, flash_version, rtmp_live, rtmp_conn,
-                    rtmp_protocol, rtmp_real_time
+
+                    RTMP formats can also have these additional fields (i.e. rtmpdump parameters):
+                                 * player_url       SWF player URL.
+                                 * page_url         URL of the embedding webpage.
+                                 * app              Name of app to connect to on the RTMP server.
+                                 * play_path        Overrides the playpath parsed from the format URL.
+                                 * tc_url           URL of the target stream (if different from format URL).
+                                 * flash_version    Version of the Flash plugin used to run the SWF player.
+                                 * rtmp_live        True means the format URL is for a livestream. Boolean.
+                                 * rtmp_conn        Use to append arbitrary AMF data to the Connect message.
+                                 * rtmp_protocol    Overrides the protocol in the format URL.
+                                 * rtmp_real_time   Disable "BUFX hack" and download in ~realtime. Boolean.
 
     url:            Final video URL.
     ext:            Video filename extension.
     format:         The video format, defaults to ext (used for --get-format)
-    player_url:     SWF Player URL (used for rtmpdump).
 
     The following fields are optional:
 
