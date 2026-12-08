@@ -505,6 +505,21 @@ class TestFormatSelection(unittest.TestCase):
         downloaded_ids = [info['format_id'] for info in ydl.downloaded_info_dicts]
         self.assertEqual(downloaded_ids, ['E', 'D', 'C', 'B'])
 
+    # https://github.com/yt-dlp/yt-dlp/pull/18211
+    def test_backwards_compat_non_format_fields(self):
+        info_dict = _make_result([], url=TEST_URL, ext='mp4', duration=60, description='test good')
+        del info_dict['formats']
+
+        ydl = YDL({'format': '[ext=mp4][description*=good]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['url'], TEST_URL)
+
+        ydl = YDL({'format': '[ext=mp4][duration>=60]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['url'], TEST_URL)
+
     @patch('yt_dlp.postprocessor.ffmpeg.FFmpegMergerPP.available', False)
     def test_default_format_spec_without_ffmpeg(self):
         ydl = YDL({})

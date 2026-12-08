@@ -634,10 +634,10 @@ class YoutubeDL:
 
     _NUMERIC_FIELDS = {
         *_numeric_format_fields,
-        'timestamp', 'release_timestamp',
+        'timestamp', 'release_timestamp', 'modified_timestamp',
         'duration', 'view_count', 'like_count', 'dislike_count', 'repost_count', 'save_count',
-        'average_rating', 'comment_count', 'age_limit',
-        'start_time', 'end_time',
+        'average_rating', 'comment_count', 'age_limit', 'channel_follower_count',
+        'start_time', 'end_time', 'section_start', 'section_end',
         'chapter_number', 'season_number', 'episode_number',
         'track_number', 'disc_number', 'release_year',
     }
@@ -2225,7 +2225,7 @@ class YoutubeDL:
             (?P<value>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)\s*
             '''.format('|'.join(map(re.escape, OPERATORS.keys()))))
         m = operator_rex.fullmatch(filter_spec)
-        if m and m.group('key') in self._numeric_format_fields:
+        if m and m.group('key') in self._NUMERIC_FIELDS:
             try:
                 comparison_value = float(m.group('value'))
             except ValueError:
