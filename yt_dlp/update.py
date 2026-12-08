@@ -325,7 +325,7 @@ class Updater:
             'User-Agent': 'yt-dlp',
             'X-GitHub-Api-Version': '2026-03-10',
         }
-        if github_token := os.getenv('GITHUB_TOKEN') or os.getenv('GH_TOKEN'):
+        if github_token := os.getenv('YTDLP_UPDATER_TOKEN'):
             headers['Authorization'] = f'Bearer {github_token}'
         return json.loads(self.ydl.urlopen(Request(url, headers=headers)).read().decode())
 
