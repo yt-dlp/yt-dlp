@@ -21,16 +21,13 @@ from ..utils import (
 )
 
 
+def _math_imul(a, b):
+    return (a * b) & 0xFFFFFFFF
+
+
 class _ByteGenerator:
     # The Config can be change on every update.
-    _TABLE = 'mK5kEwoGMevnTQcqLdYz-jt394J6xy_10hSIPAROBW8lCUrZiHVDp2gNufsbX7aF'
-    _KEY = 1237489019
-    _ORDER = [4, 5, 1, 0, 2, 3]
     _M32 = 0xFFFFFFFF
-
-    @staticmethod
-    def _math_imul(a, b):
-        return (a * b) & 0xFFFFFFFF
 
     @staticmethod
     def _rotate_l(x, n):
@@ -48,32 +45,32 @@ class _ByteGenerator:
     # New algo are in 51991 module.
     def _algo0(self, s):
         s = self._s = (s + 0x8164d35d) & self._M32
-        e = self._math_imul(s ^ (s >> 15), 0x37c82373)
-        e = self._math_imul(e ^ (e >> 13), 0x0a4955d1)
+        e = _math_imul(s ^ (s >> 15), 0x37c82373)
+        e = _math_imul(e ^ (e >> 13), 0x0a4955d1)
         return e ^ (e >> 16)
 
     def _algo1(self, s):
-        s = self._s = (self._math_imul(s, 0xc2569a5d) + 0x0299b133) & self._M32
+        s = self._s = (_math_imul(s, 0xc2569a5d) + 0x0299b133) & self._M32
         return (s ^ (s >> 17)) >> (((s >> 28) + 8) % 32)
 
     def _algo2(self, s):
         s = self._s = (s + 0x697d0bb7) & self._M32
         e = (s ^ (s << 7)) & self._M32
-        return self._math_imul(e ^ (e >> 11), 0xfb43a483) >> 19
+        return _math_imul(e ^ (e >> 11), 0xfb43a483) >> 19
 
     def _algo3(self, s):
         s = self._s = (s + 0xe5939839) & self._M32
         e = ((self._rotate_l(s, 11) ^ s) + 0x2965c351) & self._M32
-        return self._math_imul(e ^ (e >> 12), 0x0228ce65) >> 21
+        return _math_imul(e ^ (e >> 12), 0x0228ce65) >> 21
 
     def _algo4(self, s):
-        s = self._s = (self._math_imul(s, 0xaadad1e9) + 0xec5e86a1) & self._M32
+        s = self._s = (_math_imul(s, 0xaadad1e9) + 0xec5e86a1) & self._M32
         return self._rotate_l(s ^ (s >> 13), 32 - (s >> 27))
 
     def _algo5(self, s):
         s = self._s = (s + 0xa645b893) & self._M32
-        e = self._math_imul(s, 0x6a077c9d)
-        e = self._math_imul(e ^ (e >> 16), 0xd6ea4269)
+        e = _math_imul(s, 0x6a077c9d)
+        e = _math_imul(e ^ (e >> 16), 0xd6ea4269)
         return ((e ^ (e >> 12)) + (s >> 7)) >> 8
 
     def __next__(self):
@@ -90,6 +87,9 @@ class XHamsterIE(InfoExtractor):
                             videos/(?P<display_id_2>[^/]*)-(?P<id_2>[\dA-Za-z]+)
                         )
                     '''
+    _TABLE = 'mK5kEwoGMevnTQcqLdYz-jt394J6xy_10hSIPAROBW8lCUrZiHVDp2gNufsbX7aF'
+    _KEY = 1237489019
+    _ORDER = [4, 5, 1, 0, 2, 3]
     _TESTS = [{
         'url': 'https://xhamster.com/videos/femaleagent-shy-beauty-takes-the-bait-1509445',
         'md5': 'e009ea6b849b129e3bebaeb9cf0dee51',
@@ -206,28 +206,29 @@ class XHamsterIE(InfoExtractor):
         # format_url is base64 encoded with using custom table
         byte_data = b''.join(
             decode_base_n(
-                group.ljust(4, _ByteGenerator._TABLE[0]),
+                group.ljust(4, self._TABLE[0]),
                 64,
-                _ByteGenerator._TABLE,
+                self._TABLE,
             ).to_bytes(3, 'big')[:len(group) - 1]
             for group in (format_url[i:i + 4] for i in range(0, len(format_url), 4))
         )
         if len(byte_data) <= 4:
-            raise ExtractorError('Invalid video URL token')
+            self.report_warning(f'Skipping format "{format_id}": Invalid token')
+            return None
 
-        seed = int.from_bytes(byte_data[-4:], byteorder='little') ^ _ByteGenerator._KEY
-        algo_id = _ByteGenerator._ORDER[(_ByteGenerator._math_imul(seed, 0xe8980ba3) >> 16) % 6]
+        seed = int.from_bytes(byte_data[-4:], byteorder='little') ^ self._KEY
+        algo_id = self._ORDER[(_math_imul(seed, 0xe8980ba3) >> 16) % 6]
         try:
-            gen = _ByteGenerator(algo_id, seed + _ByteGenerator._KEY)
+            gen = _ByteGenerator(algo_id, seed + self._KEY)
             output = bytes(b ^ next(gen) for b in byte_data[:-4])[:-1]
         except ExtractorError as e:
             self.report_warning(f'Skipping format "{format_id}": {e.msg}')
             return None
 
-        url = url_or_none(output.decode())
-        if not url:
-            raise ExtractorError('Unable to decipher video URL')
-        return url
+        if url := url_or_none(output.decode()):
+            return url
+        self.report_warning(f'Skipping format "{format_id}": Unable to decipher URL')
+        return None
 
     def _fixup_formats(self, formats):
         for f in formats:
