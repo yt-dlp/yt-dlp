@@ -145,6 +145,13 @@ class TestCookies(unittest.TestCase):
             decryptor = MacChromeCookieDecryptor('', Logger())
             self.assertEqual(decryptor.decrypt(encrypted_value), value)
 
+    def test_chrome_cookie_decryptor_mac_v11(self):
+        with MonkeyPatch(cookies, {'_get_mac_keyring_password': lambda *args, **kwargs: b'XBQpLwYTJcc0/nApag6QJw=='}):
+            encrypted_value = b"v11k:{\xde\xf6\xbf\x9c\xe4\x83\xa2\x04'\x96\x11\xb8\x84}y\xb3.\xf8-3\xec\xc6.!x\xd7\xd4j(W\x9d\xd3J\x92'\xfdX\xf7C)\x90\xe1\xca\xab\r"
+            value = 'light'
+            decryptor = MacChromeCookieDecryptor('', Logger(), meta_version=24)
+            self.assertEqual(decryptor.decrypt(encrypted_value), value)
+
     def test_safari_cookie_parsing(self):
         cookies = (
             b'cook\x00\x00\x00\x01\x00\x00\x00i\x00\x00\x01\x00\x01\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00Y'

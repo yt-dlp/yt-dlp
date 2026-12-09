@@ -406,9 +406,10 @@ class ChromeCookieDecryptor:
             - v11 keys can be stored in various places depending on the activate desktop environment [2]
 
         Mac:
-        - cookies are either v10 or not v10
+        - cookies are either v10, v11 or not v10/v11
             - v10: AES-CBC encrypted with an OS protected key (keyring) and more key derivation iterations than linux
-            - not v10: 'old data' stored as plaintext
+            - v11: same as v10, salt b'pepper', non-default --user-data-dir only [3]
+            - not v10/v11: 'old data' stored as plaintext
 
         Windows:
         - cookies are either v10 or not v10
@@ -419,6 +420,7 @@ class ChromeCookieDecryptor:
     - [1] https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/os_crypt/
     - [2] https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/os_crypt/sync/key_storage_linux.cc
         - KeyStorageLinux::CreateService
+    - [3] https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/browser/browser_process_impl.cc
     """
 
     _cookie_counts = {}
@@ -496,14 +498,15 @@ class MacChromeCookieDecryptor(ChromeCookieDecryptor):
         self._logger = logger
         password = _get_mac_keyring_password(browser_keyring_name, logger)
         self._v10_key = None if password is None else self.derive_key(password)
-        self._cookie_counts = {'v10': 0, 'other': 0}
+        self._v11_key = None if password is None else self.derive_key(password, salt=b'pepper')
+        self._cookie_counts = {'v10': 0, 'v11': 0, 'other': 0}
         self._meta_version = meta_version or 0
 
     @staticmethod
-    def derive_key(password):
+    def derive_key(password, salt=b'saltysalt'):
         # values from
-        # https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/os_crypt/sync/os_crypt_mac.mm
-        return pbkdf2_sha1(password, salt=b'saltysalt', iterations=1003, key_length=16)
+        # https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/os_crypt/async/browser/keychain_key_provider.mm
+        return pbkdf2_sha1(password, salt=salt, iterations=1003, key_length=16)
 
     def decrypt(self, encrypted_value):
         version = encrypted_value[:3]
@@ -517,6 +520,15 @@ class MacChromeCookieDecryptor(ChromeCookieDecryptor):
 
             return _decrypt_aes_cbc_multi(
                 ciphertext, (self._v10_key,), self._logger, hash_prefix=self._meta_version >= 24)
+
+        elif version == b'v11':
+            self._cookie_counts['v11'] += 1
+            if self._v11_key is None:
+                self._logger.warning('cannot decrypt v11 cookies: no key found', only_once=True)
+                return None
+
+            return _decrypt_aes_cbc_multi(
+                ciphertext, (self._v11_key,), self._logger, hash_prefix=self._meta_version >= 24)
 
         else:
             self._cookie_counts['other'] += 1
