@@ -335,6 +335,29 @@ class TestFormatSelection(unittest.TestCase):
         ydl = YDL({'format': '[format_id!*=-]'})
         self.assertRaises(ExtractorError, ydl.process_ie_result, info_dict.copy())
 
+    # https://github.com/yt-dlp/yt-dlp/issues/10403
+    def test_numeric_string_format_id(self):
+        formats = [
+            {'format_id': '123', 'ext': 'mp4', 'url': TEST_URL},
+            {'format_id': 'abc', 'ext': 'webm', 'url': TEST_URL},
+        ]
+        info_dict = _make_result(formats)
+
+        ydl = YDL({'format': '[format_id=123]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], '123')
+
+        ydl = YDL({'format': '[format_id^=1]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], '123')
+
+        ydl = YDL({'format': '[format_id!^=1]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], 'abc')
+
     def test_audio_only_extractor_format_selection(self):
         # For extractors with incomplete formats (all formats are audio-only or
         # video-only) best and worst should fallback to corresponding best/worst
@@ -481,6 +504,21 @@ class TestFormatSelection(unittest.TestCase):
         ydl.process_ie_result(info_dict)
         downloaded_ids = [info['format_id'] for info in ydl.downloaded_info_dicts]
         self.assertEqual(downloaded_ids, ['E', 'D', 'C', 'B'])
+
+    # https://github.com/yt-dlp/yt-dlp/pull/18211
+    def test_backwards_compat_non_format_fields(self):
+        info_dict = _make_result([], url=TEST_URL, ext='mp4', duration=60, description='test good')
+        del info_dict['formats']
+
+        ydl = YDL({'format': '[ext=mp4][description*=good]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['url'], TEST_URL)
+
+        ydl = YDL({'format': '[ext=mp4][duration>=60]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['url'], TEST_URL)
 
     @patch('yt_dlp.postprocessor.ffmpeg.FFmpegMergerPP.available', False)
     def test_default_format_spec_without_ffmpeg(self):
