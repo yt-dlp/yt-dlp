@@ -26,7 +26,6 @@ def _math_imul(a, b):
 
 
 class _ByteGenerator:
-    # The Config can be change on every update.
     _M32 = 0xFFFFFFFF
 
     @staticmethod
@@ -87,6 +86,9 @@ class XHamsterIE(InfoExtractor):
                             videos/(?P<display_id_2>[^/]*)-(?P<id_2>[\dA-Za-z]+)
                         )
                     '''
+    # _TABLE, _KEY and _ORDER values were found in b64-encoded JSON config in:
+    # https://static.xhmediacdn.com/xh-shared/js/vc63829ebee.xplayer.js
+    # The config may change frequently!
     _TABLE = 'mK5kEwoGMevnTQcqLdYz-jt394J6xy_10hSIPAROBW8lCUrZiHVDp2gNufsbX7aF'
     _KEY = 1237489019
     _ORDER = [4, 5, 1, 0, 2, 3]
@@ -343,6 +345,7 @@ class XHamsterIE(InfoExtractor):
                                         standard_url, video_id, 'mp4', entry_protocol='m3u8_native',
                                         m3u8_id='hls', fatal=False))
                                     continue
+
                                 formats.append({
                                     'format_id': format_id,
                                     'url': standard_url,
