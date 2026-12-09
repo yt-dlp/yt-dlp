@@ -17,7 +17,7 @@ from .traversal import traverse_obj
 def random_user_agent():
     USER_AGENT_TMPL = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{}.0.0.0 Safari/537.36'
     # Target versions released within the last ~6 months
-    CHROME_MAJOR_VERSION_RANGE = (151, 157)
+    CHROME_MAJOR_VERSION_RANGE = (152, 158)
     return USER_AGENT_TMPL.format(random.randint(*CHROME_MAJOR_VERSION_RANGE))
 
 
@@ -272,3 +272,32 @@ def select_proxy(url, proxies):
             return
 
     return traverse_obj(proxies, url_components.scheme or 'http', 'all')
+
+
+_DEFAULT_PORTS = {
+    'http': 80,
+    'https': 443,
+}
+
+
+def _should_strip_sensitive_headers(old_url, new_url):
+    """
+    Detect a cross-origin redirect on which sensitive headers should be stripped.
+
+    This is only used by the legacy UrllibRH and shouldn't be used anywhere else.
+    """
+    old_parsed = urllib.parse.urlparse(old_url)
+    old_scheme = old_parsed.scheme
+    old_port = old_parsed.port if old_parsed.port is not None else _DEFAULT_PORTS.get(old_scheme)
+
+    new_parsed = urllib.parse.urlparse(new_url)
+    new_scheme = new_parsed.scheme
+    new_port = new_parsed.port if new_parsed.port is not None else _DEFAULT_PORTS.get(new_scheme)
+
+    return any((
+        old_parsed.hostname != new_parsed.hostname,
+        # Do not strip headers on http -> https upgrades to align behavior with requests:
+        # https://github.com/psf/requests/blob/v2.34.2/src/requests/sessions.py#L160-L170
+        old_scheme != new_scheme and not (old_scheme == 'http' and new_scheme == 'https'),
+        old_port != new_port and not (old_port == _DEFAULT_PORTS['http'] and new_port == _DEFAULT_PORTS['https']),
+    ))
