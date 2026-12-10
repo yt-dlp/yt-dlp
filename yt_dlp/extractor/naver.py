@@ -1,284 +1,184 @@
-import base64
-import hashlib
-import hmac
-import itertools
-import json
-import re
-import time
-import urllib.parse
-
 from .common import InfoExtractor
 from ..utils import (
     ExtractorError,
-    dict_get,
+    clean_html,
+    determine_ext,
+    float_or_none,
     int_or_none,
     join_nonempty,
+    make_archive_id,
+    parse_codecs,
     parse_iso8601,
-    traverse_obj,
-    try_get,
-    update_url_query,
+    parse_qs,
+    truncate_string,
     url_or_none,
 )
+from ..utils.traversal import traverse_obj
 
 
-class NaverBaseIE(InfoExtractor):
-    _CAPTION_EXT_RE = r'\.(?:ttml|vtt)'
+class NaverIE(InfoExtractor):
+    IE_NAME = 'naver'
+    IE_DESC = 'NAVER'
 
-    @staticmethod  # NB: Used in WeverseIE
-    def process_subtitles(vod_data, process_url):
-        ret = {'subtitles': {}, 'automatic_captions': {}}
-        for caption in traverse_obj(vod_data, ('captions', 'list', ...)):
-            caption_url = caption.get('source')
-            if not caption_url:
-                continue
-            type_ = 'automatic_captions' if caption.get('type') == 'auto' else 'subtitles'
-            lang = caption.get('locale') or join_nonempty('language', 'country', from_dict=caption) or 'und'
-            if caption.get('type') == 'fan':
-                lang += '_fan{}'.format(next(i for i in itertools.count(1) if f'{lang}_fan{i}' not in ret[type_]))
-            ret[type_].setdefault(lang, []).extend({
-                'url': sub_url,
-                'name': join_nonempty('label', 'fanName', from_dict=caption, delim=' - '),
-            } for sub_url in process_url(caption_url))
-        return ret
-
-    def _extract_video_info(self, video_id, vid, key):
-        video_data = self._download_json(
-            'http://play.rmcnmv.naver.com/vod/play/v2.0/' + vid,
-            video_id, query={
-                'key': key,
-            })
-        meta = video_data['meta']
-        title = meta['subject']
-        formats = []
-        get_list = lambda x: try_get(video_data, lambda y: y[x + 's']['list'], list) or []
-
-        def extract_formats(streams, stream_type, query={}):
-            for stream in streams:
-                stream_url = stream.get('source')
-                if not stream_url:
-                    continue
-                stream_url = update_url_query(stream_url, query)
-                encoding_option = stream.get('encodingOption', {})
-                bitrate = stream.get('bitrate', {})
-                formats.append({
-                    'format_id': '{}_{}'.format(stream.get('type') or stream_type, dict_get(encoding_option, ('name', 'id'))),
-                    'url': stream_url,
-                    'ext': 'mp4',
-                    'width': int_or_none(encoding_option.get('width')),
-                    'height': int_or_none(encoding_option.get('height')),
-                    'vbr': int_or_none(bitrate.get('video')),
-                    'abr': int_or_none(bitrate.get('audio')),
-                    'filesize': int_or_none(stream.get('size')),
-                    'protocol': 'm3u8_native' if stream_type == 'HLS' else None,
-                    'extra_param_to_segment_url': urllib.parse.urlencode(query, doseq=True) if stream_type == 'HLS' else None,
-                })
-
-        extract_formats(get_list('video'), 'H264')
-        for stream_set in video_data.get('streams', []):
-            query = {}
-            for param in stream_set.get('keys', []):
-                query[param['name']] = param['value']
-            stream_type = stream_set.get('type')
-            videos = stream_set.get('videos')
-            if videos:
-                extract_formats(videos, stream_type, query)
-            elif stream_type == 'HLS':
-                stream_url = stream_set.get('source')
-                if not stream_url:
-                    continue
-                formats.extend(self._extract_m3u8_formats(
-                    update_url_query(stream_url, query), video_id,
-                    'mp4', 'm3u8_native', m3u8_id=stream_type, fatal=False))
-
-        replace_ext = lambda x, y: re.sub(self._CAPTION_EXT_RE, '.' + y, x)
-
-        def get_subs(caption_url):
-            if re.search(self._CAPTION_EXT_RE, caption_url):
-                return [
-                    replace_ext(caption_url, 'ttml'),
-                    replace_ext(caption_url, 'vtt'),
-                ]
-            return [caption_url]
-
-        user = meta.get('user', {})
-
-        return {
-            'id': video_id,
-            'title': title,
-            'formats': formats,
-            'thumbnail': try_get(meta, lambda x: x['cover']['source']),
-            'view_count': int_or_none(meta.get('count')),
-            'uploader_id': user.get('id'),
-            'uploader': user.get('name'),
-            'uploader_url': user.get('url'),
-            **self.process_subtitles(video_data, get_subs),
-        }
-
-    def _call_api(self, path, video_id):
-        api_endpoint = f'https://apis.naver.com/now_web2/now_web_api/v1{path}'
-        key = b'nbxvs5nwNG9QKEWK0ADjYA4JZoujF4gHcIwvoCxFTPAeamq5eemvt5IWAYXxrbYM'
-        msgpad = int(time.time() * 1000)
-        md = base64.b64encode(hmac.HMAC(
-            key, f'{api_endpoint[:255]}{msgpad}'.encode(), digestmod=hashlib.sha1).digest()).decode()
-
-        return self._download_json(api_endpoint, video_id=video_id, headers=self.geo_verification_headers(), query={
-            'msgpad': msgpad,
-            'md': md,
-        })['result']
-
-
-class NaverIE(NaverBaseIE):
-    _VALID_URL = r'https?://(?:m\.)?tv(?:cast)?\.naver\.com/(?:v|embed)/(?P<id>\d+)'
-    _GEO_BYPASS = False
+    _SERVICE_TYPE_MAP = {
+        'BLOG': 'BLOG',
+        'CHZZK': 'CHZZK',
+        'CLIP': 'CLIP',
+        'ENTER': 'ENTER',
+        'KNOWLEDGE': 'KNOWLEDGE',
+        'KNOWLEDGE_PLUS': 'KNOWLEDGE_PLUS',
+        'MOMENT': 'BLOG',
+        'MYPLACE': 'MY_PLACE',
+        'MY_PLACE': 'MY_PLACE',
+        'NAVER_TV': 'NAVER_TV',
+        'NEWS': 'NEWS',
+        'NOW': 'NAVER_TV',
+        'NTV': 'NAVER_TV',
+        'SHOPPING': 'SHOPPING',
+        'SHOPPINGLIVE': 'SHOPPING',
+        'SPORTS': 'SPORTS',
+    }
+    _VALID_URL = r'https?://m\.naver\.com/shorts(?:/oembed)?/?\?(?:[^#]+&)?seedMediaId=(?P<id>[0-9A-Fa-f]+)(?:[&#]|$)'
     _TESTS = [{
-        'url': 'http://tv.naver.com/v/81652',
+        'url': 'https://m.naver.com/shorts/?seedMediaId=4B40C2B7F4BC7C7BBA5237C5E3CED1ADEAF5&serviceType=NTV',
         'info_dict': {
-            'id': '81652',
+            'id': '4B40C2B7F4BC7C7BBA5237C5E3CED1ADEAF5',
             'ext': 'mp4',
             'title': '[9월 모의고사 해설강의][수학_김상희] 수학 A형 16~20번',
-            'description': '메가스터디 수학 김상희 선생님이 9월 모의고사 수학A형 16번에서 20번까지 해설강의를 공개합니다.',
+            'channel': '메가스터디, 합격불변의 법칙',
+            'channel_id': 'megastudy',
+            'channel_url': 'https://tv.naver.com/megastudy',
+            'comment_count': int,
+            'description': 'md5:1d9e71010342fa8fd5c46d410c318a00',
+            'duration': 2118.38,
+            'thumbnail': r're:https?://.+',
             'timestamp': 1378200754,
             'upload_date': '20130903',
-            'uploader': '메가스터디, 합격불변의 법칙',
-            'uploader_id': 'megastudy',
-            'uploader_url': 'https://tv.naver.com/megastudy',
             'view_count': int,
-            'like_count': int,
-            'comment_count': int,
-            'duration': 2118,
-            'thumbnail': r're:^https?://.*\.jpg',
+            '_old_archive_ids': ['naver 81652'],
         },
     }, {
-        'url': 'http://tv.naver.com/v/395837',
-        'md5': '7791205fa89dbed2f5e3eb16d287ff05',
+        'url': 'https://m.naver.com/shorts/?seedMediaId=CE0E9408962520B4F6F865AF1DF3F1EC10CC&serviceType=CLIP',
         'info_dict': {
-            'id': '395837',
+            'id': 'CE0E9408962520B4F6F865AF1DF3F1EC10CC',
             'ext': 'mp4',
-            'title': '9년이 지나도 아픈 기억, 전효성의 아버지',
-            'description': 'md5:c76be23e21403a6473d8119678cdb5cb',
-            'timestamp': 1432030253,
-            'upload_date': '20150519',
-            'uploader': '4가지쇼',
-            'uploader_id': '4show',
-            'uploader_url': 'https://tv.naver.com/4show',
-            'view_count': int,
-            'like_count': int,
+            'title': 'md5:3a665864d7440a10e333aaaa5dd98db8',
+            'channel': 'tvN Joy',
+            'channel_id': 'tvnjoy_official',
+            'channel_is_verified': True,
+            'channel_url': 'https://clip.naver.com/@tvnjoy_official',
             'comment_count': int,
-            'duration': 277,
-            'thumbnail': r're:^https?://.*\.jpg',
+            'description': 'md5:70ce9e6aecf30158ad8bea043ea7a455',
+            'duration': 16.235,
+            'like_count': int,
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1796305200,
+            'upload_date': '20261203',
+            'view_count': int,
         },
     }, {
-        'url': 'https://tv.naver.com/v/67838091',
-        'md5': '126ea384ab033bca59672c12cca7a6be',
+        'url': 'https://m.naver.com/shorts/oembed/?seedMediaId=FE1E5FD05C1E06E28028BB9EAD3D6B3A7A4A&serviceType=NTV',
         'info_dict': {
-            'id': '67838091',
+            'id': 'FE1E5FD05C1E06E28028BB9EAD3D6B3A7A4A',
             'ext': 'mp4',
-            'title': '[라인W 날씨] 내일 아침 서울 체감 -19도…호남·충남 대설',
-            'description': 'md5:fe026e25634c85845698aed4b59db5a7',
-            'timestamp': 1736347853,
-            'upload_date': '20250108',
-            'uploader': 'KBS뉴스',
-            'uploader_id': 'kbsnews',
-            'uploader_url': 'https://tv.naver.com/kbsnews',
-            'view_count': int,
-            'like_count': int,
+            'title': 'KIA-KT 풀영상',
+            'channel': 'KBO리그 kt 홈경기 영상',
+            'channel_id': 'ktwizvod',
+            'channel_url': 'https://tv.naver.com/ktwizvod',
             'comment_count': int,
-            'duration': 69,
-            'thumbnail': r're:^https?://.*\.jpg',
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1619944342,
+            'upload_date': '20210502',
+            'view_count': int,
+            '_old_archive_ids': ['naver 19961840'],
         },
-        'params': {'format': 'HLS_144P'},
-    }, {
-        'url': 'http://tvcast.naver.com/v/81652',
-        'only_matching': True,
     }]
+
+    def _extract_formats(self, content):
+        formats = []
+        for representation in traverse_obj(content, (
+            'vod', 'playback', 'MPD', ..., 'Period', ...,
+            'AdaptationSet', ..., 'Representation', ..., {dict},
+        )):
+            codecs = traverse_obj(representation, ('@codecs', {parse_codecs})) or {}
+            source_url = traverse_obj(representation, ('BaseURL', 0, {url_or_none}))
+            ext = determine_ext(source_url)
+            if ext in ('mp4', 'm4v', 'm4a'):
+                prefix, protocol = 'http', None
+                ext = 'mp4' if ext == 'm4v' else ext
+            elif source_url := traverse_obj(representation, (
+                '@nvod:m3u', {url_or_none},
+            )):
+                prefix, protocol = 'hls', 'm3u8_native'
+                ext = 'm4a' if codecs.get('vcodec') == 'none' else 'mp4'
+            else:
+                continue
+
+            formats.append({
+                'ext': ext,
+                'format_id': join_nonempty(prefix, representation.get('@id')),
+                'protocol': protocol,
+                'url': source_url,
+                **codecs,
+                **traverse_obj(representation, {
+                    'asr': ('@audioSamplingRate', {int_or_none}),
+                    'fps': ('@frameRate', {float_or_none}),
+                    'height': ('@height', {int_or_none}),
+                    'tbr': ('@bandwidth', {float_or_none(scale=1000)}),
+                    'width': ('@width', {int_or_none}),
+                }),
+            })
+        self._remove_duplicate_formats(formats)
+
+        return formats
 
     def _real_extract(self, url):
         video_id = self._match_id(url)
-        data = self._call_api(f'/clips/{video_id}/play-info', video_id)
+        query = parse_qs(url)
+        service_type = traverse_obj(query, ('serviceType', -1, {self._SERVICE_TYPE_MAP.get}))
+        if not service_type:
+            raise ExtractorError(
+                'Missing or unsupported serviceType', expected='serviceType' not in query)
 
-        vid = traverse_obj(data, ('clip', 'videoId', {str}))
-        in_key = traverse_obj(data, ('play', 'inKey', {str}))
-
-        if not vid or not in_key:
-            raise ExtractorError('Unable to extract video info')
-
-        info = self._extract_video_info(video_id, vid, in_key)
-        info.update(traverse_obj(data, ('clip', {
-            'title': 'title',
-            'description': 'description',
-            'timestamp': ('firstExposureDatetime', {parse_iso8601}),
-            'duration': ('playTime', {int_or_none}),
-            'like_count': ('likeItCount', {int_or_none}),
-            'view_count': ('playCount', {int_or_none}),
-            'comment_count': ('commentCount', {int_or_none}),
-            'thumbnail': ('thumbnailImageUrl', {url_or_none}),
-            'uploader': 'channelName',
-            'uploader_id': 'channelId',
-            'uploader_url': ('channelUrl', {url_or_none}),
-            'age_limit': ('adultVideo', {lambda x: 19 if x else None}),
-        })))
-        return info
-
-
-class NaverLiveIE(NaverBaseIE):
-    IE_NAME = 'Naver:live'
-    _VALID_URL = r'https?://(?:m\.)?tv(?:cast)?\.naver\.com/l/(?P<id>\d+)'
-    _GEO_BYPASS = False
-    _TESTS = [{
-        'url': 'https://tv.naver.com/l/127062',
-        'info_dict': {
-            'id': '127062',
-            'ext': 'mp4',
-            'live_status': 'is_live',
-            'channel': '뉴스는 YTN',
-            'channel_id': 'ytnnews24',
-            'title': 're:^대한민국 24시간 뉴스 채널 [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$',
-            'description': 'md5:f938b5956711beab6f882314ffadf4d5',
-            'start_time': 1677752280,
-            'thumbnail': r're:^https?://.*\.(jpg|jpeg|png)',
-            'like_count': int,
-        },
-    }, {
-        'url': 'https://tv.naver.com/l/140535',
-        'info_dict': {
-            'id': '140535',
-            'ext': 'mp4',
-            'live_status': 'is_live',
-            'channel': 'KBS뉴스',
-            'channel_id': 'kbsnews',
-            'start_time': 1696867320,
-            'title': 're:^언제 어디서나! KBS 뉴스 24 [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$',
-            'description': 'md5:6ad419c0bf2f332829bda3f79c295284',
-            'thumbnail': r're:^https?://.*\.(jpg|jpeg|png)',
-            'like_count': int,
-        },
-    }, {
-        'url': 'https://tv.naver.com/l/54887',
-        'only_matching': True,
-    }]
-
-    def _real_extract(self, url):
-        video_id = self._match_id(url)
-        data = self._call_api(f'/live-end/normal/{video_id}/play-info?renewLastPlayDate=true', video_id)
-
-        status = traverse_obj(data, ('live', 'liveStatus'))
-        if status == 'CLOSED':
-            raise ExtractorError('Stream is offline.', expected=True)
-        elif status != 'OPENED':
-            raise ExtractorError(f'Unknown status {status!r}')
+        card = self._download_json(
+            'https://creatorhub-api.naver.com/api/v9.0/clipviewer/card', video_id, query={
+                'seedMediaId': video_id,
+                'serviceType': service_type,
+            })
+        content = traverse_obj(card, ('body', 'card', 'content', {dict}))
+        if error := traverse_obj(content, ('error', {dict})):
+            err_code = traverse_obj(error, ('errorCode', {str}, filter))
+            err_msg = traverse_obj(error, ('errorTitle', {clean_html}, filter))
+            if err_code or err_msg:
+                raise ExtractorError(join_nonempty(err_code, err_msg, delim=': '))
 
         return {
             'id': video_id,
-            'formats': self._extract_m3u8_formats(
-                traverse_obj(data, ('playbackBody', {json.loads}, 'media', 0, 'path')), video_id, live=True),
-            **traverse_obj(data, ('live', {
-                'title': 'title',
-                'channel': 'channelName',
-                'channel_id': 'channelId',
-                'description': 'description',
-                'like_count': (('likeCount', 'likeItCount'), {int_or_none}),
+            'formats': self._extract_formats(content),
+            **traverse_obj(content, {
+                'title': (('title', 'description'), {clean_html}, filter, {truncate_string(left=72)}, any),
+                'channel_is_verified': ('profile', 'official', {bool}),
+                'description': ('description', {str.strip}, filter),
+                'duration': ('videoQuality', 'duration', {float_or_none}),
                 'thumbnail': ('thumbnailImageUrl', {url_or_none}),
-                'start_time': (('startTime', 'startDateTime', 'startYmdt'), {parse_iso8601}),
-            }), get_all=False),
-            'is_live': True,
+                'timestamp': ('publishedTime', {parse_iso8601}),
+                'view_count': ('count', {int_or_none}),
+                '_old_archive_ids': (
+                    {lambda x: x if x.get('serviceType') == 'NTV' else None},
+                    'contentId', {str}, filter, {lambda x: [make_archive_id(self, x)]}),
+            }),
+            **traverse_obj(content, ('channel', {
+                'channel': ('channelName', {clean_html}, filter),
+                'channel_id': ('channelId', {str}, filter),
+                'channel_url': ('homePcUrl', {url_or_none}),
+            })),
+            **traverse_obj(content, ('interaction', {
+                'comment_count': ('comment', 'count', {int_or_none}),
+                'like_count': ('like', 'reactions', lambda _, v: v['reactionType'] == 'like', 'count', {int_or_none}, any),
+            })),
+            **traverse_obj(content, ('profile', {
+                'channel': ('nickname', {clean_html}, filter),
+                'channel_id': ('clipId', {str}, filter),
+                'channel_url': ('endUrl', {url_or_none}),
+            })),
         }
