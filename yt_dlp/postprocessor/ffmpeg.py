@@ -392,12 +392,12 @@ class FFmpegPostProcessor(PostProcessor):
 
         cmd = [
             self.probe_executable,
-            encodeArgument('-select_streams'),
-            encodeArgument('v:0'),
-            encodeArgument('-show_entries'),
-            encodeArgument('packet=pts_time,flags'),
-            encodeArgument('-print_format'),
-            encodeArgument('json'),
+            '-select_streams',
+            'v:0',
+            '-show_entries',
+            'packet=pts_time,flags',
+            '-print_format',
+            'json',
         ]
 
         cmd += opts
