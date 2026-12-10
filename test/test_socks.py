@@ -213,13 +213,17 @@ class SocksHTTPTestRequestHandler(http.server.BaseHTTPRequestHandler, SocksTestR
 class SocksWebSocketTestRequestHandler(SocksTestRequestHandler):
     def handle(self):
         import websockets.sync.server
+        import websockets.version
+
         protocol = websockets.ServerProtocol()
-        connection = websockets.sync.server.ServerConnection(socket=self.request, protocol=protocol, close_timeout=0)
-        connection.handshake()
-        for message in connection:
-            if message == 'socks_info':
-                connection.send(json.dumps(self.socks_info))
-        connection.close()
+        connection_args = [self.request, protocol]
+        if int(websockets.version.version.partition('.')[0]) >= 17:
+            connection_args.append(self.server)
+        with websockets.sync.server.ServerConnection(*connection_args, close_timeout=0) as connection:
+            connection.handshake()
+            for message in connection:
+                if message == 'socks_info':
+                    connection.send(json.dumps(self.socks_info))
 
 
 @contextlib.contextmanager
@@ -230,6 +234,7 @@ def socks_server(socks_server_class, request_handler, bind_ip=None, **socks_serv
         server_type = ThreadingTCPServer if '.' in bind_address else IPv6ThreadingTCPServer
         server = server_type(
             (bind_address, 0), functools.partial(socks_server_class, request_handler, socks_server_kwargs))
+        server.socket_closed = threading.Event()
         server_port = http_server_port(server)
         server_thread = threading.Thread(target=server.serve_forever)
         server_thread.daemon = True
@@ -240,6 +245,7 @@ def socks_server(socks_server_class, request_handler, bind_ip=None, **socks_serv
             yield f'{bind_address}:{server_port}'
     finally:
         server.shutdown()
+        server.socket_closed.set()
         server.server_close()
         server_thread.join(2.0)
 
@@ -270,11 +276,9 @@ class WebSocketSocksTestProxyContext(SocksProxyTestContext):
     def socks_info_request(self, handler, target_domain=None, target_port=None, **req_kwargs):
         request = Request(f'ws://{target_domain or "127.0.0.1"}:{target_port or "40000"}', **req_kwargs)
         handler.validate(request)
-        ws = handler.send(request)
-        ws.send('socks_info')
-        socks_info = ws.recv()
-        ws.close()
-        return json.loads(socks_info)
+        with handler.send(request) as ws:
+            ws.send('socks_info')
+            return json.loads(ws.recv())
 
 
 CTX_MAP = {
@@ -295,6 +299,7 @@ def ctx(request):
         ('Websockets', 'ws'),
         ('CurlCFFI', 'http'),
     ], indirect=True)
+@pytest.mark.handler_flaky('CurlCFFI', reason='segfaults')
 class TestSocks4Proxy:
     def test_socks4_no_auth(self, handler, ctx):
         with handler() as rh:
@@ -370,6 +375,7 @@ class TestSocks4Proxy:
         ('Websockets', 'ws'),
         ('CurlCFFI', 'http'),
     ], indirect=True)
+@pytest.mark.handler_flaky('CurlCFFI', reason='segfaults')
 class TestSocks5Proxy:
 
     def test_socks5_no_auth(self, handler, ctx):

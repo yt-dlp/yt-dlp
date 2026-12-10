@@ -11,7 +11,6 @@ from ..utils import (
     Popen,
     PostProcessingError,
     check_executable,
-    encodeArgument,
     prepend_extension,
     shell_quote,
 )
@@ -90,7 +89,7 @@ class EmbedThumbnailPP(FFmpegPostProcessor):
         if info['ext'] == 'mp3':
             options = [
                 '-c', 'copy', '-map', '0:0', '-map', '1:0', '-write_id3v1', '1', '-id3v2_version', '3',
-                '-metadata:s:v', 'title="Album cover"', '-metadata:s:v', 'comment=Cover (front)']
+                '-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)']
 
             self._report_run('ffmpeg', filename)
             self.run_ffmpeg_multiple_files([filename, thumbnail_filename], temp_filename, options)
@@ -155,11 +154,11 @@ class EmbedThumbnailPP(FFmpegPostProcessor):
                         self.to_screen('mutagen was not found. Falling back to AtomicParsley')
                     cmd = [atomicparsley,
                            filename,
-                           encodeArgument('--artwork'),
+                           '--artwork',
                            thumbnail_filename,
-                           encodeArgument('-o'),
+                           '-o',
                            temp_filename]
-                    cmd += [encodeArgument(o) for o in self._configuration_args('AtomicParsley')]
+                    cmd += self._configuration_args('AtomicParsley')
 
                     self._report_run('atomicparsley', filename)
                     self.write_debug(f'AtomicParsley command line: {shell_quote(cmd)}')

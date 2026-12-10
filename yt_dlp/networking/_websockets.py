@@ -11,8 +11,8 @@ from ._helper import (
     create_connection,
     create_socks_proxy_socket,
     make_socks_proxy_opts,
-    select_proxy,
 )
+from ..utils.networking import select_proxy
 from .common import Features, Response, register_rh
 from .exceptions import (
     CertificateVerifyError,
@@ -34,6 +34,7 @@ import websockets.version
 
 websockets_version = tuple(map(int_or_none, websockets.version.version.split('.')))
 if websockets_version < (13, 0):
+    websockets._yt_dlp__version = f'{websockets.version.version} (unsupported)'
     raise ImportError('Only websockets>=13.0 is supported')
 
 import websockets.sync.client
@@ -52,7 +53,16 @@ with contextlib.suppress(Exception):
 
 class WebsocketsResponseAdapter(WebSocketResponse):
 
+    @classmethod
+    def from_context(cls, ws_context, url):
+        with contextlib.ExitStack() as stack:
+            response = cls(stack.enter_context(ws_context), url)
+            response._stack = stack.pop_all()
+            return response
+
     def __init__(self, ws: websockets.sync.client.ClientConnection, url):
+        self._ws = ws
+        self._stack = None
         super().__init__(
             fp=io.BytesIO(ws.response.body or b''),
             url=url,
@@ -60,11 +70,16 @@ class WebsocketsResponseAdapter(WebSocketResponse):
             status=ws.response.status_code,
             reason=ws.response.reason_phrase,
         )
-        self._ws = ws
 
     def close(self):
-        self._ws.close()
-        super().close()
+        try:
+            if self._stack is None:
+                self._ws.close()
+            else:
+                self._stack.close()
+        finally:
+            if hasattr(self, 'fp'):
+                super().close()
 
     def send(self, message):
         # https://websockets.readthedocs.io/en/stable/reference/sync/client.html#websockets.sync.client.ClientConnection.send
@@ -116,6 +131,7 @@ class WebsocketsRH(WebSocketRequestHandler):
         extensions.pop('timeout', None)
         extensions.pop('cookiejar', None)
         extensions.pop('legacy_ssl', None)
+        extensions.pop('keep_header_casing', None)
 
     def close(self):
         # Remove the logging handler that contains a reference to our logger
@@ -123,15 +139,16 @@ class WebsocketsRH(WebSocketRequestHandler):
         for name, handler in self.__logging_handlers.items():
             logging.getLogger(name).removeHandler(handler)
 
-    def _send(self, request):
-        timeout = self._calculate_timeout(request)
-        headers = self._merge_headers(request.headers)
+    def _prepare_headers(self, request, headers):
         if 'cookie' not in headers:
             cookiejar = self._get_cookiejar(request)
             cookie_header = cookiejar.get_cookie_header(request.url)
             if cookie_header:
                 headers['cookie'] = cookie_header
 
+    def _send(self, request):
+        timeout = self._calculate_timeout(request)
+        headers = self._get_headers(request)
         wsuri = parse_uri(request.url)
         create_conn_kwargs = {
             'source_address': (self.source_address, 0) if self.source_address else None,
@@ -139,6 +156,7 @@ class WebsocketsRH(WebSocketRequestHandler):
         }
         proxy = select_proxy(request.url, self._get_proxies(request))
         try:
+            ssl_ctx = self._make_sslcontext(legacy_ssl_support=request.extensions.get('legacy_ssl'))
             if proxy:
                 socks_proxy_options = make_socks_proxy_opts(proxy)
                 sock = create_connection(
@@ -152,17 +170,34 @@ class WebsocketsRH(WebSocketRequestHandler):
                     address=(wsuri.host, wsuri.port),
                     **create_conn_kwargs,
                 )
-            ssl_ctx = self._make_sslcontext(legacy_ssl_support=request.extensions.get('legacy_ssl'))
-            conn = websockets.sync.client.connect(
-                sock=sock,
-                uri=request.url,
-                additional_headers=headers,
-                open_timeout=timeout,
-                user_agent_header=None,
-                ssl=ssl_ctx if wsuri.secure else None,
-                close_timeout=0,  # not ideal, but prevents yt-dlp hanging
-            )
-            return WebsocketsResponseAdapter(conn, url=request.url)
+
+            try:
+                ws_context = websockets.sync.client.connect(
+                    sock=sock,
+                    uri=request.url,
+                    additional_headers=headers,
+                    open_timeout=timeout,
+                    user_agent_header=None,
+                    ssl=ssl_ctx if wsuri.secure else None,
+                    close_timeout=0,  # not ideal, but prevents yt-dlp hanging
+                )
+                return WebsocketsResponseAdapter.from_context(ws_context, url=request.url)
+            except Exception as e:
+                status_error = next((
+                    error for error in (e, e.__cause__, e.__context__)
+                    if isinstance(error, websockets.exceptions.InvalidStatus)
+                ), None)
+                if status_error is None:
+                    raise
+
+                raise HTTPError(
+                    Response(
+                        fp=io.BytesIO(status_error.response.body),
+                        url=request.url,
+                        headers=status_error.response.headers,
+                        status=status_error.response.status_code,
+                        reason=status_error.response.reason_phrase),
+                ) from e
 
         # Exceptions as per https://websockets.readthedocs.io/en/stable/reference/sync/client.html
         except SocksProxyError as e:
@@ -173,14 +208,5 @@ class WebsocketsRH(WebSocketRequestHandler):
             raise CertificateVerifyError(cause=e) from e
         except ssl.SSLError as e:
             raise SSLError(cause=e) from e
-        except websockets.exceptions.InvalidStatus as e:
-            raise HTTPError(
-                Response(
-                    fp=io.BytesIO(e.response.body),
-                    url=request.url,
-                    headers=e.response.headers,
-                    status=e.response.status_code,
-                    reason=e.response.reason_phrase),
-            ) from e
         except (OSError, TimeoutError, websockets.exceptions.WebSocketException) as e:
             raise TransportError(cause=e) from e

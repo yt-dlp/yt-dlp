@@ -20,7 +20,6 @@ from ..utils import (
     detect_exe_version,
     determine_ext,
     dfxp2srt,
-    encodeArgument,
     filter_dict,
     float_or_none,
     is_outdated_version,
@@ -88,7 +87,6 @@ class FFmpegPostProcessor(PostProcessor):
 
     def __init__(self, downloader=None):
         PostProcessor.__init__(self, downloader)
-        self._prefer_ffmpeg = self.get_param('prefer_ffmpeg', True)
         self._paths = self._determine_executables()
 
     @staticmethod
@@ -100,10 +98,8 @@ class FFmpegPostProcessor(PostProcessor):
     def get_versions(downloader=None):
         return FFmpegPostProcessor.get_versions_and_features(downloader)[0]
 
-    _ffmpeg_to_avconv = {'ffmpeg': 'avconv', 'ffprobe': 'avprobe'}
-
     def _determine_executables(self):
-        programs = [*self._ffmpeg_to_avconv.keys(), *self._ffmpeg_to_avconv.values()]
+        programs = ['ffmpeg', 'ffprobe']
 
         location = self.get_param('ffmpeg_location', self._ffmpeg_location.get())
         if location is None:
@@ -119,8 +115,6 @@ class FFmpegPostProcessor(PostProcessor):
             filename = os.path.basename(location)
             basename = next((p for p in programs if p in filename), 'ffmpeg')
             dirname = os.path.dirname(os.path.abspath(location))
-            if basename in self._ffmpeg_to_avconv:
-                self._prefer_ffmpeg = True
 
         paths = {p: os.path.join(dirname, p) for p in programs}
         if basename and basename in filename:
@@ -179,17 +173,12 @@ class FFmpegPostProcessor(PostProcessor):
 
     def _get_version(self, kind):
         executables = (kind, )
-        if not self._prefer_ffmpeg:
-            executables = (kind, self._ffmpeg_to_avconv[kind])
         basename, version, features = next(filter(
             lambda x: x[1], ((p, *self._get_ffmpeg_version(p)) for p in executables)), (None, None, {}))
         if kind == 'ffmpeg':
             self.basename, self._features = basename, features
         else:
             self.probe_basename = basename
-        if basename == self._ffmpeg_to_avconv[kind]:
-            self.deprecated_feature(f'Support for {self._ffmpeg_to_avconv[kind]} is deprecated and '
-                                    f'may be removed in a future version. Use {kind} instead')
         return version
 
     @functools.cached_property
@@ -202,6 +191,9 @@ class FFmpegPostProcessor(PostProcessor):
 
     @property
     def available(self):
+        # If we return that ffmpeg is available, then the basename property *must* be run
+        # (as doing so has side effects), and its value can never be None
+        # See: https://github.com/yt-dlp/yt-dlp/issues/12829
         return self.basename is not None
 
     @property
@@ -231,33 +223,32 @@ class FFmpegPostProcessor(PostProcessor):
         if not self.available:
             raise FFmpegPostProcessorError('ffmpeg not found. Please install or provide the path using --ffmpeg-location')
 
-        required_version = '10-0' if self.basename == 'avconv' else '1.0'
+        required_version = '1.0'
         if is_outdated_version(self._version, required_version):
             self.report_warning(f'Your copy of {self.basename} is outdated, update {self.basename} '
                                 f'to version {required_version} or newer if you encounter any errors')
 
     def get_audio_codec(self, path):
-        if not self.probe_available and not self.available:
+        use_ffprobe = self.probe_available
+        if not use_ffprobe and not self.available:
             raise PostProcessingError('ffprobe and ffmpeg not found. Please install or provide the path using --ffmpeg-location')
         try:
-            if self.probe_available:
-                cmd = [
-                    self.probe_executable,
-                    encodeArgument('-show_streams')]
+            if use_ffprobe:
+                cmd = [self.probe_executable, '-show_streams']
+                basename = self.probe_basename
             else:
-                cmd = [
-                    self.executable,
-                    encodeArgument('-i')]
+                cmd = [self.executable, '-i']
+                basename = self.basename
             cmd.append(self._ffmpeg_filename_argument(path))
-            self.write_debug(f'{self.basename} command line: {shell_quote(cmd)}')
+            self.write_debug(f'{basename} command line: {shell_quote(cmd)}')
             stdout, stderr, returncode = Popen.run(
                 cmd, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            if returncode != (0 if self.probe_available else 1):
+            if returncode != (0 if use_ffprobe else 1):
                 return None
         except OSError:
             return None
-        output = stdout if self.probe_available else stderr
-        if self.probe_available:
+        output = stdout if use_ffprobe else stderr
+        if use_ffprobe:
             audio_codec = None
             for line in output.split('\n'):
                 if line.startswith('codec_name='):
@@ -282,11 +273,11 @@ class FFmpegPostProcessor(PostProcessor):
 
         cmd = [
             self.probe_executable,
-            encodeArgument('-hide_banner'),
-            encodeArgument('-show_format'),
-            encodeArgument('-show_streams'),
-            encodeArgument('-print_format'),
-            encodeArgument('json'),
+            '-hide_banner',
+            '-show_format',
+            '-show_streams',
+            '-print_format',
+            'json',
         ]
 
         cmd += opts
@@ -336,10 +327,10 @@ class FFmpegPostProcessor(PostProcessor):
         oldest_mtime = min(
             os.stat(path).st_mtime for path, _ in input_path_opts if path)
 
-        cmd = [self.executable, encodeArgument('-y')]
+        cmd = [self.executable, '-y']
         # avconv does not have repeat option
         if self.basename == 'ffmpeg':
-            cmd += [encodeArgument('-loglevel'), encodeArgument('repeat+info')]
+            cmd += ['-loglevel', 'repeat+info']
 
         def make_args(file, args, name, number):
             keys = [f'_{name}{number}', f'_{name}']
@@ -350,9 +341,7 @@ class FFmpegPostProcessor(PostProcessor):
             args += self._configuration_args(self.basename, keys)
             if name == 'i':
                 args.append('-i')
-            return (
-                [encodeArgument(arg) for arg in args]
-                + [self._ffmpeg_filename_argument(file)])
+            return [*args, self._ffmpeg_filename_argument(file)]
 
         for arg_type, path_opts in (('i', input_path_opts), ('o', output_path_opts)):
             cmd += itertools.chain.from_iterable(
@@ -454,7 +443,7 @@ class FFmpegPostProcessor(PostProcessor):
         if concat_opts is None:
             concat_opts = [{}] * len(in_files)
         yield 'ffconcat version 1.0\n'
-        for file, opts in zip(in_files, concat_opts):
+        for file, opts in zip(in_files, concat_opts, strict=True):
             yield f'file {cls._quote_for_ffmpeg(cls._ffmpeg_filename_argument(file))}\n'
             # Iterate explicitly to yield the following directives in order, ignoring the rest.
             for directive in 'inpoint', 'outpoint', 'duration':
@@ -516,6 +505,8 @@ class FFmpegExtractAudioPP(FFmpegPostProcessor):
             self.to_screen(f'Not converting audio {orig_path}; {_skip_msg}')
             return [], information
 
+        # self.check_version() fully initializes the PP and raises if ffmpeg is not found
+        self.check_version()
         filecodec = self.get_audio_codec(path)
         if filecodec is None:
             raise PostProcessingError('WARNING: unable to obtain file audio codec with ffprobe')
@@ -675,7 +666,7 @@ class FFmpegEmbedSubtitlePP(FFmpegPostProcessor):
             # postprocessor a second time
             '-map', '-0:s',
         ]
-        for i, (lang, name) in enumerate(zip(sub_langs, sub_names)):
+        for i, (lang, name) in enumerate(zip(sub_langs, sub_names, strict=True)):
             opts.extend(['-map', f'{i + 1}:0'])
             lang_code = ISO639Utils.short2long(lang) or lang
             opts.extend([f'-metadata:s:s:{i}', f'language={lang_code}'])
@@ -769,7 +760,7 @@ class FFmpegMetadataPP(FFmpegPostProcessor):
             if value not in ('', None):
                 value = ', '.join(map(str, variadic(value)))
                 value = value.replace('\0', '')  # nul character cannot be passed in command line
-                metadata['common'].update({meta_f: value for meta_f in variadic(meta_list)})
+                metadata['common'].update(dict.fromkeys(variadic(meta_list), value))
 
         # Info on media metadata/metadata supported by ffmpeg:
         # https://wiki.multimedia.cx/index.php/FFmpeg_Metadata
@@ -783,8 +774,8 @@ class FFmpegMetadataPP(FFmpegPostProcessor):
         add('track', 'track_number')
         add('artist', ('artist', 'artists', 'creator', 'creators', 'uploader', 'uploader_id'))
         add('composer', ('composer', 'composers'))
-        add('genre', ('genre', 'genres'))
-        add('album')
+        add('genre', ('genre', 'genres', 'categories', 'tags'))
+        add('album', ('album', 'series'))
         add('album_artist', ('album_artist', 'album_artists'))
         add('disc', 'disc_number')
         add('show', 'series')
@@ -810,7 +801,16 @@ class FFmpegMetadataPP(FFmpegPostProcessor):
         stream_idx = 0
         for fmt in info.get('requested_formats') or [info]:
             stream_count = 2 if 'none' not in (fmt.get('vcodec'), fmt.get('acodec')) else 1
-            lang = ISO639Utils.short2long(fmt.get('language') or '') or fmt.get('language')
+            lang = fmt.get('language') or ''
+            # Avoid using ISO639Utils.short2long if `lang` is likely already a valid long code.
+            # Some languages have only a long code and no short code, but the language map in
+            # ISO639Utils only contains languages with *both* a short and long code.
+            # If the language doesn't have a short code, short2long will give the wrong result.
+            # See https://github.com/yt-dlp/yt-dlp/issues/16045
+            if len(lang) == 3:
+                lang = lang.lower()
+            else:
+                lang = ISO639Utils.short2long(lang.lower()) or lang
             for i in range(stream_idx, stream_idx + stream_count):
                 if lang:
                     metadata[str(i)].setdefault('language', lang)
@@ -868,17 +868,6 @@ class FFmpegMergerPP(FFmpegPostProcessor):
 
     def can_merge(self):
         # TODO: figure out merge-capable ffmpeg version
-        if self.basename != 'avconv':
-            return True
-
-        required_version = '10-0'
-        if is_outdated_version(
-                self._versions[self.basename], required_version):
-            warning = (f'Your copy of {self.basename} is outdated and unable to properly mux separate video and audio files, '
-                       'yt-dlp will download single file media. '
-                       f'Update {self.basename} to version {required_version} or newer to fix this.')
-            self.report_warning(warning)
-            return False
         return True
 
 
@@ -943,6 +932,8 @@ class FFmpegFixupTimestampPP(FFmpegFixupPostProcessor):
 
     @PostProcessor._restrict_to(images=False)
     def run(self, info):
+        # self.check_version() fully initializes the PP and raises if ffmpeg is not found
+        self.check_version()
         if not self._features.get('setts'):
             self.report_warning(
                 'A re-encode is needed to fix timestamps in older versions of ffmpeg. '
