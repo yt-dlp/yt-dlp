@@ -130,6 +130,7 @@ INNERTUBE_CLIENTS = {
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 56,
         'SUPPORTS_COOKIES': True,
+        **WEB_PO_TOKEN_POLICIES,
     },
     'web_music': {
         'INNERTUBE_HOST': 'music.youtube.com',
@@ -292,6 +293,22 @@ INNERTUBE_CLIENTS = {
         'PLAYER_PO_TOKEN_POLICY': PlayerPoTokenPolicy(required=False, recommended=True),
         'REQUIRE_JS_PLAYER': False,
     },
+    # Only H.264 and mp4a formats are available with this client
+    'ios_producer': {
+        'INNERTUBE_CONTEXT': {
+            'client': {
+                'clientName': 'IOS_PRODUCER',
+                'clientVersion': '0.147.945',
+                'deviceMake': 'Apple',
+                'deviceModel': 'iPhone16,2',
+                'userAgent': 'com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
+                'osName': 'iPhone',
+                'osVersion': '18.3.2.22D82',
+            },
+        },
+        'INNERTUBE_CONTEXT_CLIENT_NAME': 92,
+        'REQUIRE_JS_PLAYER': False,
+    },
     # "Made for kids" videos aren't available with this client
     'visionos': {
         'INNERTUBE_CONTEXT': {
@@ -352,6 +369,8 @@ INNERTUBE_CLIENTS = {
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 7,
         'SUPPORTS_COOKIES': True,
+        # XXX: Re-evaluate FORCE_STS_V8 on any changes to this client's INNERTUBE_CONTEXT
+        'FORCE_STS_V8': True,
     },
     'tv_downgraded': {
         'INNERTUBE_CONTEXT': {
@@ -363,6 +382,10 @@ INNERTUBE_CLIENTS = {
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 7,
         'SUPPORTS_COOKIES': True,
+        # XXX: Re-evaluate FORCE_STS_V8 on any changes to this client's INNERTUBE_CONTEXT
+        'FORCE_STS_V8': True,
+        # If our INNERTUBE_CONTEXT is updated w/ the fetched config's, clientVersion will be bumped
+        'DISCARD_FETCHED_CONFIG': True,
     },
     'tv_samsung': {
         'INNERTUBE_CONTEXT': {
@@ -378,6 +401,8 @@ INNERTUBE_CLIENTS = {
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 7,
         'SUPPORTS_COOKIES': True,
+        # If our INNERTUBE_CONTEXT is updated w/ the fetched config's, clientVersion will be bumped
+        'DISCARD_FETCHED_CONFIG': True,
     },
     'tv_simply': {
         'INNERTUBE_CONTEXT': {
@@ -401,6 +426,8 @@ INNERTUBE_CLIENTS = {
             ),
         },
         'INNERTUBE_CONTEXT_CLIENT_NAME': 75,
+        # XXX: Re-evaluate FORCE_STS_V8 on any changes to this client's INNERTUBE_CONTEXT
+        'FORCE_STS_V8': True,
     },
 }
 
@@ -432,6 +459,8 @@ def build_innertube_clients():
     for client, ytcfg in tuple(INNERTUBE_CLIENTS.items()):
         ytcfg.setdefault('INNERTUBE_HOST', 'www.youtube.com')
         ytcfg.setdefault('REQUIRE_JS_PLAYER', True)
+        ytcfg.setdefault('FORCE_STS_V8', False)
+        ytcfg.setdefault('DISCARD_FETCHED_CONFIG', False)
         ytcfg.setdefault('GVS_PO_TOKEN_POLICY', {})
         for protocol in StreamingProtocol:
             ytcfg['GVS_PO_TOKEN_POLICY'].setdefault(protocol, GvsPoTokenPolicy())
@@ -1019,6 +1048,8 @@ class YoutubeBaseInfoExtractor(InfoExtractor):
             'web_creator': 'https://studio.youtube.com',
             'web_embedded': f'https://www.youtube.com/embed/{video_id}?html5=1',
             'tv': 'https://www.youtube.com/tv',
+            'tv_downgraded': 'https://www.youtube.com/tv',
+            'tv_samsung': 'https://www.youtube.com/tv',
         }.get(client)
         if not url:
             return {}
