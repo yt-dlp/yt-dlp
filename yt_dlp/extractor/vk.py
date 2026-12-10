@@ -40,7 +40,7 @@ from ..utils.traversal import require, traverse_obj
 class VKBaseIE(InfoExtractor):
     _NETRC_MACHINE = 'vk'
     _GUEST_TOKEN = None
-    _GUEST_ACCESS_TOKEN_CACHE_KEY = 'guest_token'
+    _GUEST_TOKEN_CACHE_KEY = 'guest_token'
     _CLIENT_ID = '52461373'
 
     @staticmethod
@@ -161,7 +161,7 @@ class VKBaseIE(InfoExtractor):
 
     def _get_guest_access_token(self):
         if not self._GUEST_TOKEN:
-            self._GUEST_TOKEN = self.cache.load(self._NETRC_MACHINE, self._GUEST_ACCESS_TOKEN_CACHE_KEY)
+            self._GUEST_TOKEN = self.cache.load(self._NETRC_MACHINE, self._GUEST_TOKEN_CACHE_KEY)
         elif self._GUEST_TOKEN and not self._is_jwt_expired(self._GUEST_TOKEN):
             return
 
@@ -178,10 +178,10 @@ class VKBaseIE(InfoExtractor):
                 note='Fetching Guest Access token',
             )
             self._GUEST_TOKEN = data['data']['access_token']
-            self.cache.store(self._NETRC_MACHINE, self._GUEST_ACCESS_TOKEN_CACHE_KEY, self._GUEST_TOKEN)
+            self.cache.store(self._NETRC_MACHINE, self._GUEST_TOKEN_CACHE_KEY, self._GUEST_TOKEN)
             return self._GUEST_TOKEN
         except ExtractorError as e:
-            if isinstance(e.cause, HTTPError) and e.cause.status != 200:
+            if isinstance(e.cause, HTTPError):
                 messgae = self._parse_json(
                     e.cause.response.read().decode(), None, fatal=False).get('error_description') or 'Unable to get Guest access token'
                 raise ExtractorError(messgae)
@@ -576,9 +576,9 @@ class VKIE(VKBaseIE):
                 info_page, 'player params'), video_id)
 
         # External Embed is in player key and there will be platform key
-        if not info_page:
+        if not info_page and 'platform' in mv_data:
             info_page = f'''
-            {mv_data('platform')}:{mv_data('player')}
+            {mv_data['platform']}:{mv_data.get['player']}
             '''
         youtube_url = YoutubeIE._extract_url(info_page)
         if youtube_url:
@@ -633,7 +633,7 @@ class VKIE(VKBaseIE):
         subtitles = {}
         for format_id, format_url in traverse_obj(data, ('files', {dict.items}, ...), default=data.items()):
             format_url = url_or_none(format_url)
-            if not format_url or not format_url.startswith(('http', '//', 'rtmp')):
+            if not (format_url and format_url.startswith(('http', '//', 'rtmp'))):
                 continue
             if (format_id.startswith(('url', 'cache'))
                     or format_id in ('extra_data', 'live_mp4', 'postlive_mp4')):
@@ -665,7 +665,7 @@ class VKIE(VKBaseIE):
                 })
 
         automatic_subtitles = {}
-        for sub in traverse_obj(data, (('subs', 'subtitles'), ..., {dict}, any)):
+        for sub in traverse_obj(data, (('subs', 'subtitles'), any, ..., {dict})):
             # Force ext to WEBVTT as per https://st.vkvideo.ru/dist/web/chunks/83757e58.18a7cf4a.js
             sub_info = {
                 'url': url_or_none(sub.get('url')),
@@ -693,7 +693,7 @@ class VKIE(VKBaseIE):
                 'title': ('title', {str}, {unescapeHTML}),
                 'description': ('desc', {clean_html}, filter),
                 'duration': ('duration', {int_or_none}),
-                'like_count': ('likes', ('count'), {int_or_none}),
+                'like_count': ('likes', 'count', {int_or_none}),
                 'repost_count': ('reposts', 'count', {int}),
                 'comment_count': (('commcount', 'comments'), {int}, any),
             }),
