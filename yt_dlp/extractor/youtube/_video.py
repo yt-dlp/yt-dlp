@@ -2148,22 +2148,27 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         return variant
 
-    def _construct_player_url(self, *, player_id=None, variant=None, player_url=None):
+    def _construct_player_url(self, *, player_id=None, variant=None, player_url=None, client=None):
         assert (player_id and variant) or player_url, '_construct_player_url must take one of (player_id AND variant) OR player_url'
         if player_url:
             player_id, variant, player_path = self._get_player_id_variant_and_path(player_url)
+            if not variant:
+                variant = 'unknown'
         else:
             player_path = self._PLAYER_JS_VARIANT_MAP[variant]
-            player_url = urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}')
+            player_url = f'/s/player/{player_id}/{player_path}'
+
+        prefix = f'{client}: ' if client else ''
 
         force_player_id = False
         player_id_override = self._get_player_js_version()[1]
         if player_id_override and player_id_override != player_id:
-            force_player_id = f'Forcing player {player_id_override} in place of player {player_id}'
+            force_player_id = f'{prefix}Forcing player {player_id_override} in place of player {player_id}'
             player_id = player_id_override
 
         force_variant = False
         if self._player_js_variant not in ('actual', variant):
+            # Get the default variant and compatible target variants based on known STS lengths
             default_variant, target_map = next((
                 (default, vmap)
                 for default, vmap in (
@@ -2173,24 +2178,25 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             ), (self._DEFAULT_PLAYER_JS_VARIANT_STS_V5, {}))
 
             if self._player_js_variant == 'recommended':
-                if not target_map:
-                    self.report_warning(
-                        f'Forcing "{default_variant}" player JS variant even though '
-                        'it may have an incompatible STS', only_once=True)
-                force_variant = f'Forcing "{default_variant}" player JS variant for player {player_id}'
-                player_path = self._PLAYER_JS_VARIANT_MAP[default_variant]
-
+                new_variant = default_variant
             else:
-                if not target_map:
-                    self.report_warning(
-                        f'Unable to force "{self._player_js_variant}" player JS variant for player {player_id}; '
-                        f'actual variant "{variant}" has an incompatible STS', only_once=True)
-                else:
-                    force_variant = f'Forcing "{self._player_js_variant}" player JS variant for player {player_id}'
-                    player_path = target_map[self._player_js_variant]
+                new_variant = self._player_js_variant
+
+            if not target_map:
+                # The actual variant is unknown to us, so we don't know what's compatible
+                self.report_warning(
+                    f'{prefix}Not forcing "{new_variant}" variant for player {player_id}; '
+                    f'"{variant}" variant may have an incompatible STS', only_once=True)
+            elif new_variant != variant:
+                force_variant = f'{prefix}Forcing "{new_variant}" variant for player {player_id}'
+                player_path = target_map[new_variant]
 
         if not force_player_id and not force_variant:
-            return player_url
+            # We need to urljoin since the player_url may only be the URL path.
+            # We should also ensure scheme and host for user safety
+            return update_url(
+                urljoin('https://www.youtube.com', player_url),
+                scheme='https', netloc='www.youtube.com')
 
         self.write_debug(join_nonempty(
             force_player_id, force_variant,
@@ -2199,7 +2205,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         return urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}')
 
-    def _extract_player_url(self, *ytcfgs, raw=False):
+    def _extract_player_url(self, *ytcfgs, raw=False, client=None):
         player_url = traverse_obj(
             ytcfgs, (..., 'PLAYER_JS_URL'), (..., 'WEB_PLAYER_CONTEXT_CONFIGS', ..., 'jsUrl'),
             get_all=False, expected_type=str)
@@ -2207,7 +2213,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             return
         if raw:
             return player_url
-        return self._construct_player_url(player_url=player_url)
+        return self._construct_player_url(player_url=player_url, client=client)
 
     def _get_player_id_variant_and_path(self, player_url):
         player_id = self._extract_player_info(player_url)
@@ -3131,9 +3137,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             elif default_ytcfg.get('FORCE_STS_V8'):
                 player_url = self._construct_player_url(
                     player_id=self._extract_player_info(self._extract_player_url(player_ytcfg, webpage_ytcfg, raw=True)),
-                    variant=self._DEFAULT_PLAYER_JS_VARIANT_STS_V8)
+                    variant=self._DEFAULT_PLAYER_JS_VARIANT_STS_V8, client=client)
             else:
-                player_url = self._extract_player_url(player_ytcfg, webpage_ytcfg)
+                player_url = self._extract_player_url(player_ytcfg, webpage_ytcfg, client=client)
 
             if player_url:
                 player_url_map.setdefault(client, player_url)
