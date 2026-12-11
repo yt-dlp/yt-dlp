@@ -328,7 +328,10 @@ jobs:
       - name: Install Requirements
         run: |
           # We need to use system Python in order to roll our own universal2 curl_cffi wheel
-          brew uninstall --ignore-dependencies python3 || true
+          for package in python@3.13 python@3.14 python@3.15; do
+            echo "brew uninstall --ignore-dependencies ${package}"
+            brew uninstall --ignore-dependencies "${package}" || true
+          done
           python3 -m venv ~/yt-dlp-build-venv
           source ~/yt-dlp-build-venv/bin/activate
           python3 -m pip install -U --require-hashes -r "bundle/requirements/pip.txt"
