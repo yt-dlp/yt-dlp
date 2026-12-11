@@ -55,7 +55,7 @@ default = [
     "requests>=2.32.2,<3",
     "urllib3>=2.0.2,<3",
     "websockets>=13.0",
-    "yt-dlp-ejs==0.8.0",
+    "yt-dlp-ejs==0.9.0",
 ]
 curl-cffi = [
     "curl-cffi>=0.5.10,!=0.6.*,!=0.7.*,!=0.8.*,!=0.9.*,<0.18 ; implementation_name == 'cpython'",
@@ -69,8 +69,8 @@ deno = [
 pin = [
     "brotli==1.2.1 ; implementation_name == 'cpython' and sys_platform != 'ios'",
     "brotlicffi==1.2.1.0 ; implementation_name != 'cpython'",
-    "certifi==2026.10.23",
-    "charset-normalizer==3.5.2",
+    "certifi==2026.11.20",
+    "charset-normalizer==3.5.3",
     "idna==3.20",
     "mutagen==1.48.1",
     "pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'",
@@ -78,10 +78,10 @@ pin = [
     "requests==2.34.2",
     "urllib3==2.8.0",
     "websockets==17.4",
-    "yt-dlp-ejs==0.8.0",
+    "yt-dlp-ejs==0.9.0",
 ]
 pin-curl-cffi = [
-    "certifi==2026.10.23 ; implementation_name == 'cpython'",
+    "certifi==2026.11.20 ; implementation_name == 'cpython'",
     "cffi==2.1.1 ; implementation_name == 'cpython'",
     "curl-cffi==0.17.0 ; implementation_name == 'cpython'",
     "pycparser==3.12 ; implementation_name == 'cpython'",
@@ -322,6 +322,7 @@ select = [
     "SIM",    # flake8-simplify
     "TID251", # banned-api
     "TD",     # flake8-todos
+    "TRY201", # verbose-raise
     "PLC",    # Pylint Convention
     "PLE",    # Pylint Error
     "PLW",    # Pylint Warning
@@ -390,15 +391,19 @@ banned-from = [
 "yt_dlp.compat.compat_urllib_parse_urlencode".msg = "Use `urllib.parse.urlencode` instead."
 "yt_dlp.compat.compat_urllib_parse_urlparse".msg = "Use `urllib.parse.urlparse` instead."
 "yt_dlp.compat.compat_shlex_quote".msg = "Use `yt_dlp.utils.shell_quote` instead."
+"yt_dlp.compat.compat_etree_fromstring".msg = "Use `xml.etree.ElementTree.fromstring` instead."
 "yt_dlp.utils.error_to_compat_str".msg = "Use `str` instead."
 "yt_dlp.utils.bytes_to_intlist".msg = "Use `list` instead."
+"yt_dlp.utils.bytes_to_long".msg = "Use `int.from_bytes(..., 'big')` instead."
 "yt_dlp.utils.intlist_to_bytes".msg = "Use `bytes` instead."
 "yt_dlp.utils.jwt_encode_hs256".msg = "Use `yt_dlp.utils.jwt_encode` instead."
+"yt_dlp.utils.long_to_bytes".msg = "Do not use"
 "yt_dlp.utils.make_dir".msg = "Use `yt_dlp.utils.make_parent_dirs` instead."
 "yt_dlp.utils.number_of_digits".msg = "Do not use"
 "yt_dlp.utils.random_uuidv4".msg = "Use `str(uuid.uuid4())` instead."
 "yt_dlp.utils.decodeArgument".msg = "Do not use"
 "yt_dlp.utils.decodeFilename".msg = "Do not use"
+"yt_dlp.utils.encodeArgument".msg = "Do not use"
 "yt_dlp.utils.encodeFilename".msg = "Do not use"
 "yt_dlp.compat.compat_os_name".msg = "Use `os.name` instead."
 "yt_dlp.compat.compat_realpath".msg = "Use `os.path.realpath` instead."
