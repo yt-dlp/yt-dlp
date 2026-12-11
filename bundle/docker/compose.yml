@@ -34,7 +34,7 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   linux_aarch64:
     build:
@@ -70,7 +70,7 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   linux_armv7l:
     build:
@@ -106,7 +106,7 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   musllinux_x86_64:
     build:
@@ -142,7 +142,7 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   musllinux_aarch64:
     build:
@@ -178,4 +178,4 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
