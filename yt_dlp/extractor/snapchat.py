@@ -1,76 +1,53 @@
 from .common import InfoExtractor
-from ..utils import float_or_none, int_or_none, url_or_none
-from ..utils.traversal import traverse_obj
-
 
 class SnapchatSpotlightIE(InfoExtractor):
-    _VALID_URL = r'https?://(?:www\.)?snapchat\.com/spotlight/(?P<id>\w+)'
+    _VALID_URL = r'https?://(?:www\.)?snapchat\.com/(?:@[^/]+/)?spotlight/(?P<id>\w+)'
 
     _TESTS = [{
-        'url': 'https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYYWtidGhudGZpAX1TKn0JAX1TKnXJAAAAAA',
-        'md5': '46c580f63592d0cbb76e974d2f9f0fcc',
+        'url': 'https://www.snapchat.com/@noe1-9/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYcXpzc2t0Znh1AaCMwrDiAaCMwrDHAAAAAQ',
+        'md5': 'e9d4ef0c2868dca6f112883936a79870',
         'info_dict': {
-            'id': 'W7_EDlXWTBiXAEEniNoMPwAAYYWtidGhudGZpAX1TKn0JAX1TKnXJAAAAAA',
+            'id': 'W7_EDlXWTBiXAEEniNoMPwAAYcXpzc2t0Znh1AaCMwrDiAaCMwrDHAAAAAQ',
             'ext': 'mp4',
-            'title': 'Views 💕',
-            'description': '',
-            'thumbnail': r're:https://cf-st\.sc-cdn\.net/d/kKJHIR1QAznRKK9jgYYDq\.256\.IRZXSOY',
-            'duration': 4.665,
-            'timestamp': 1637777831.369,
-            'upload_date': '20211124',
-            'repost_count': int,
-            'uploader': 'shreypatel57',
-            'uploader_url': 'https://www.snapchat.com/add/shreypatel57',
+            'title': 'Reaching the Summit Together',
+            'description': "A heartwarming family moment captured at sunset. A man and woman sit on a grassy hilltop, celebrating with their young daughter after reaching 'The final goal.' The child runs towards them, and they embrace joyfully, sharing a tender moment against a breathtaking mountain backdrop.",
+            'thumbnail': r're:https://bolt-gcdn.sc-cdn\.net/x/XPu2JQIKzvrUBhRuG6HwR\.256\.IRZXSOY',
+            'duration': 8,
+            'timestamp': 1789067964,
+            'upload_date': '20260910',
+            'width' : 540,
+            'height' : 960,
+            'like_count': int,
+            'view_count': int,
+            'comment_count': int,
         },
     }, {
-        'url': 'https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYcnVjYWdwcGV1AZEaIYn5AZEaIYnrAAAAAQ',
-        'md5': '4cd9626458c1a0e3e6dbe72c544a9ec2',
+        'url': 'https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYcW5iYWZpbndqAZy8Lk5cAZy8Lj8_AAAAAQ',
+        'md5': '0c4d1393feda3d2bef8540ace1d5f204',
         'info_dict': {
-            'id': 'W7_EDlXWTBiXAEEniNoMPwAAYcnVjYWdwcGV1AZEaIYn5AZEaIYnrAAAAAQ',
+            'id': 'W7_EDlXWTBiXAEEniNoMPwAAYcW5iYWZpbndqAZy8Lk5cAZy8Lj8_AAAAAQ',
             'ext': 'mp4',
-            'title': 'Spotlight Snap',
-            'description': 'How he flirt her teacher🤭🤭🤩😍 #kdrama#cdrama #dramaclips #dramaspotlight',
-            'thumbnail': r're:https://cf-st\.sc-cdn\.net/i/ztfr6xFs0FOcFhwVczWfj\.256\.IRZXSOY',
-            'duration': 10.91,
-            'timestamp': 1722720291.307,
-            'upload_date': '20240803',
+            'title': "Emmie Reacts to Rick Astley's 'Never Gonna Give You Up'",
+            'description': "This video features a reaction from Emmie to the classic Rick Astley music video for 'Never Gonna Give You Up'. The screen is split, showing Emmie's real-time facial expressions in a circular frame at the top while the full music video plays in a larger square below. The iconic 'YOU'VE BEEN RICK-ROLLED' text overlay appears during the clip. The visual style includes dynamic transitions and a textured purple background, creating an engaging and nostalgic viewing experience.",
+            'thumbnail': r're:https://cf-st.sc-cdn\.net/d/aDspa8lriZb1m6Wbc60kk\.256\.IRZXSOY',
+            'duration': 21,
+            'timestamp': 1772683673,
+            'upload_date': '20260305',
+            'width' : 540,
+            'height' : 960,
             'view_count': int,
-            'repost_count': int,
-            'uploader': 'ganda0535',
-            'uploader_url': 'https://www.snapchat.com/add/ganda0535',
-            'tags': ['#dramaspotlight', '#dramaclips', '#cdrama', '#kdrama'],
+            'like_count': int,
+            'comment_count' : int,
         },
     }]
 
     def _real_extract(self, url):
         video_id = self._match_id(url)
         webpage = self._download_webpage(url, video_id)
-        page_props = self._search_nextjs_data(webpage, video_id)['props']['pageProps']
-        video_data = traverse_obj(page_props, (
-            'spotlightFeed', 'spotlightStories',
-            lambda _, v: v['story']['storyId']['value'] == video_id, 'metadata', any), None)
-
+        video_data = self._search_json_ld(webpage, video_id, expected_type='VideoObject', default={})
+        
         return {
             'id': video_id,
-            'ext': 'mp4',
-            **traverse_obj(video_data, ('videoMetadata', {
-                'title': ('name', {str}),
-                'description': ('description', {str}),
-                'timestamp': ('uploadDateMs', {float_or_none(scale=1000)}),
-                'view_count': ('viewCount', {int_or_none}, {lambda x: None if x == -1 else x}),
-                'repost_count': ('shareCount', {int_or_none}),
-                'url': ('contentUrl', {url_or_none}),
-                'width': ('width', {int_or_none}),
-                'height': ('height', {int_or_none}),
-                'duration': ('durationMs', {float_or_none(scale=1000)}),
-                'thumbnail': ('thumbnailUrl', {url_or_none}),
-                'uploader': ('creator', 'personCreator', 'username', {str}),
-                'uploader_url': ('creator', 'personCreator', 'url', {url_or_none}),
-            })),
-            **traverse_obj(video_data, {
-                'description': ('description', {str}),
-                'tags': ('hashtags', ..., {str}),
-                'view_count': ('engagementStats', 'viewCount', {int_or_none}, {lambda x: None if x == -1 else x}),
-                'repost_count': ('engagementStats', 'shareCount', {int_or_none}),
-            }),
+            **video_data,
+            'ext': 'mp4',   
         }
