@@ -46,6 +46,26 @@ class TV4IE(InfoExtractor):
             'expected_warnings': ['Unable to download f4m manifest'],
         },
         {
+            'url': 'https://www.tv4play.se/video/9d7569da9c02ace75cfa/onsdag-9-december-15-00',
+            'info_dict': {
+                'id': '9d7569da9c02ace75cfa',
+                'ext': 'mp4',
+                'title': 'TV4 Nyheterna 15.00',
+                'description': 'Se senaste nyhetssändningen',
+                'series': 'TV4 Nyheterna',
+                'season': 'Season 2026',
+                'season_number': 2026,
+                'episode': 'Episode 0',
+                'episode_number': 0,
+                'duration': 475,
+                'thumbnail': r're:^https?://[^/?#]+/api/v2/img/',
+                'timestamp': 1796824800,
+                'upload_date': '20261209',
+            },
+            'params': {'skip_download': True},
+            'expected_warnings': ['Unable to download f4m manifest'],
+        },
+        {
             'url': 'http://www.tv4play.se/iframe/video/3054113',
             'md5': 'cb837212f342d77cec06e6dad190e96d',
             'info_dict': {
