@@ -2207,13 +2207,12 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         sts_suffix = next(
             (k for k, v in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX.items() if variant in v),
             None)
-        if not sts_suffix and self._player_js_variant_override_map:
+        if sts_suffix is None and self._player_js_variant_override_map:
             sts = self._extract_signature_timestamp(
                 None, urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}'))
             if sts:
                 sts_suffix = str(sts)[5:]
-        if sts_suffix and self._player_js_variant_override_map:
-            override_lookup = self._player_js_variant_override_map[sts_suffix]
+        if override_lookup := self._player_js_variant_override_map.get(sts_suffix):
             new_variant = override_lookup.get(player_id) or override_lookup.get('')
             if new_variant and new_variant != variant:
                 force_variant = f'{prefix}Forcing "{new_variant}" variant for player {player_id}'
