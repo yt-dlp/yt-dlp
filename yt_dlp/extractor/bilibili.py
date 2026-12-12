@@ -45,6 +45,9 @@ from ..utils import (
     variadic,
 )
 
+# Bilibili's CDN rejects both unranged and open-ended range requests
+BILIBILI_HTTP_CHUNK_SIZE = 10 << 20
+
 
 class BilibiliBaseIE(InfoExtractor):
     _HEADERS = {'Referer': 'https://www.bilibili.com/'}
@@ -85,6 +88,7 @@ class BilibiliBaseIE(InfoExtractor):
             'tbr': float_or_none(audio.get('bandwidth'), scale=1000),
             'filesize': int_or_none(audio.get('size')),
             'format_id': str_or_none(audio.get('id')),
+            'downloader_options': {'http_chunk_size': BILIBILI_HTTP_CHUNK_SIZE},
         } for audio in audios]
 
         formats.extend({
@@ -103,6 +107,7 @@ class BilibiliBaseIE(InfoExtractor):
                 video, (('baseUrl', 'base_url'), {self._FORMAT_ID_RE.search}, 1),
                 ('id', {str_or_none}), get_all=False),
             'format': format_names.get(video.get('id')),
+            'downloader_options': {'http_chunk_size': BILIBILI_HTTP_CHUNK_SIZE},
         } for video in traverse_obj(play_info, ('dash', 'video', ...)))
 
         if formats:
@@ -117,6 +122,7 @@ class BilibiliBaseIE(InfoExtractor):
             formats.append({
                 'url': fragments[0]['url'],
                 'filesize': sum(traverse_obj(fragments, (..., 'filesize'))),
+                'downloader_options': {'http_chunk_size': BILIBILI_HTTP_CHUNK_SIZE},
                 **({
                     'fragments': fragments,
                     'protocol': 'http_dash_segments',
@@ -881,6 +887,7 @@ class BiliBiliIE(BilibiliBaseIE):
                     'http_headers': metainfo['http_headers'],
                     'formats': [{
                         **fragment,
+                        'downloader_options': formats[0].get('downloader_options', {}),
                         'format_id': formats[0].get('format_id'),
                     }],
                     'subtitles': self.extract_subtitles(video_id, cid) if idx == 0 else None,
@@ -1983,6 +1990,7 @@ class BilibiliAudioIE(BilibiliAudioBaseIE):
             'url': play_data['cdns'][0],
             'filesize': int_or_none(play_data.get('size')),
             'vcodec': 'none',
+            'downloader_options': {'http_chunk_size': BILIBILI_HTTP_CHUNK_SIZE},
         }]
 
         for a_format in formats:
