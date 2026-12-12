@@ -25,7 +25,9 @@ class URPlayIE(InfoExtractor):
     def _real_extract(self, url):
         video_id = self._match_id(url)
         url = url.replace('skola.se/Produkter', 'play.se/program')
-        webpage = self._download_webpage(url, video_id)
+        
+        metadata = self._download_json(f'https://metadata.ur.se/products/{video_id}.json', video_id)
+        sources = self._download_json(f'https://media-api.urplay.se/config-streaming/v1/urplay/sources/{video_id}', video_id)
 
         return {
             'id': video_id,
