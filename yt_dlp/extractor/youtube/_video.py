@@ -3145,17 +3145,22 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         all_clients = set(clients)
         clients = clients[::-1]
+        excluded_clients = set(
+            c[1:] for c in self._configuration_arg('player_client') if c.startswith('-'))
 
         def append_client(*client_names):
-            """ Append the first client name that exists but not already used """
+            """ Append the first client name that exists but not already used and not excluded """
             for client_name in client_names:
                 actual_client = _split_innertube_client(client_name)[0]
                 if actual_client in INNERTUBE_CLIENTS:
+                    if actual_client in excluded_clients:
+                        continue
                     if actual_client not in all_clients:
                         clients.append(client_name)
                         all_clients.add(actual_client)
                         return
 
+        is_jsc_enabled = any(p.is_available() for p in self._jsc_director.providers.values())
         visitor_data = data_sync_id = None
         player_url_map = {}
         skipped_clients = {}
@@ -3261,6 +3266,18 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 else:
                     prs.append(pr)
 
+            # Try to get live muxed m3u8 formats when possible
+            if traverse_obj(prs, (
+                ..., (
+                    ('videoDetails', 'isLive'),
+                    ('microformat', 'playerMicroformatRenderer', 'liveBroadcastDetails', 'isLiveNow'),
+                ), {bool}, any,
+            )):
+                if not self.is_authenticated:
+                    append_client('android')
+                elif is_jsc_enabled:
+                    append_client('mweb')
+
             if (
                 # Is this a "made for kids" video that can't be downloaded with android_vr/visionos?
                 client in {'android_vr', 'visionos'}
@@ -3269,14 +3286,14 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             ):
                 # We assume the user is not authenticated if using android_vr or visionos
                 append_client('ios_producer')
-                # Is a JS runtime available?
-                if any(p.is_available() for p in self._jsc_director.providers.values()):
+                if is_jsc_enabled:
                     append_client('web_embedded')
 
             # web_embedded can work around sign-in request present on some non-agegated videos
-            if self._is_gated_community(pr):
-                append_client('web_embedded')
-                # There are other cases that lead here, so keep our message somewhat vague
+            if self._is_gated_community(pr) and not default_ytcfg.get('REQUIRE_AUTH'):
+                if is_jsc_enabled:
+                    append_client('web_embedded')
+                # There are other cases that may lead here, so keep our message somewhat vague
                 self.report_warning(
                     f'{video_id}: One or more player clients are being asked to sign in; '
                     f'some (or all) formats may be missing without authentication. {self._youtube_login_hint}',
