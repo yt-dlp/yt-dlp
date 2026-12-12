@@ -3112,6 +3112,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                         all_clients.add(actual_client)
                         return
 
+        is_jsc_enabled = any(p.is_available() for p in self._jsc_director.providers.values())
         visitor_data = data_sync_id = None
         player_url_map = {}
         skipped_clients = {}
@@ -3215,6 +3216,19 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 else:
                     prs.append(pr)
 
+            # android and mweb can get live muxed m3u8 formats, but only append if not excluded
+            if traverse_obj(prs, (
+                ..., (
+                    ('videoDetails', 'isLive'),
+                    ('microformat', 'playerMicroformatRenderer', 'liveBroadcastDetails', 'isLiveNow'),
+                ), {bool}, any,
+            )):
+                player_client_args = self._configuration_arg('player_client')
+                if not self.is_authenticated and '-android' not in player_client_args:
+                    append_client('android')
+                if self.is_authenticated and is_jsc_enabled and '-mweb' not in player_client_args:
+                    append_client('mweb')
+
             if (
                 # Is this a "made for kids" video that can't be downloaded with android_vr/visionos?
                 client in {'android_vr', 'visionos'}
@@ -3223,8 +3237,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             ):
                 # We assume the user is not authenticated if using android_vr or visionos
                 append_client('ios_producer')
-                # Is a JS runtime available?
-                if any(p.is_available() for p in self._jsc_director.providers.values()):
+                if is_jsc_enabled:
                     append_client('web_embedded')
 
             # web_embedded can work around sign-in request present on some non-agegated videos
