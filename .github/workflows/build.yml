@@ -327,7 +327,7 @@ jobs:
       # We also need to uninstall all Homebrew Python versions since they are not fat binaries
       - name: Install Requirements
         run: |
-          readarray -t packages <<< "$(brew list -1 --formula | grep '^python@')"
+          mapfile -t packages <<< "$(brew list -1 --formula | grep '^python@')"
           brew uninstall --ignore-dependencies "${packages[@]}"
           python3 -m venv ~/yt-dlp-build-venv
           source ~/yt-dlp-build-venv/bin/activate
