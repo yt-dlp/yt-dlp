@@ -2173,7 +2173,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         player_js_variant_override_map = {}
         for override in overrides:
             rem, _, variant = override.rpartition('>')
-            player_id, _, sts_suffix = rem.rpartition('.')
+            player_id, sep, sts_suffix = rem.rpartition('.')
+            if not sep and len(sts_suffix) == 8:
+                # Handle PLAYER_ID>VARIANT
+                player_id = sts_suffix
+                sts_suffix = ''
             if sts_suffix not in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX:
                 self.report_warning(
                     f'Unknown STS suffix "{sts_suffix}" specified in player_js_variant extractor-arg. '
