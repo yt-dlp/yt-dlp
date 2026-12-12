@@ -78,4 +78,7 @@ class URPlayIE(InfoExtractor):
 
         return {
             'id': video_id,
+            'formats': formats,
+            'subtitles': subtitles,
+            **metadata,
         }
