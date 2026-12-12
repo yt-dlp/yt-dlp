@@ -2185,7 +2185,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         return player_js_variant_override_map
 
-    def _construct_player_url(self, *, player_id=None, variant=None, player_url=None, client=None):
+    def _construct_player_url(self, *, player_id=None, variant=None, player_url=None, client=None, video_id=None):
         assert (player_id and variant) or player_url, '_construct_player_url must take one of (player_id AND variant) OR player_url'
         if player_url:
             player_id, variant, player_path = self._get_player_id_variant_and_path(player_url)
@@ -2209,7 +2209,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             None)
         if sts_suffix is None and self._player_js_variant_override_map:
             sts = self._extract_signature_timestamp(
-                None, urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}'))
+                video_id, urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}'))
             if sts:
                 sts_suffix = str(sts)[5:]
         if override_lookup := self._player_js_variant_override_map.get(sts_suffix):
@@ -2232,7 +2232,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         return urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}')
 
-    def _extract_player_url(self, *ytcfgs, raw=False, client=None):
+    def _extract_player_url(self, *ytcfgs, raw=False, client=None, video_id=None):
         player_url = traverse_obj(
             ytcfgs, (..., 'PLAYER_JS_URL'), (..., 'WEB_PLAYER_CONTEXT_CONFIGS', ..., 'jsUrl'),
             get_all=False, expected_type=str)
@@ -2240,7 +2240,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             return
         if raw:
             return player_url
-        return self._construct_player_url(player_url=player_url, client=client)
+        return self._construct_player_url(player_url=player_url, client=client, video_id=video_id)
 
     def _get_player_id_variant_and_path(self, player_url):
         player_id = self._extract_player_info(player_url)
@@ -3165,9 +3165,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             elif forced_sts_suffix := default_ytcfg.get('FORCE_STS_SUFFIX'):
                 player_url = self._construct_player_url(
                     player_id=self._extract_player_info(self._extract_player_url(player_ytcfg, webpage_ytcfg, raw=True)),
-                    variant=self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX[forced_sts_suffix], client=client)
+                    variant=self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX[forced_sts_suffix],
+                    client=client, video_id=video_id)
             else:
-                player_url = self._extract_player_url(player_ytcfg, webpage_ytcfg, client=client)
+                player_url = self._extract_player_url(
+                    player_ytcfg, webpage_ytcfg, client=client, video_id=video_id)
 
             if player_url:
                 player_url_map.setdefault(client, player_url)
