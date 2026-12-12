@@ -69,7 +69,8 @@ class URPlayIE(InfoExtractor):
         metadata = self._search_json_ld(webpage, video_id, expected_type='VideoObject', fatal=False)
 
         try:
-            sources = self._download_json(f'https://media-api.urplay.se/config-streaming/v1/urplay/sources/{video_id}', video_id)
+            sources = self._download_json(
+                f'https://media-api.urplay.se/config-streaming/v1/urplay/sources/{video_id}', video_id)
         except ExtractorError as e:
             if isinstance(e.cause, HTTPError) and e.cause.status == 403:
                 message = traverse_obj(e.cause.response.read(), ({json.loads}, 'message', {str.lower}))
