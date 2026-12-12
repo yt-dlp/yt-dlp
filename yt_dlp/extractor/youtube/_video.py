@@ -2336,7 +2336,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     self.report_warning(
                         f'Unknown STS suffix "{sts_suffix}" detected ({sts})\n'
                         f'        player = {urllib.parse.urlparse(player_url).path}',
-                        only_once=True)
+                        video_id=video_id, only_once=True)
                 # TODO: Pass `use_disk_cache=True` when preprocessed player JS cache is solved
                 self._store_player_data_to_cache(sts, 'sts', player_url)
 
