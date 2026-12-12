@@ -2910,16 +2910,17 @@ STR_FORMAT_RE_TMPL = r'''(?x)
 STR_FORMAT_TYPES = 'diouxXeEfFgGcrsa'
 
 
+@partial_application
 def limit_length(s, length):
-    """ Add ellipses to overly long strings """
-    if s is None:
-        return None
-    ELLIPSES = '...'
-    if len(s) > length:
-        if length <= len(ELLIPSES):
-            return ELLIPSES
-        return s[:length - len(ELLIPSES)] + ELLIPSES
-    return s
+    """Limit string length, including the ellipsis."""
+    if s is None or len(s) <= length:
+        return s
+
+    ellipsis = '...'
+    prefix_length = length - len(ellipsis)
+    if prefix_length <= 0:
+        return ellipsis[:max(0, length)]
+    return s[:prefix_length] + ellipsis
 
 
 def version_tuple(v, *, lenient=False):
