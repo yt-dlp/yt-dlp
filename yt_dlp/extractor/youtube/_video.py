@@ -1886,6 +1886,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         '': 'tv',
         '001': 'tcl',
     }
+    _DEFAULT_PLAYER_JS_VARIANT_OVERRIDES = (
+        '75013312.001>tv_tcl',
+    )
     _PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX = {
         # 5-digit STS variants (no STS suffix)
         '': {
@@ -2151,11 +2154,12 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         # - STS_SUFFIX is optional, parsed as empty string (no suffix) if not given
         # - STS_SUFFIX must be a key of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX if given
         # - VARIANT must be a value of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX[STS_SUFFIX] or 'actual'
-        arg_values = self._configuration_arg('player_js_variant', [
-            self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX[''],
-            f'001>{self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX["001"]}',
-            '75013312.001>tv_tcl',
-        ])
+        default = [
+            join_nonempty(k, v, delim='>')
+            for k, v in self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX.items()
+        ]
+        default.extend(self._DEFAULT_PLAYER_JS_VARIANT_OVERRIDES)
+        arg_values = self._configuration_arg('player_js_variant', default)
 
         player_js_variant_override_map = {}
         for arg in arg_values:
@@ -2179,6 +2183,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 continue
             player_js_variant_override_map.setdefault(sts_suffix, {})[player_id] = variant
 
+        self.write_debug(f'{player_js_variant_override_map=}', only_once=True)
         return player_js_variant_override_map
 
     def _construct_player_url(self, *, player_id=None, variant=None, player_url=None, client=None):
