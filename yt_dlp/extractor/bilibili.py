@@ -45,6 +45,7 @@ from ..utils import (
     variadic,
 )
 
+
 class BilibiliBaseIE(InfoExtractor):
     # Bilibili's CDN rejects both unranged and open-ended range requests
     _DL_OPTS = {'http_chunk_size': 10 << 20}
