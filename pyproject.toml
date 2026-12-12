@@ -71,7 +71,7 @@ pin = [
     "brotlicffi==1.2.1.0 ; implementation_name != 'cpython'",
     "certifi==2026.11.20",
     "charset-normalizer==3.5.3",
-    "idna==3.20",
+    "idna==3.21",
     "mutagen==1.48.1",
     "pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'",
     "pycryptodomex==3.24.2",
@@ -88,7 +88,7 @@ pin-curl-cffi = [
 ]
 pin-secretstorage = [
     "cffi==2.1.1 ; platform_python_implementation != 'PyPy'",
-    "cryptography==50.0.2",
+    "cryptography==51.0.1",
     "jeepney==0.9.0",
     "pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'",
     "secretstorage==3.5.0",
