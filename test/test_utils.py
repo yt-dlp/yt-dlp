@@ -995,8 +995,8 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(limit_length('123456789', 9), '123456789')
         self.assertEqual(limit_length('123456789', 8), '12345...')
         self.assertEqual(limit_length('123456789', 4), '1...')
-        for length in range(-1, 4):
-            self.assertEqual(limit_length('1234', length), '...')
+        for length, expected in enumerate(('', '', '.', '..', '...'), start=-1):
+            self.assertEqual(limit_length('1234', length), expected)
 
     def test_mimetype2ext(self):
         self.assertEqual(mimetype2ext(None), None)
