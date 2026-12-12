@@ -2155,8 +2155,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         # - STS_SUFFIX must be a key of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX if given
         # - VARIANT must be a value of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX[STS_SUFFIX] or 'actual'
         default = [
-            join_nonempty(k, v, delim='>')
-            for k, v in self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX.items()
+            join_nonempty(sts_suffix, variant, delim='>')
+            for sts_suffix, variant in self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX.items()
         ]
         default.extend(self._DEFAULT_PLAYER_JS_VARIANT_OVERRIDES)
         arg_values = self._configuration_arg('player_js_variant', default)
@@ -2183,7 +2183,6 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 continue
             player_js_variant_override_map.setdefault(sts_suffix, {})[player_id] = variant
 
-        self.write_debug(f'{player_js_variant_override_map=}', only_once=True)
         return player_js_variant_override_map
 
     def _construct_player_url(self, *, player_id=None, variant=None, player_url=None, client=None):
