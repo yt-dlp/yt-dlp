@@ -1,0 +1,10 @@
+services:
+  ytdlp-ui:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"   # change to "8080:8080" to allow other machines on your LAN (no auth!)
+    volumes:
+      - ${DOWNLOAD_DIR:-./downloads}:/downloads
+    environment:
+      HOST_DOWNLOAD_DIR: ${DOWNLOAD_DIR:-./downloads}
+    restart: unless-stopped

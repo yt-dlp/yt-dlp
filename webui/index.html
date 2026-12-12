@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>yt-dlp</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark light}
+body{font:15px system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}
+textarea{width:100%;box-sizing:border-box;height:90px;font:inherit;padding:.6rem}
+.row{display:flex;gap:.5rem;margin:.6rem 0;align-items:center;flex-wrap:wrap}
+button,select{font:inherit;padding:.5rem .9rem;cursor:pointer}
+#go{font-weight:600}
+#dir{flex:1;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job{border:1px solid #8884;border-radius:6px;padding:.5rem .7rem;margin:.4rem 0}
+.job .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:6px;background:#8883;border-radius:3px;margin:.4rem 0}
+.bar>div{height:100%;background:#3b82f6;border-radius:3px;width:0}
+.done .bar>div{background:#22c55e}.error .bar>div{background:#ef4444}
+.meta{font-size:12px;opacity:.7}.err{color:#ef4444;font-size:13px}
+</style></head><body>
+<textarea id="urls" placeholder="Paste links here (one per line) — Enter to download, Shift+Enter for new line" autofocus></textarea>
+<div class="row">
+  <button id="go">Download</button>
+  <select id="mode"><option value="best">Best video</option><option value="720p">720p</option><option value="audio">Audio (mp3)</option></select>
+  <span id="dir" title=""></span>
+  <button id="open">Open folder</button>
+</div>
+<div class="row">
+  <button id="clear">Clear finished</button>
+  <label><input type="checkbox" id="delfiles"> also delete files</label>
+</div>
+<div id="jobs"></div>
+<script>
+const $=id=>document.getElementById(id), jobs=new Map();
+$('mode').value=localStorage.mode||'best';
+$('mode').onchange=()=>localStorage.mode=$('mode').value;
+async function go(){
+  const urls=$('urls').value.split(/\s+/).filter(Boolean); if(!urls.length)return;
+  $('urls').value='';
+  await fetch('/api/download',{method:'POST',body:JSON.stringify({urls,mode:$('mode').value})});
+}
+$('go').onclick=go;
+$('urls').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go()}});
+$('urls').addEventListener('paste',()=>setTimeout(()=>{if(/^https?:\/\/\S+$/.test($('urls').value.trim()))go()},0));
+let canOpen=false,dir='';
+$('open').onclick=async()=>{
+  if(canOpen){await fetch('/api/open-folder',{method:'POST'})}
+  else{await navigator.clipboard?.writeText(dir);$('open').textContent='Path copied';setTimeout(()=>$('open').textContent='Copy folder path',1500)}
+};
+$('clear').onclick=async()=>{
+  const deleteFiles=$('delfiles').checked;
+  if(deleteFiles&&!confirm('Permanently delete the files of all finished downloads in this list?'))return;
+  const r=await(await fetch('/api/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deleteFiles})})).json();
+  $('delfiles').checked=false;
+  if(r.failed)alert(`Could not delete ${r.failed} file(s).`);
+};
+function render(j){
+  let el=jobs.get(j.id);
+  if(!el){el=document.createElement('div');$('jobs').prepend(el);jobs.set(j.id,el)}
+  el.className='job '+j.status;
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  el.innerHTML=`<div class="t">${esc(j.title||j.url)}</div><div class="bar"><div style="width:${j.percent}%"></div></div>
+  <div class="meta">${j.status}${j.status==='downloading'?` · ${j.percent.toFixed(0)}% · ${esc(j.speed)} · ETA ${esc(j.eta)}`:''}
+  ${j.status==='done'&&j.file?` · <a href="/files/${encodeURIComponent(j.file)}">save file</a>`:''}</div>
+  ${j.error?`<div class="err">${esc(j.error)}</div>`:''}`;
+}
+const es=new EventSource('/api/events');
+es.addEventListener('init',e=>{const d=JSON.parse(e.data);dir=d.dir;canOpen=d.canOpen;
+  $('dir').textContent=dir;$('dir').title=dir;$('open').textContent=canOpen?'Open folder':'Copy folder path';d.jobs.forEach(render)});
+es.onmessage=e=>render(JSON.parse(e.data));
+es.addEventListener('cleared',e=>JSON.parse(e.data).forEach(id=>{jobs.get(id)?.remove();jobs.delete(id)}));
+</script></body></html>

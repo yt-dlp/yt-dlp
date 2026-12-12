@@ -1,0 +1,7 @@
+.git
+test
+downloads
+bundle
+devscripts
+*.md
+__pycache__
