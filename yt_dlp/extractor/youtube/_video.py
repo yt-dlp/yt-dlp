@@ -2154,19 +2154,25 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         # - STS_SUFFIX is optional, parsed as empty string (no suffix) if not given
         # - STS_SUFFIX must be a key of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX if given
         # - VARIANT must be a value of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX[STS_SUFFIX] or 'actual'
-        default = [
-            join_nonempty(sts_suffix, variant, delim='>')
-            for sts_suffix, variant in self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX.items()
-        ]
-        default.extend(self._DEFAULT_PLAYER_JS_VARIANT_OVERRIDES)
-        arg_values = self._configuration_arg('player_js_variant', default)
+        input_values = self._configuration_arg('player_js_variant', ['default'])
+
+        if 'actual' in input_values:
+            return {}
+
+        overrides = []
+        for inp in input_values:
+            if inp == 'default':
+                overrides.extend([
+                    join_nonempty(sts_suffix, variant, delim='>')
+                    for sts_suffix, variant in self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX.items()
+                ])
+                overrides.extend(self._DEFAULT_PLAYER_JS_VARIANT_OVERRIDES)
+            else:
+                overrides.append(inp)
 
         player_js_variant_override_map = {}
-        for arg in arg_values:
-            rem, _, variant = arg.rpartition('>')
-            if variant == 'actual':
-                # no override
-                continue
+        for override in overrides:
+            rem, _, variant = override.rpartition('>')
             player_id, _, sts_suffix = rem.rpartition('.')
             if sts_suffix not in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX:
                 self.report_warning(
