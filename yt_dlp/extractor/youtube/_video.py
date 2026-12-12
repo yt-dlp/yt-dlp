@@ -2331,6 +2331,12 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 r'(?:signatureTimestamp|sts)\s*:\s*(?P<sts>[0-9]{5,8})', code,
                 'JS player signature timestamp', group='sts', fatal=fatal))
             if sts:
+                sts_suffix = str(sts)[5:]
+                if sts_suffix not in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX:
+                    self.report_warning(
+                        f'Unknown STS suffix "{sts_suffix}" detected ({sts})\n'
+                        f'        player = {urllib.parse.urlparse(player_url).path}',
+                        only_once=True)
                 # TODO: Pass `use_disk_cache=True` when preprocessed player JS cache is solved
                 self._store_player_data_to_cache(sts, 'sts', player_url)
 
