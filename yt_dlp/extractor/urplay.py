@@ -1,4 +1,6 @@
 from .common import InfoExtractor
+from ..utils import ExtractorError, GeoRestrictedError
+from ..utils.traversal import traverse_obj
 
 
 class URPlayIE(InfoExtractor):
@@ -62,7 +64,13 @@ class URPlayIE(InfoExtractor):
         webpage = self._download_webpage(url, video_id, fatal=False) or ''
         metadata = self._search_json_ld(webpage, video_id, expected_type='VideoObject', fatal=False)
 
-        sources = self._download_json(f'https://media-api.urplay.se/config-streaming/v1/urplay/sources/{video_id}', video_id)
+        sources, handle = self._download_json_handle(f'https://media-api.urplay.se/config-streaming/v1/urplay/sources/{video_id}', video_id, expected_status=403)
+        if handle.status == 403:
+            message = traverse_obj(sources, 'message', {str}) or ''
+            if 'sweden' in message:
+                raise GeoRestrictedError(msg='This video is restricted', countries=['SE'])
+            raise ExtractorError(msg=f'Error: {message or "403 (Forbidden)"}')
+
         formats, subtitles = self._extract_m3u8_formats_and_subtitles(sources['sources']['hls'], video_id, 'mp4')
 
         return {
