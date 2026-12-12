@@ -132,14 +132,14 @@ class HTTPHeaderDict(dict):
     def setdefault(self, key: str, /, default) -> str: ...
 
     def setdefault(self, key, /, default=None) -> str:
-        key = key.title()
-        if key in self.__sensitive_map:
-            return super().__getitem__(key)
+        key_title = key.title()
+        if key_title in self.__sensitive_map:
+            return super().__getitem__(key_title)
 
-        self[key] = default or ''
+        self[key] = '' if default is None else default
         return self[key]
 
-    def update(self, other, /, **kwargs) -> None:
+    def update(self, other=(), /, **kwargs) -> None:
         if isinstance(other, type(self)):
             other = other.sensitive()
         if isinstance(other, collections.abc.Mapping):
