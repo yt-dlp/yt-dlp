@@ -69,6 +69,7 @@ class URPlayIE(InfoExtractor):
             message = traverse_obj(sources, 'message', {str}) or ''
             if 'sweden' in message:
                 raise GeoRestrictedError(msg='This video is restricted', countries=['SE'])
+            # Python 3.11 doesn't allow the same outer quotes in f-strings, note to change once yt-dlp no longer supports Python 3.11
             raise ExtractorError(msg=f'Error: {message or "403 (Forbidden)"}')
 
         formats, subtitles = self._extract_m3u8_formats_and_subtitles(sources['sources']['hls'], video_id, 'mp4')
