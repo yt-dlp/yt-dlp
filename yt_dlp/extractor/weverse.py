@@ -1,4 +1,5 @@
 import base64
+import collections
 import functools
 import hashlib
 import hmac
@@ -10,7 +11,6 @@ import urllib.parse
 import uuid
 
 from .common import InfoExtractor
-from .naver import NaverBaseIE
 from .youtube import YoutubeIE
 from ..networking.exceptions import HTTPError
 from ..utils import (
@@ -272,12 +272,27 @@ class WeverseBaseIE(InfoExtractor):
 
         return formats
 
-    def _get_subs(self, caption_url):
-        subs_ext_re = r'\.(?:ttml|vtt)'
-        replace_ext = lambda x, y: re.sub(subs_ext_re, y, x)
-        if re.search(subs_ext_re, caption_url):
-            return [replace_ext(caption_url, '.ttml'), replace_ext(caption_url, '.vtt')]
-        return [caption_url]
+    @staticmethod
+    def _extract_subtitles(play_info):
+        subs = {'subtitles': {}, 'automatic_captions': {}}
+        counters = collections.defaultdict(lambda: itertools.count(1))
+
+        for caption in traverse_obj(play_info, (
+            'captions', 'list', lambda _, v: v['source'],
+        )):
+            caption_type = caption.get('type')
+            tracks = subs['automatic_captions' if caption_type == 'auto' else 'subtitles']
+            lang = caption.get('locale') or join_nonempty('language', 'country', from_dict=caption) or 'und'
+            if caption_type == 'fan':
+                fan_keys = (f'{lang}_fan{i}' for i in counters[lang])
+                lang = next(key for key in fan_keys if key not in tracks)
+
+            url_parts = re.split(r'\.(?:ttml|vtt)', caption['source'])
+            urls = url_parts if len(url_parts) == 1 else (f'.{ext}'.join(url_parts) for ext in ('ttml', 'vtt'))
+            name = join_nonempty('label', 'fanName', from_dict=caption, delim=' - ')
+            tracks.setdefault(lang, []).extend({'url': url, 'name': name} for url in urls)
+
+        return subs
 
     def _parse_post_meta(self, metadata):
         return traverse_obj(metadata, {
@@ -474,7 +489,7 @@ class WeverseIE(WeverseBaseIE):
             'availability': availability,
             'live_status': live_status,
             **self._parse_post_meta(post),
-            **NaverBaseIE.process_subtitles(video_info, self._get_subs),
+            **self._extract_subtitles(video_info),
         }
 
 
@@ -605,7 +620,7 @@ class WeverseMomentIE(WeverseBaseIE):
                 'like_count': ('emotionCount', {int_or_none}),
                 'comment_count': ('commentCount', {int_or_none}),
             }, get_all=False),
-            **NaverBaseIE.process_subtitles(video_info, self._get_subs),
+            **self._extract_subtitles(video_info),
         }
 
 
