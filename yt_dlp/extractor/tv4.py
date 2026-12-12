@@ -63,7 +63,10 @@ class TV4IE(InfoExtractor):
                 'upload_date': '20261209',
             },
             'params': {'skip_download': True},
-            'expected_warnings': ['Unable to download f4m manifest'],
+            'expected_warnings': [
+                'Unable to download f4m manifest',
+                'Failed to download ISM manifest',
+            ],
         },
         {
             'url': 'http://www.tv4play.se/iframe/video/3054113',
