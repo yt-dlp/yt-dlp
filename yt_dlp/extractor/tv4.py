@@ -12,17 +12,19 @@ from ..utils import (
 
 class TV4IE(InfoExtractor):
     IE_DESC = 'tv4.se and tv4play.se'
-    _VALID_URL = r'''(?x)https?://(?:www\.)?
+    _VALID_URL = r'''(?x)
+        https?://(?:www\.)?
         (?:
             tv4\.se/(?:[^/]+)/klipp/(?:.*)-|
             tv4play\.se/
             (?:
-                (?:program|barn)/(?:(?:[^/]+/){1,2}|(?:[^\?]+)\?video_id=)|
-                iframe/video/|
+                (?:program|barn)/(?:(?:[^/#?]+/){,2}|(?:[^\?]+)\?video_id=)|
+                (?:iframe/)?video/|
                 film/|
                 sport/|
             )
-        )(?P<id>[0-9]+)'''
+        )(?P<id>[0-9a-f]+)
+    '''
     _GEO_BYPASS = False
     _TESTS = [
         {
