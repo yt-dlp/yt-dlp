@@ -1946,7 +1946,7 @@ class BiliBiliSearchIE(SearchInfoExtractor):
                 yield self.url_result(video['arcurl'], 'BiliBili', str(video['aid']))
 
 
-class BilibiliAudioBaseIE(InfoExtractor):
+class BilibiliAudioBaseIE(BilibiliBaseIE):
     def _call_api(self, path, sid, query=None):
         if not query:
             query = {'sid': sid}
