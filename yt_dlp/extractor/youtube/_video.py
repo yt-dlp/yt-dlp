@@ -2203,6 +2203,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         sts_suffix = next(
             (k for k, v in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX.items() if variant in v),
             None)
+        if not sts_suffix and self._player_js_variant_override_map:
+            sts = self._extract_signature_timestamp(
+                None, urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}'))
+            if sts:
+                sts_suffix = str(sts)[5:]
         if sts_suffix and self._player_js_variant_override_map:
             override_lookup = self._player_js_variant_override_map[sts_suffix]
             new_variant = override_lookup.get(player_id) or override_lookup.get('')
@@ -2236,14 +2241,15 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
     def _get_player_id_variant_and_path(self, player_url):
         player_id = self._extract_player_info(player_url)
-        player_path = remove_start(urllib.parse.urlparse(player_url).path, f'/s/player/{player_id}/')
+        full_path = urllib.parse.urlparse(player_url).path
+        player_path = remove_start(full_path, f'/s/player/{player_id}/')
         variant = self._INVERSE_PLAYER_JS_VARIANT_MAP.get(player_path) or next((
             v for k, v in self._INVERSE_PLAYER_JS_VARIANT_MAP.items()
             if re.fullmatch(re.escape(k).replace('en_US', r'[a-zA-Z0-9_]+'), player_path)), None)
         if not variant:
             self.write_debug(
                 f'Unable to determine player JS variant\n'
-                f'        player = {player_url}', only_once=True)
+                f'        player = {full_path}', only_once=True)
         return player_id, variant, player_path
 
     def _player_js_cache_key(self, player_url):
