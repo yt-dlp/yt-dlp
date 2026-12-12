@@ -1,33 +1,80 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>yt-dlp</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <style>
-:root{color-scheme:dark light}
-body{font:15px system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}
-textarea{width:100%;box-sizing:border-box;height:90px;font:inherit;padding:.6rem}
-.row{display:flex;gap:.5rem;margin:.6rem 0;align-items:center;flex-wrap:wrap}
-button,select{font:inherit;padding:.5rem .9rem;cursor:pointer}
-#go{font-weight:600}
-#dir{flex:1;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.job{border:1px solid #8884;border-radius:6px;padding:.5rem .7rem;margin:.4rem 0}
-.job .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar{height:6px;background:#8883;border-radius:3px;margin:.4rem 0}
-.bar>div{height:100%;background:#3b82f6;border-radius:3px;width:0}
-.done .bar>div{background:#22c55e}.error .bar>div{background:#ef4444}
-.meta{font-size:12px;opacity:.7}.err{color:#ef4444;font-size:13px}
+:root{color-scheme:light dark;
+  --bg:#f5f6fa;--card:#fff;--line:#e3e5ee;--text:#171923;--muted:#6b7085;--field:#f7f8fb;
+  --accent:#5b5bf0;--accent2:#8b5cf6;--ok:#16a34a;--bad:#dc2626;--shadow:0 8px 30px #1b1d3a12}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d0e14;--card:#161822;--line:#272a39;--text:#eceef6;--muted:#8d92a8;--field:#10121a;
+  --ok:#34d399;--bad:#f87171;--shadow:0 8px 30px #0006}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 400px at 50% -120px,#6d5cf533,transparent) var(--bg);
+  color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:3rem 1rem}
+h1{display:flex;align-items:center;gap:.7rem;margin:0 0 1.4rem;font-size:1.6rem;letter-spacing:-.02em}
+.logo{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.composer{padding:1rem}
+textarea{display:block;width:100%;height:96px;resize:vertical;font:inherit;color:inherit;background:var(--field);
+  border:1px solid var(--line);border-radius:11px;padding:.8rem .9rem;outline:none}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #5b5bf033}
+.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.composer .row{margin-top:.8rem;justify-content:space-between}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);padding:.5rem .9rem}
+button:hover,select:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#go{border:0;color:#fff;font-weight:600;padding:.6rem 1.6rem;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+#go:hover{filter:brightness(1.1)}
+.folder{margin:.8rem .2rem 0;color:var(--muted);font-size:13px}
+#dir{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Consolas,monospace}
+.folder button{font-size:13px;padding:.3rem .7rem;background:none}
+.toolbar{margin:2rem .2rem .7rem;justify-content:space-between}
+h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.toolbar label{display:flex;align-items:center;gap:.4rem;font-size:13px;color:var(--muted);cursor:pointer}
+.toolbar input{accent-color:var(--bad)}
+#clear{font-size:13px;padding:.35rem .8rem}
+#jobs:empty::after{content:"Nothing here yet. Paste a link above to start.";display:block;text-align:center;
+  color:var(--muted);padding:2.2rem 1rem;border:1px dashed var(--line);border-radius:16px}
+.job{padding:.9rem 1rem;margin-bottom:.6rem}
+.top{display:flex;gap:.8rem;align-items:center;justify-content:space-between}
+.t{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{--c:var(--muted);flex:none;font-size:11px;font-weight:600;text-transform:capitalize;padding:.15rem .6rem;
+  border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.downloading .badge{--c:var(--accent)}.done .badge{--c:var(--ok)}.error .badge{--c:var(--bad)}
+.bar{height:6px;margin-top:.7rem;border-radius:99px;background:var(--line);overflow:hidden}
+.bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.done .bar,.error .bar,.queued .bar{display:none}
+.meta{display:flex;justify-content:space-between;gap:.8rem;margin-top:.5rem;font-size:12.5px;color:var(--muted)}
+.meta:empty{display:none}
+.save{color:var(--accent);font-weight:600;text-decoration:none}.save:hover{text-decoration:underline}
+.err{margin-top:.5rem;color:var(--bad);font-size:13px;overflow-wrap:anywhere}
 </style></head><body>
-<textarea id="urls" placeholder="Paste links here (one per line) — Enter to download, Shift+Enter for new line" autofocus></textarea>
-<div class="row">
-  <button id="go">Download</button>
-  <select id="mode"><option value="best">Best video</option><option value="720p">720p</option><option value="audio">Audio (mp3)</option></select>
-  <span id="dir" title=""></span>
-  <button id="open">Open folder</button>
-</div>
-<div class="row">
-  <button id="clear">Clear finished</button>
-  <label><input type="checkbox" id="delfiles"> also delete files</label>
-</div>
-<div id="jobs"></div>
+<main>
+  <h1><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></span>yt-dlp</h1>
+  <section class="card composer">
+    <textarea id="urls" aria-label="Links to download" placeholder="Paste links here, one per line. Enter to download, Shift+Enter for a new line." autofocus></textarea>
+    <div class="row">
+      <select id="mode" aria-label="Format"><option value="best">Best video</option><option value="720p">720p</option><option value="audio">Audio (mp3)</option></select>
+      <button id="go">Download</button>
+    </div>
+  </section>
+  <div class="row folder">
+    <span id="dir" title=""></span>
+    <button id="open">Open folder</button>
+  </div>
+  <div class="row toolbar">
+    <h2>Downloads</h2>
+    <div class="row">
+      <label><input type="checkbox" id="delfiles"> also delete files</label>
+      <button id="clear">Clear finished</button>
+    </div>
+  </div>
+  <div id="jobs"></div>
+</main>
 <script>
 const $=id=>document.getElementById(id), jobs=new Map();
 $('mode').value=localStorage.mode||'best';
@@ -55,11 +102,12 @@ $('clear').onclick=async()=>{
 function render(j){
   let el=jobs.get(j.id);
   if(!el){el=document.createElement('div');$('jobs').prepend(el);jobs.set(j.id,el)}
-  el.className='job '+j.status;
+  el.className='card job '+j.status;
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  el.innerHTML=`<div class="t">${esc(j.title||j.url)}</div><div class="bar"><div style="width:${j.percent}%"></div></div>
-  <div class="meta">${j.status}${j.status==='downloading'?` · ${j.percent.toFixed(0)}% · ${esc(j.speed)} · ETA ${esc(j.eta)}`:''}
-  ${j.status==='done'&&j.file?` · <a href="/files/${encodeURIComponent(j.file)}">save file</a>`:''}</div>
+  const meta=j.status==='downloading'?`<span>${j.percent.toFixed(0)}% · ${esc(j.speed)}</span><span>ETA ${esc(j.eta)}</span>`
+    :j.status==='done'&&j.file?`<a class="save" href="/files/${encodeURIComponent(j.file)}">↓ Save file</a>`:'';
+  el.innerHTML=`<div class="top"><div class="t" title="${esc(j.url)}">${esc(j.title||j.url)}</div><span class="badge">${j.status}</span></div>
+  <div class="bar"><div style="width:${j.percent}%"></div></div><div class="meta">${meta}</div>
   ${j.error?`<div class="err">${esc(j.error)}</div>`:''}`;
 }
 const es=new EventSource('/api/events');

@@ -46,6 +46,7 @@ function run(job) {
   broadcast(job);
   const args = [
     '-m', 'yt_dlp', '--no-playlist', '--no-warnings', '--newline', '-N', '4',
+    '--progress', // --print implies --quiet, which would hide progress
     '--js-runtimes', 'node', '--no-mtime',
     '--progress-template', 'download:PROG|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s',
     '--print', 'before_dl:TITLE|%(title)s',
