@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>yt-dlp</title>
+<html lang="en"><head><meta charset="utf-8"><title>Download everything!</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
 <style>
@@ -36,7 +36,6 @@ button:hover,select:hover{border-color:var(--accent)}
 h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .toolbar label{display:flex;align-items:center;gap:.4rem;font-size:13px;color:var(--muted);cursor:pointer}
 .toolbar input{accent-color:var(--bad)}
-#clear{font-size:13px;padding:.35rem .8rem}
 #jobs:empty::after{content:"Nothing here yet. Paste a link above to start.";display:block;text-align:center;
   color:var(--muted);padding:2.2rem 1rem;border:1px dashed var(--line);border-radius:16px}
 .job{padding:.9rem 1rem;margin-bottom:.6rem}
@@ -48,13 +47,19 @@ h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:v
 .bar{height:6px;margin-top:.7rem;border-radius:99px;background:var(--line);overflow:hidden}
 .bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
 .done .bar,.error .bar,.queued .bar{display:none}
-.meta{display:flex;justify-content:space-between;gap:.8rem;margin-top:.5rem;font-size:12.5px;color:var(--muted)}
-.meta:empty{display:none}
+.paused .badge{--c:#d97706}.paused .bar>div{background:#d97706}
+.foot{display:flex;flex-wrap:wrap;gap:.5rem .8rem;align-items:center;margin-top:.6rem}
+.meta{flex:1;display:flex;justify-content:space-between;gap:.8rem;font-size:12.5px;color:var(--muted)}
+.actions{display:flex;gap:.4rem;margin-left:auto}
+.actions button,.toolbar button{font-size:13px;padding:.3rem .7rem}
+button.danger:hover{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
 .save{color:var(--accent);font-weight:600;text-decoration:none}.save:hover{text-decoration:underline}
 .err{margin-top:.5rem;color:var(--bad);font-size:13px;overflow-wrap:anywhere}
 </style></head><body>
 <main>
-  <h1><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></span>yt-dlp</h1>
+  <h1><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></span>Download everything!</h1>
   <section class="card composer">
     <textarea id="urls" aria-label="Links to download" placeholder="Paste links here, one per line. Enter to download, Shift+Enter for a new line." autofocus></textarea>
     <div class="row">
@@ -71,6 +76,8 @@ h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:v
     <div class="row">
       <label><input type="checkbox" id="delfiles"> also delete files</label>
       <button id="clear">Clear finished</button>
+      <button id="pauseall" disabled>Pause all</button>
+      <button id="delall" class="danger" disabled>Delete all</button>
     </div>
   </div>
   <div id="jobs"></div>
@@ -99,20 +106,53 @@ $('clear').onclick=async()=>{
   $('delfiles').checked=false;
   if(r.failed)alert(`Could not delete ${r.failed} file(s).`);
 };
+const state=new Map(); // id -> status, for the "all" buttons
+async function act(id,action){
+  const r=await(await fetch('/api/job',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})})).json();
+  if(r.failed)alert(`Could not delete the files of ${r.failed} download(s).`);
+}
+const active=s=>s==='queued'||s==='downloading';
+function updateAll(){
+  const all=[...state.values()], resume=!all.some(active)&&all.includes('paused');
+  $('pauseall').textContent=resume?'Resume all':'Pause all';
+  $('pauseall').dataset.action=resume?'resume':'pause';
+  $('pauseall').disabled=!resume&&!all.some(active);
+  $('delall').disabled=!all.length;
+}
+$('pauseall').onclick=()=>act('all',$('pauseall').dataset.action);
+$('delall').onclick=()=>{if(confirm('Delete ALL downloads in this list, including their files? This cannot be undone.'))act('all','delete')};
+// Each card is built once and then updated in place, so progress updates can't swallow a click.
+function card(id){
+  const el=document.createElement('div');
+  el.innerHTML=`<div class="top"><div class="t"></div><span class="badge"></span></div>
+  <div class="bar"><div></div></div>
+  <div class="foot"><div class="meta"></div><div class="actions"><button class="toggle"></button><button class="del danger">Delete</button></div></div>
+  <div class="err"></div>`;
+  el.querySelector('.toggle').onclick=()=>act(id,state.get(id)==='paused'?'resume':'pause');
+  el.querySelector('.del').onclick=()=>{if(confirm(`Delete "${el.querySelector('.t').textContent}" and its files? This cannot be undone.`))act(id,'delete')};
+  $('jobs').prepend(el);jobs.set(id,el);
+  return el;
+}
 function render(j){
-  let el=jobs.get(j.id);
-  if(!el){el=document.createElement('div');$('jobs').prepend(el);jobs.set(j.id,el)}
+  const el=jobs.get(j.id)||card(j.id), q=s=>el.querySelector(s);
+  state.set(j.id,j.status);
   el.className='card job '+j.status;
-  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const meta=j.status==='downloading'?`<span>${j.percent.toFixed(0)}% · ${esc(j.speed)}</span><span>ETA ${esc(j.eta)}</span>`
-    :j.status==='done'&&j.file?`<a class="save" href="/files/${encodeURIComponent(j.file)}">↓ Save file</a>`:'';
-  el.innerHTML=`<div class="top"><div class="t" title="${esc(j.url)}">${esc(j.title||j.url)}</div><span class="badge">${j.status}</span></div>
-  <div class="bar"><div style="width:${j.percent}%"></div></div><div class="meta">${meta}</div>
-  ${j.error?`<div class="err">${esc(j.error)}</div>`:''}`;
+  q('.t').textContent=j.title||j.url; q('.t').title=j.url;
+  q('.badge').textContent=j.status;
+  q('.bar>div').style.width=j.percent+'%';
+  const meta=q('.meta'), span=t=>Object.assign(document.createElement('span'),{textContent:t});
+  if(j.status==='downloading')meta.replaceChildren(span(`${j.percent.toFixed(0)}% · ${j.speed}`),span(`ETA ${j.eta}`));
+  else if(j.status==='paused')meta.replaceChildren(span(`Paused at ${j.percent.toFixed(0)}%`));
+  else if(j.status==='done'&&j.file)meta.replaceChildren(Object.assign(document.createElement('a'),{className:'save',href:'/files/'+encodeURIComponent(j.file),textContent:'↓ Save file'}));
+  else meta.replaceChildren();
+  q('.toggle').hidden=!(active(j.status)||j.status==='paused');
+  q('.toggle').textContent=j.status==='paused'?'Resume':'Pause';
+  q('.err').textContent=j.error; q('.err').hidden=!j.error;
+  updateAll();
 }
 const es=new EventSource('/api/events');
 es.addEventListener('init',e=>{const d=JSON.parse(e.data);dir=d.dir;canOpen=d.canOpen;
   $('dir').textContent=dir;$('dir').title=dir;$('open').textContent=canOpen?'Open folder':'Copy folder path';d.jobs.forEach(render)});
 es.onmessage=e=>render(JSON.parse(e.data));
-es.addEventListener('cleared',e=>JSON.parse(e.data).forEach(id=>{jobs.get(id)?.remove();jobs.delete(id)}));
+es.addEventListener('cleared',e=>{JSON.parse(e.data).forEach(id=>{jobs.get(id)?.remove();jobs.delete(id);state.delete(id)});updateAll()});
 </script></body></html>

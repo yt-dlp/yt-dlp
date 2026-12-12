@@ -36,8 +36,9 @@ function broadcast(j) {
 }
 
 function startNext() {
-  const running = jobs.filter(j => j.status === 'downloading').length;
-  const queued = jobs.filter(j => j.status === 'queued');
+  // A stopped process counts until it has exited, so a quick resume can't start a second copy.
+  const running = jobs.filter(j => j.proc).length;
+  const queued = jobs.filter(j => j.status === 'queued' && !j.proc);
   for (let i = 0; i < queued.length && running + i < MAX_PARALLEL; i++) run(queued[i]);
 }
 
@@ -50,12 +51,17 @@ function run(job) {
     '--js-runtimes', 'node', '--no-mtime',
     '--progress-template', 'download:PROG|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s',
     '--print', 'before_dl:TITLE|%(title)s',
+    '--print', 'before_dl:PATH|%(filename)s',
     '--print', 'after_move:FILE|%(filepath)s',
     ...MODES[job.mode],
     '-P', DL_DIR, '-o', '%(title).150B [%(id)s].%(ext)s',
     '--', job.url,
   ];
-  const p = spawn(PYTHON, args, { cwd: REPO_ROOT, env: { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8' } });
+  const p = spawn(PYTHON, args, { cwd: REPO_ROOT, env: { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8' },
+    detached: process.platform !== 'win32' }); // own process group, so ffmpeg can be stopped too
+  job.proc = p;
+  let exited;
+  job.closed = new Promise(resolve => { exited = resolve; });
   let errBuf = '';
   let buf = '';
   p.stdout.setEncoding('utf8');
@@ -69,22 +75,71 @@ function run(job) {
         job.percent = parseFloat(pct) || job.percent;
         job.speed = speed.trim(); job.eta = eta.trim();
       } else if (line.startsWith('TITLE|')) job.title = line.slice(6);
+      else if (line.startsWith('PATH|')) job.stem = stem(path.basename(line.slice(5)));
       else if (line.startsWith('FILE|')) job.file = path.basename(line.slice(5));
       else continue;
-      broadcast(job);
+      if (!p.stopped) broadcast(job);
     }
   });
   p.stderr.setEncoding('utf8');
   p.stderr.on('data', d => { errBuf = (errBuf + d).slice(-2000); });
   p.on('error', e => { job.status = 'error'; job.error = `Could not start yt-dlp: ${e.message}`; broadcast(job); startNext(); });
   p.on('close', code => {
-    if (job.status !== 'error') {
+    job.proc = null;
+    exited();
+    if (!p.stopped && job.status !== 'error') {
       if (code === 0) { job.status = 'done'; job.percent = 100; }
       else { job.status = 'error'; job.error = (errBuf.trim().split('\n').pop() || `exit code ${code}`); }
       broadcast(job);
     }
     startNext();
   });
+}
+
+function kill(p) {
+  p.stopped = true;
+  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(p.pid), '/t', '/f'], { stdio: 'ignore' });
+  else try { process.kill(-p.pid, 'SIGKILL'); } catch {} // already gone
+}
+
+function pause(job) {
+  if (job.status !== 'queued' && job.status !== 'downloading') return;
+  job.status = 'paused'; job.speed = ''; job.eta = '';
+  if (job.proc) kill(job.proc);
+  broadcast(job);
+}
+
+function resume(job) {
+  if (job.status !== 'paused') return;
+  job.status = 'queued'; // yt-dlp carries on from the partial file
+  broadcast(job);
+}
+
+function stem(name) { return name.slice(0, name.length - path.extname(name).length); }
+
+// What may follow the stem: the finished file, separate streams, and partial files.
+const SUFFIX = /^(\.f[\w-]+)?(\.temp)?\.\w{2,5}(\.part(-Frag\d+)?(\.part)?|\.ytdl)?$/;
+
+async function remove(targets) {
+  // Drop them from the list first so nothing restarts them while we wait.
+  for (const j of targets) jobs.splice(jobs.indexOf(j), 1);
+  for (const c of clients) c.write(`event: cleared\ndata: ${JSON.stringify(targets.map(j => j.id))}\n\n`);
+  for (const j of targets) if (j.proc) kill(j.proc);
+  await Promise.all(targets.map(j => j.closed));
+  let failed = 0;
+  for (const j of targets) {
+    if (!j.stem) continue; // never got as far as writing a file
+    try {
+      // If another entry is for the same video, only remove this entry's own finished file.
+      const shared = jobs.some(o => o.stem === j.stem);
+      const names = shared
+        ? (j.file && !jobs.some(o => o.file === j.file) ? [j.file] : [])
+        : fs.readdirSync(DL_DIR).filter(f => f.startsWith(j.stem) && SUFFIX.test(f.slice(j.stem.length)));
+      for (const f of names) fs.rmSync(path.join(DL_DIR, f), { force: true });
+    } catch { failed++; }
+  }
+  startNext();
+  return failed;
 }
 
 function readBody(req) {
@@ -144,6 +199,18 @@ const server = http.createServer(async (req, res) => {
       }
       for (const c of clients) c.write(`event: cleared\ndata: ${JSON.stringify(ids)}\n\n`);
       return json(res, 200, { cleared: ids.length, failed });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/job') {
+      if (req.headers['content-type'] !== 'application/json') return json(res, 415, { error: 'JSON required' });
+      const { id, action } = JSON.parse(await readBody(req) || '{}');
+      const targets = id === 'all' ? [...jobs] : jobs.filter(j => j.id === id);
+      let failed = 0;
+      if (action === 'pause') targets.forEach(pause);
+      else if (action === 'resume') targets.forEach(resume);
+      else if (action === 'delete') failed = await remove(targets);
+      else return json(res, 400, { error: 'bad action' });
+      startNext();
+      return json(res, 200, { failed });
     }
     if (req.method === 'POST' && url.pathname === '/api/open-folder') {
       if (IN_DOCKER) return json(res, 400, { error: 'Cannot open folders from inside Docker' });
