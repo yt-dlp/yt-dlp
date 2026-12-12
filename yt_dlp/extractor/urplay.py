@@ -1,10 +1,15 @@
+import json
+
 from .common import InfoExtractor
-from ..utils import ExtractorError, GeoRestrictedError
+from ..networking.exceptions import HTTPError
+from ..utils import ExtractorError
 from ..utils.traversal import traverse_obj
 
 
 class URPlayIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?ur(?:play|skola)\.se/(?:program|Produkter)/(?P<id>[0-9]+)'
+    _GEO_COUNTRIES = ['SE']
+    _GEO_BYPASS = False
     _TESTS = [
         # Title may use md5 self._search_json_ld return value due to special characters
         {
@@ -64,13 +69,14 @@ class URPlayIE(InfoExtractor):
         webpage = self._download_webpage(url, video_id, fatal=False) or ''
         metadata = self._search_json_ld(webpage, video_id, expected_type='VideoObject', fatal=False)
 
-        sources, handle = self._download_json_handle(f'https://media-api.urplay.se/config-streaming/v1/urplay/sources/{video_id}', video_id, expected_status=403)
-        if handle.status == 403:
-            message = traverse_obj(sources, 'message', {str}) or ''
-            if 'sweden' in message:
-                raise GeoRestrictedError(msg='This video is restricted', countries=['SE'])
-            # Python 3.11 doesn't allow the same outer quotes in f-strings, note to change once yt-dlp no longer supports Python 3.11
-            raise ExtractorError(msg=f'Error: {message or "403 (Forbidden)"}')
+        try:
+            sources = self._download_json(f'https://media-api.urplay.se/config-streaming/v1/urplay/sources/{video_id}', video_id)
+        except ExtractorError as e:
+            if isinstance(e.cause, HTTPError) and e.cause.status == 403:
+                message = traverse_obj(e.cause.response.read(), ({json.loads}, 'message', {str.lower}))
+                if message and 'sweden' in message:
+                    self.raise_geo_restricted(countries=self._GEO_COUNTRIES)
+            raise
 
         formats, subtitles = self._extract_m3u8_formats_and_subtitles(sources['sources']['hls'], video_id, 'mp4')
 
