@@ -323,11 +323,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # NB: Building universal2 does not work with python from actions/setup-python
+      # NB: Building universal2 does not work with the Python installed by actions/setup-python
       # We also need to uninstall all Homebrew Python versions since they are not fat binaries
       - name: Install Requirements
         run: |
-          readarray -t packages <<< "$(brew list -1 --formula | grep -E '^python@')"
+          readarray -t packages <<< "$(brew list -1 --formula | grep '^python@')"
           brew uninstall --ignore-dependencies "${packages[@]}"
           python3 -m venv ~/yt-dlp-build-venv
           source ~/yt-dlp-build-venv/bin/activate
