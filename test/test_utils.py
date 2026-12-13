@@ -634,8 +634,10 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(res_url, url)
         self.assertEqual(res_data, None)
 
-        smug_url = smuggle_url(url, {'a': 'b'})
-        smug_smug_url = smuggle_url(smug_url, {'c': 'd'})
+        smug_url = smuggle_url(url, {'a': 'b', 'c': 'old'})
+        data = {'c': 'd'}
+        smug_smug_url = smuggle_url(smug_url, data)
+        self.assertEqual(data, {'c': 'd'})
         res_url, res_data = unsmuggle_url(smug_smug_url)
         self.assertEqual(res_url, url)
         self.assertEqual(res_data, {'a': 'b', 'c': 'd'})
@@ -873,6 +875,11 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(parse_qs(update_url_query(
             'http://example.com/path', {'test': '第二行тест'})),
             parse_qs('http://example.com/path?test=%E7%AC%AC%E4%BA%8C%E8%A1%8C%D1%82%D0%B5%D1%81%D1%82'))
+        self.assertEqual(update_url_query(
+            'http://example.com/path', {'filter': 'type(image/png)'}, safe='()'),
+            'http://example.com/path?filter=type(image%2Fpng)')
+        self.assertRaises(
+            AssertionError, update_url_query, 'http://example.com/path', {}, safe='()')
 
     def test_multipart_encode(self):
         self.assertEqual(
@@ -985,6 +992,11 @@ class TestUtil(unittest.TestCase):
         self.assertTrue(
             limit_length('foo bar baz asd', 12).startswith('foo bar'))
         self.assertTrue('...' in limit_length('foo bar baz asd', 12))
+        self.assertEqual(limit_length('123456789', 9), '123456789')
+        self.assertEqual(limit_length('123456789', 8), '12345...')
+        self.assertEqual(limit_length('123456789', 4), '1...')
+        for length, expected in enumerate(('', '', '.', '..', '...'), start=-1):
+            self.assertEqual(limit_length('1234', length), expected)
 
     def test_mimetype2ext(self):
         self.assertEqual(mimetype2ext(None), None)
