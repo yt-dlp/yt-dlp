@@ -930,7 +930,7 @@ The only reliable way to check if a site is supported is to try it.
  - **NRKTVEpisodes**
  - **NRKTVSeason**
  - **NRKTVSeries**
- - **NRLTV**: (**Currently broken**)
+ - **nrlwatch**: NRL.com Watch
  - **nts.live**
  - **ntv.ru**
  - **NubilesPorn**: [*nubiles-porn*](## "netrc machine")
@@ -1302,6 +1302,8 @@ The only reliable way to check if a site is supported is to try it.
  - **Spreaker**
  - **SpreakerShow**
  - **SproutVideo**
+ - **SPWN**: [*spwn*](## "netrc machine")
+ - **SPWNCrew**: [*spwn*](## "netrc machine")
  - **sr:mediathek**: Saarländischer Rundfunk
  - **SRGSSR**
  - **SRGSSRPlay**: srf.ch, rts.ch, rsi.ch, rtr.ch and swissinfo.ch play sites
