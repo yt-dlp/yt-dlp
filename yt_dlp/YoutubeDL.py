@@ -23,9 +23,10 @@ import time
 import tokenize
 import traceback
 import unicodedata
+import urllib.parse
+import urllib.request
 
 from .cache import Cache
-from .compat import urllib  # isort: split
 from .compat import urllib_req_to_req
 from .cookies import CookieLoadError, LenientSimpleCookie, load_cookies
 from .downloader import FFmpegFD, get_suitable_downloader, shorten_protocol_name
@@ -596,27 +597,27 @@ class YoutubeDL:
     no_overwrites:     Same as `overwrites=False`
     """
 
-    _NUMERIC_FIELDS = {
-        'width', 'height', 'asr', 'audio_channels', 'fps',
-        'tbr', 'abr', 'vbr', 'filesize', 'filesize_approx',
-        'timestamp', 'release_timestamp', 'available_at',
-        'duration', 'view_count', 'like_count', 'dislike_count', 'repost_count', 'save_count',
-        'average_rating', 'comment_count', 'age_limit',
-        'start_time', 'end_time',
-        'chapter_number', 'season_number', 'episode_number',
-        'track_number', 'disc_number', 'release_year',
+    _numeric_format_fields = {
+        'manifest_stream_number', 'width', 'height', 'aspect_ratio', 'tbr', 'abr',
+        'asr', 'audio_channels', 'vbr', 'fps', 'filesize', 'filesize_approx',
+        'preference', 'language_preference', 'quality', 'source_preference',
+        'stretched_ratio', 'available_at', 'rows', 'columns',
     }
-
+    # NB: Keep in sync with the docstring of yt_dlp.extractor.common.InfoExtractor
     _format_fields = {
-        # NB: Keep in sync with the docstring of extractor/common.py
-        'url', 'manifest_url', 'manifest_stream_number', 'ext', 'format', 'format_id', 'format_note', 'available_at',
-        'width', 'height', 'aspect_ratio', 'resolution', 'dynamic_range', 'tbr', 'abr', 'acodec', 'asr', 'audio_channels',
-        'vbr', 'fps', 'vcodec', 'container', 'filesize', 'filesize_approx', 'rows', 'columns', 'hls_media_playlist_data',
-        'player_url', 'protocol', 'fragment_base_url', 'fragments', 'is_from_start', 'is_dash_periods', 'request_data',
-        'preference', 'language', 'language_preference', 'quality', 'source_preference', 'cookies',
-        'http_headers', 'stretched_ratio', 'no_resume', 'has_drm', 'extra_param_to_segment_url', 'extra_param_to_key_url',
-        'hls_aes', 'downloader_options', 'impersonate', 'page_url', 'app', 'play_path', 'tc_url', 'flash_version',
+        *_numeric_format_fields,
+        'url', 'request_data', 'manifest_url', 'ext',
+        'format', 'format_id', 'format_note', 'resolution',
+        'dynamic_range', 'acodec', 'vcodec', 'container', 'protocol',
+        'fragment_base_url', 'fragments', 'hls_media_playlist_data',
+        'is_from_start', 'language', 'http_headers', 'no_resume', 'has_drm',
+        'extra_param_to_segment_url', 'extra_param_to_key_url', 'hls_aes',
+        'impersonate', 'downloader_options', 'is_dash_periods',
+        # RTMP only:
+        'player_url', 'page_url', 'app', 'play_path', 'tc_url', 'flash_version',
         'rtmp_live', 'rtmp_conn', 'rtmp_protocol', 'rtmp_real_time',
+        # Not documented in yt_dlp.extractor.common.InfoExtractor:
+        'cookies',
     }
     _deprecated_multivalue_fields = {
         'album_artist': 'album_artists',
@@ -629,6 +630,16 @@ class YoutubeDL:
         'audio': set(MEDIA_EXTENSIONS.common_audio),
         'video': {*MEDIA_EXTENSIONS.common_video, '3gp'},
         'storyboards': set(MEDIA_EXTENSIONS.storyboards),
+    }
+
+    _NUMERIC_FIELDS = {
+        *_numeric_format_fields,
+        'timestamp', 'release_timestamp', 'modified_timestamp',
+        'duration', 'view_count', 'like_count', 'dislike_count', 'repost_count', 'save_count',
+        'average_rating', 'comment_count', 'age_limit', 'channel_follower_count',
+        'start_time', 'end_time', 'section_start', 'section_end',
+        'chapter_number', 'season_number', 'episode_number',
+        'track_number', 'disc_number', 'release_year',
     }
 
     def __init__(self, params=None, auto_init=True):
@@ -1080,13 +1091,13 @@ class YoutubeDL:
         """
         if message is not None:
             self.to_stderr(message)
+        error = sys.exception()
         if self.params.get('verbose'):
             if tb is None:
-                if sys.exc_info()[0]:  # if .trouble has been called from an except block
-                    tb = ''
-                    if hasattr(sys.exc_info()[1], 'exc_info') and sys.exc_info()[1].exc_info[0]:
-                        tb += ''.join(traceback.format_exception(*sys.exc_info()[1].exc_info))
-                    tb += encode_compat_str(traceback.format_exc())
+                if error is not None:  # if .trouble has been called from an except block
+                    exc_info = getattr(error, 'exc_info', None)
+                    tb = ''.join(traceback.format_exception(*exc_info)) if exc_info and exc_info[0] else ''
+                    tb += ''.join(traceback.format_exception(error))
                 else:
                     tb_data = traceback.format_list(traceback.extract_stack())
                     tb = ''.join(tb_data)
@@ -1095,11 +1106,8 @@ class YoutubeDL:
         if not is_error:
             return
         if not self.params.get('ignoreerrors'):
-            if sys.exc_info()[0] and hasattr(sys.exc_info()[1], 'exc_info') and sys.exc_info()[1].exc_info[0]:
-                exc_info = sys.exc_info()[1].exc_info
-            else:
-                exc_info = sys.exc_info()
-            raise DownloadError(message, exc_info)
+            exc_info = getattr(error, 'exc_info', None)
+            raise DownloadError(message, exc_info if exc_info and exc_info[0] else sys.exc_info())
         self._download_retcode = 1
 
     Styles = Namespace(
@@ -2217,7 +2225,7 @@ class YoutubeDL:
             (?P<value>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)\s*
             '''.format('|'.join(map(re.escape, OPERATORS.keys()))))
         m = operator_rex.fullmatch(filter_spec)
-        if m:
+        if m and m.group('key') in self._NUMERIC_FIELDS:
             try:
                 comparison_value = float(m.group('value'))
             except ValueError:
@@ -2230,7 +2238,7 @@ class YoutubeDL:
                             m.group('value'), filter_spec))
             op = OPERATORS[m.group('op')]
 
-        if not m:
+        else:
             STR_OPERATORS = {
                 '=': operator.eq,
                 '^=': lambda attr, value: attr.startswith(value),

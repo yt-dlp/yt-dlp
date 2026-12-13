@@ -1,7 +1,7 @@
 import urllib.parse
+import xml.etree.ElementTree
 
 from .common import InfoExtractor
-from ..compat import compat_etree_fromstring
 from ..utils import (
     ExtractorError,
     int_or_none,
@@ -235,7 +235,7 @@ class OdnoklassnikiIE(InfoExtractor):
         # Direct link from boosty
         if (error == 'The author of this video has not been found or is blocked'
                 and not smuggled.get('referrer') and mode == 'videoembed'):
-            return self._extract_desktop(smuggle_url(url, {'referrer': 'https://boosty.to'}))
+            return self.url_result(smuggle_url(url, {'referrer': 'https://boosty.to'}), self)
         elif error:
             raise ExtractorError(error, expected=True)
         elif '>Access to this video is restricted</div>' in webpage:
@@ -351,7 +351,7 @@ class OdnoklassnikiIE(InfoExtractor):
         dash_manifest = metadata.get('metadataEmbedded')
         if dash_manifest:
             formats.extend(self._parse_mpd_formats(
-                compat_etree_fromstring(dash_manifest), 'mpd'))
+                xml.etree.ElementTree.fromstring(dash_manifest), 'mpd'))
 
         for fmt in formats:
             fmt_type = self._search_regex(
