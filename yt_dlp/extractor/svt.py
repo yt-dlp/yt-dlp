@@ -6,13 +6,10 @@ from ..utils import (
     determine_ext,
     dict_get,
     int_or_none,
-    js_to_json,
-    str_or_none,
     try_get,
     unified_timestamp,
 )
 from ..utils.traversal import (
-    require,
     traverse_obj,
 )
 
@@ -118,14 +115,11 @@ class SVTPlayIE(SVTBaseIE):
     IE_DESC = 'SVT Play and Öppet arkiv'
     _VALID_URL = r'''(?x)
                     (?:
-                        (?:
-                            svt:|
-                            https?://(?:www\.)?svt\.se/barnkanalen/barnplay/[^/]+/
-                        )
-                        (?P<svt_id>[^/?#&]+)|
-                        https?://(?:www\.)?svtplay\.se/(?:video|klipp|kanaler)/(?P<id>[^/?#&]+)
-                        (?:.*?(?:modalId|id)=(?P<modal_id>[\da-zA-Z-]+))?
+                        svt:|
+                        https?://(?:www\.)?svt\.se/barnkanalen/barnplay/[^/]+/|
+                        https?://(?:www\.)?svtplay\.se/(?:video|klipp|kanaler)/
                     )
+                    (?P<id>[^/?#&]+)
                     '''
     _TESTS = [{
         'url': 'https://www.svtplay.se/video/eXYgwZb/sverige-och-kriget/1-utbrottet',
@@ -147,28 +141,6 @@ class SVTPlayIE(SVTBaseIE):
         'params': {
             'skip_download': 'm3u8',
         },
-    }, {
-        'url': 'https://www.svtplay.se/video/30479064',
-        'md5': '2382036fd6f8c994856c323fe51c426e',
-        'info_dict': {
-            'id': '8zVbDPA',
-            'ext': 'mp4',
-            'title': 'Designdrömmar i Stenungsund',
-            'timestamp': 1615770000,
-            'upload_date': '20210315',
-            'duration': 3519,
-            'thumbnail': r're:^https?://(?:.*[\.-]jpg|www.svtstatic.se/image/.*)$',
-            'age_limit': 0,
-            'subtitles': {
-                'sv': [{
-                    'ext': 'vtt',
-                }],
-            },
-        },
-        'params': {
-            'skip_download': 'm3u8',
-        },
-        'skip': 'Episode is no longer available',
     }, {
         'url': 'https://www.svtplay.se/video/emBxBQj',
         'md5': '2382036fd6f8c994856c323fe51c426e',
@@ -211,12 +183,6 @@ class SVTPlayIE(SVTBaseIE):
             'skip_download': 'dash',
         },
     }, {
-        'url': 'https://www.svtplay.se/video/30479064/husdrommar/husdrommar-sasong-8-designdrommar-i-stenungsund?modalId=8zVbDPA',
-        'only_matching': True,
-    }, {
-        'url': 'https://www.svtplay.se/video/30684086/rapport/rapport-24-apr-18-00-7?id=e72gVpa',
-        'only_matching': True,
-    }, {
         'url': 'http://www.svtplay.se/klipp/9023742/stopptid-om-bjorn-borg',
         'only_matching': True,
     }, {
@@ -248,19 +214,10 @@ class SVTPlayIE(SVTBaseIE):
         return info_dict
 
     def _real_extract(self, url):
-        mobj = self._match_valid_url(url)
-        video_id = mobj.group('id')
-        svt_id = mobj.group('svt_id') or mobj.group('modal_id')
-        webpage = self._download_webpage(url, video_id, fatal=not svt_id) or ''
+        video_id = self._match_id(url)
+        webpage = self._download_webpage(url, video_id, fatal=False) or ''
 
-        if not svt_id:
-            data = self._search_json(
-                r'(?<=[\s.])URQL_DATA\s*=', webpage, 'json data', video_id,
-                transform_source=js_to_json)
-            svt_id = traverse_obj(data, (
-                {dict.values}, ..., 'data', {json.loads}, 'detailsPageByPath',
-                'smartStart', 'videoSvtId', {str_or_none}, any, {require('SVT ID')}))
-        info_dict = self._extract_by_video_id(svt_id)
+        info_dict = self._extract_by_video_id(video_id)
         if not info_dict.get('title'):
             info_dict['title'] = re.sub(r'\s*\|\s*.+?$', '', self._og_search_title(webpage))
         if not info_dict.get('description'):
