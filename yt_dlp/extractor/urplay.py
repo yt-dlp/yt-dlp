@@ -6,7 +6,7 @@ from ..utils import ExtractorError
 from ..utils.traversal import traverse_obj
 
 
-class URPlayIE(InfoExtractor):
+class URPlayProgramIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?ur(?:play|skola)\.se/(?:program|Produkter)/(?P<id>[0-9]+)'
     _GEO_COUNTRIES = ['SE']
     _GEO_BYPASS = False
