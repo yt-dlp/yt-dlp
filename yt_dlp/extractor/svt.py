@@ -117,7 +117,7 @@ class SVTPlayIE(SVTBaseIE):
                     (?:
                         (?P<is_svt_proto>svt:)|
                         https?://(?:www\.)?svtbarn\.se/(?:[^/?#&]+/){2}|
-                        https?://(?:www\.)?svtplay\.se/(?:video|klipp|kanaler)/
+                        https?://(?:www\.)?svtplay\.se/(?:video|klipp|(?P<is_channel>kanaler))/
                     )
                     (?P<id>[^/?#&]+)
                     '''
@@ -261,6 +261,21 @@ class SVTPlayIE(SVTBaseIE):
         'params': {'skip_download': True},
         'skip': 'Ended live stream, converted to a VOD',
     }, {
+        # Channel live stream (geo-blocked, like all channels)
+        'url': 'https://www.svtplay.se/kanaler/svt1',
+        'info_dict': {
+            'id': 'ch-svt1',
+            'ext': 'mp4',
+            'title': r're:svt1',
+            'description': 'Alla SVT:s kanaler direktsända i SVT Play, med hela tv-tablån inom räckhåll.',
+            'age_limit': 0,
+            'thumbnail': 'https://australis.svtplay.se/bucket/play7/_next/static/media/fb_share.fcf35390.jpg',
+            'series': 'Kanaler',
+            'episode': 'svt1',
+            'live_status': 'is_live',
+        },
+        'params': {'skip_download': True},
+    }, {
         # SVT Barn video
         'url': 'https://www.svtbarn.se/lilla-aktuellt-och-lilla-aktuellt-skola/de-far-ny-hockeyserie/eakgJ6A',
         'md5': 'asdf',
@@ -278,10 +293,6 @@ class SVTPlayIE(SVTBaseIE):
             'upload_date': '20261213',
         },
         'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Channel live stream (geo-blocked, like all channels)
-        'url': 'https://www.svtplay.se/kanaler/svt1',
-        'only_matching': True,
     }]
 
     def _extract_by_video_id(self, video_id):
@@ -296,7 +307,10 @@ class SVTPlayIE(SVTBaseIE):
         return info_dict
 
     def _real_extract(self, url):
-        video_id, is_svt_proto = self._match_valid_url(url).group('id', 'is_svt_proto')
+        video_id, is_svt_proto, is_channel = self._match_valid_url(url).group(
+            'id', 'is_svt_proto', 'is_channel')
+        if is_channel:
+            video_id = f'ch-{video_id}'
         if is_svt_proto:
             url = f'https://www.svtplay.se/video/{video_id}'
         webpage = self._download_webpage(url, video_id, fatal=False) or ''
