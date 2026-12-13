@@ -116,7 +116,7 @@ class SVTPlayIE(SVTBaseIE):
     _VALID_URL = r'''(?x)
                     (?:
                         svt:|
-                        https?://(?:www\.)?svt\.se/barnkanalen/barnplay/[^/]+/|
+                        https?://(?:www\.)?svtbarn\.se/(?:[^/?#&]+/){2}|
                         https?://(?:www\.)?svtplay\.se/(?:video|klipp|kanaler)/
                     )
                     (?P<id>[^/?#&]+)
@@ -195,7 +195,7 @@ class SVTPlayIE(SVTBaseIE):
         'url': 'svt:14278044',
         'only_matching': True,
     }, {
-        'url': 'https://www.svt.se/barnkanalen/barnplay/kar/eWv5MLX/',
+        'url': 'https://www.svtbarn.se/lilla-aktuellt-och-lilla-aktuellt-skola/de-far-ny-hockeyserie/eakgJ6A',
         'only_matching': True,
     }, {
         'url': 'svt:eWv5MLX',
