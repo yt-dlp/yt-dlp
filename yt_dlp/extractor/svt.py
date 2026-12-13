@@ -115,7 +115,7 @@ class SVTPlayIE(SVTBaseIE):
     IE_DESC = 'SVT Play and Öppet arkiv'
     _VALID_URL = r'''(?x)
                     (?:
-                        svt:|
+                        (?P<is_svt_proto>svt:)|
                         https?://(?:www\.)?svtbarn\.se/(?:[^/?#&]+/){2}|
                         https?://(?:www\.)?svtplay\.se/(?:video|klipp|kanaler)/
                     )
@@ -214,7 +214,9 @@ class SVTPlayIE(SVTBaseIE):
         return info_dict
 
     def _real_extract(self, url):
-        video_id = self._match_id(url)
+        video_id, is_svt_proto = self._match_valid_url(url).group('id', 'is_svt_proto')
+        if is_svt_proto:
+            url = f'https://www.svtplay.se/video/{video_id}'
         webpage = self._download_webpage(url, video_id, fatal=False) or ''
 
         info_dict = self._extract_by_video_id(video_id)
