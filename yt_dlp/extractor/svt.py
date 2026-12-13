@@ -123,7 +123,7 @@ class SVTPlayIE(SVTBaseIE):
                             https?://(?:www\.)?svt\.se/barnkanalen/barnplay/[^/]+/
                         )
                         (?P<svt_id>[^/?#&]+)|
-                        https?://(?:www\.)?(?:svtplay|oppetarkiv)\.se/(?:video|klipp|kanaler)/(?P<id>[^/?#&]+)
+                        https?://(?:www\.)?svtplay\.se/(?:video|klipp|kanaler)/(?P<id>[^/?#&]+)
                         (?:.*?(?:modalId|id)=(?P<modal_id>[\da-zA-Z-]+))?
                     )
                     '''
@@ -215,10 +215,6 @@ class SVTPlayIE(SVTBaseIE):
         'only_matching': True,
     }, {
         'url': 'https://www.svtplay.se/video/30684086/rapport/rapport-24-apr-18-00-7?id=e72gVpa',
-        'only_matching': True,
-    }, {
-        # geo restricted to Sweden
-        'url': 'http://www.oppetarkiv.se/video/5219710/trollflojten',
         'only_matching': True,
     }, {
         'url': 'http://www.svtplay.se/klipp/9023742/stopptid-om-bjorn-borg',
