@@ -6,11 +6,11 @@ from ..utils import (
     float_or_none,
     int_or_none,
     join_nonempty,
+    limit_length,
     make_archive_id,
     parse_codecs,
     parse_iso8601,
     parse_qs,
-    truncate_string,
     url_or_none,
 )
 from ..utils.traversal import traverse_obj
@@ -94,7 +94,7 @@ class NaverIE(InfoExtractor):
         },
     }]
 
-    def _extract_formats(self, content):
+    def _extract_formats(self, content, video_id):
         formats = []
         for representation in traverse_obj(content, (
             'vod', 'playback', 'MPD', ..., 'Period', ...,
@@ -112,6 +112,8 @@ class NaverIE(InfoExtractor):
                 prefix, protocol = 'hls', 'm3u8_native'
                 ext = 'm4a' if codecs.get('vcodec') == 'none' else 'mp4'
             else:
+                self.report_warning(
+                    'Skipping formats with missing or unsupported URLs', video_id, only_once=True)
                 continue
 
             formats.append({
@@ -147,16 +149,16 @@ class NaverIE(InfoExtractor):
             })
         content = traverse_obj(card, ('body', 'card', 'content', {dict}))
         if error := traverse_obj(content, ('error', {dict})):
-            err_code = traverse_obj(error, ('errorCode', {str}, filter))
-            err_msg = traverse_obj(error, ('errorTitle', {clean_html}, filter))
+            err_code = traverse_obj(error, ('errorCode', {str}))
+            err_msg = traverse_obj(error, ('errorTitle', {clean_html}))
             if err_code or err_msg:
                 raise ExtractorError(join_nonempty(err_code, err_msg, delim=': '))
 
         return {
             'id': video_id,
-            'formats': self._extract_formats(content),
+            'formats': self._extract_formats(content, video_id),
             **traverse_obj(content, {
-                'title': (('title', 'description'), {clean_html}, filter, {truncate_string(left=72)}, any),
+                'title': (('title', 'description'), {clean_html}, filter, {limit_length(length=72)}, any),
                 'channel_is_verified': ('profile', 'official', {bool}),
                 'description': ('description', {str.strip}, filter),
                 'duration': ('videoQuality', 'duration', {float_or_none}),

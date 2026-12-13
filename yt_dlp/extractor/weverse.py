@@ -5,7 +5,6 @@ import hashlib
 import hmac
 import itertools
 import json
-import re
 import time
 import urllib.parse
 import uuid
@@ -22,6 +21,7 @@ from ..utils import (
     jwt_decode_hs256,
     str_or_none,
     try_call,
+    update_url,
     update_url_query,
     url_or_none,
 )
@@ -287,8 +287,15 @@ class WeverseBaseIE(InfoExtractor):
                 fan_keys = (f'{lang}_fan{i}' for i in counters[lang])
                 lang = next(key for key in fan_keys if key not in tracks)
 
-            url_parts = re.split(r'\.(?:ttml|vtt)', caption['source'])
-            urls = url_parts if len(url_parts) == 1 else (f'.{ext}'.join(url_parts) for ext in ('ttml', 'vtt'))
+            source = caption['source']
+            url_parts = urllib.parse.urlparse(source)
+            extensions = ('.ttml', '.vtt')
+            if url_parts.path.endswith(extensions):
+                stem = url_parts.path.rsplit('.', 1)[0]
+                urls = [update_url(url_parts, path=stem + ext) for ext in extensions]
+            else:
+                urls = [source]
+
             name = join_nonempty('label', 'fanName', from_dict=caption, delim=' - ')
             tracks.setdefault(lang, []).extend({'url': url, 'name': name} for url in urls)
 
