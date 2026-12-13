@@ -1,12 +1,12 @@
 import itertools
 import re
-import urllib.parse
 
 from .common import InfoExtractor
 from ..jsinterp import int_to_int32
 from ..utils import (
     ExtractorError,
     clean_html,
+    decode_base_n,
     determine_ext,
     dict_get,
     extract_attributes,
@@ -21,7 +21,18 @@ from ..utils import (
 )
 
 
+def _math_imul(a, b):
+    return (a * b) & 0xFFFFFFFF
+
+
 class _ByteGenerator:
+    _M32 = 0xFFFFFFFF
+
+    @staticmethod
+    def _rotate_l(x, n):
+        n %= 32
+        return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF
+
     def __init__(self, algo_id, seed):
         try:
             self._algorithm = getattr(self, f'_algo{algo_id}')
@@ -29,61 +40,37 @@ class _ByteGenerator:
             raise ExtractorError(f'Unknown algorithm ID "{algo_id}"')
         self._s = int_to_int32(seed)
 
+    # https://static.xhmediacdn.com/xh-shared/js/vc63829ebee.xplayer.js
+    # New algo are in 51991 module.
+    def _algo0(self, s):
+        s = self._s = (s + 0x8164d35d) & self._M32
+        e = _math_imul(s ^ (s >> 15), 0x37c82373)
+        e = _math_imul(e ^ (e >> 13), 0x0a4955d1)
+        return e ^ (e >> 16)
+
     def _algo1(self, s):
-        # LCG (a=1664525, c=1013904223, m=2^32)
-        # Ref: https://en.wikipedia.org/wiki/Linear_congruential_generator
-        s = self._s = int_to_int32(s * 1664525 + 1013904223)
-        return s
+        s = self._s = (_math_imul(s, 0xc2569a5d) + 0x0299b133) & self._M32
+        return (s ^ (s >> 17)) >> (((s >> 28) + 8) % 32)
 
     def _algo2(self, s):
-        # xorshift32
-        # Ref: https://en.wikipedia.org/wiki/Xorshift
-        s = int_to_int32(s ^ (s << 13))
-        s = int_to_int32(s ^ ((s & 0xFFFFFFFF) >> 17))
-        s = self._s = int_to_int32(s ^ (s << 5))
-        return s
+        s = self._s = (s + 0x697d0bb7) & self._M32
+        e = (s ^ (s << 7)) & self._M32
+        return _math_imul(e ^ (e >> 11), 0xfb43a483) >> 19
 
     def _algo3(self, s):
-        # Weyl Sequence (k≈2^32*φ, m=2^32) + MurmurHash3 (fmix32)
-        # Ref: https://en.wikipedia.org/wiki/Weyl_sequence
-        # https://commons.apache.org/proper/commons-codec/jacoco/org.apache.commons.codec.digest/MurmurHash3.java.html
-        s = self._s = int_to_int32(s + 0x9e3779b9)
-        s = int_to_int32(s ^ ((s & 0xFFFFFFFF) >> 16))
-        s = int_to_int32(s * int_to_int32(0x85ebca77))
-        s = int_to_int32(s ^ ((s & 0xFFFFFFFF) >> 13))
-        s = int_to_int32(s * int_to_int32(0xc2b2ae3d))
-        return int_to_int32(s ^ ((s & 0xFFFFFFFF) >> 16))
+        s = self._s = (s + 0xe5939839) & self._M32
+        e = ((self._rotate_l(s, 11) ^ s) + 0x2965c351) & self._M32
+        return _math_imul(e ^ (e >> 12), 0x0228ce65) >> 21
 
     def _algo4(self, s):
-        # Custom scrambling function involving a left rotation (ROL)
-        s = self._s = int_to_int32(s + 0x6d2b79f5)
-        s = int_to_int32((s << 7) | ((s & 0xFFFFFFFF) >> 25))  # ROL 7
-        s = int_to_int32(s + 0x9e3779b9)
-        s = int_to_int32(s ^ ((s & 0xFFFFFFFF) >> 11))
-        return int_to_int32(s * 0x27d4eb2d)
+        s = self._s = (_math_imul(s, 0xaadad1e9) + 0xec5e86a1) & self._M32
+        return self._rotate_l(s ^ (s >> 13), 32 - (s >> 27))
 
     def _algo5(self, s):
-        # xorshift variant with a final addition
-        s = int_to_int32(s ^ (s << 7))
-        s = int_to_int32(s ^ ((s & 0xFFFFFFFF) >> 9))
-        s = int_to_int32(s ^ (s << 8))
-        s = self._s = int_to_int32(s + 0xa5a5a5a5)
-        return s
-
-    def _algo6(self, s):
-        # LCG (a=0x2c9277b5, c=0xac564b05) with a variable right shift scrambler
-        s = self._s = int_to_int32(s * int_to_int32(0x2c9277b5) + int_to_int32(0xac564b05))
-        s2 = int_to_int32(s ^ ((s & 0xFFFFFFFF) >> 18))
-        shift = (s & 0xFFFFFFFF) >> 27 & 31
-        return int_to_int32((s2 & 0xFFFFFFFF) >> shift)
-
-    def _algo7(self, s):
-        # Weyl Sequence (k=0x9e3779b9) + custom multiply-xor-shift mixing function
-        s = self._s = int_to_int32(s + int_to_int32(0x9e3779b9))
-        e = int_to_int32(s ^ (s << 5))
-        e = int_to_int32(e * int_to_int32(0x7feb352d))
-        e = int_to_int32(e ^ ((e & 0xFFFFFFFF) >> 15))
-        return int_to_int32(e * int_to_int32(0x846ca68b))
+        s = self._s = (s + 0xa645b893) & self._M32
+        e = _math_imul(s, 0x6a077c9d)
+        e = _math_imul(e ^ (e >> 16), 0xd6ea4269)
+        return ((e ^ (e >> 12)) + (s >> 7)) >> 8
 
     def __next__(self):
         return self._algorithm(self._s) & 0xFF
@@ -99,6 +86,12 @@ class XHamsterIE(InfoExtractor):
                             videos/(?P<display_id_2>[^/]*)-(?P<id_2>[\dA-Za-z]+)
                         )
                     '''
+    # _TABLE, _KEY and _ORDER values were found in b64-encoded JSON config in:
+    # https://static.xhmediacdn.com/xh-shared/js/vc63829ebee.xplayer.js
+    # The config may change frequently!
+    _TABLE = 'mK5kEwoGMevnTQcqLdYz-jt394J6xy_10hSIPAROBW8lCUrZiHVDp2gNufsbX7aF'
+    _KEY = 1237489019
+    _ORDER = [4, 5, 1, 0, 2, 3]
     _TESTS = [{
         'url': 'https://xhamster.com/videos/femaleagent-shy-beauty-takes-the-bait-1509445',
         'md5': 'e009ea6b849b129e3bebaeb9cf0dee51',
@@ -210,47 +203,34 @@ class XHamsterIE(InfoExtractor):
         'only_matching': True,
     }]
 
-    _VALID_HEX_RE = r'[0-9a-fA-F]{12,}'
+    # reference: https://static.xhmediacdn.com/xh-shared/js/vc63829ebee.xplayer.js
+    def _decipher_format_url(self, format_url, format_id):
+        # format_url is base64 encoded with using custom table
+        byte_data = b''.join(
+            decode_base_n(
+                group.ljust(4, self._TABLE[0]),
+                64,
+                self._TABLE,
+            ).to_bytes(3, 'big')[:len(group) - 1]
+            for group in (format_url[i:i + 4] for i in range(0, len(format_url), 4))
+        )
+        if len(byte_data) <= 4:
+            self.report_warning(f'Skipping format "{format_id}": Invalid token')
+            return None
 
-    def _decipher_hex_string(self, hex_string, format_id):
-        byte_data = bytes.fromhex(hex_string)
-        seed = int.from_bytes(byte_data[1:5], byteorder='little', signed=True)
-
+        seed = int.from_bytes(byte_data[-4:], byteorder='little') ^ self._KEY
+        algo_id = self._ORDER[(_math_imul(seed, 0xe8980ba3) >> 16) % 6]
         try:
-            byte_gen = _ByteGenerator(byte_data[0], seed)
+            gen = _ByteGenerator(algo_id, seed + self._KEY)
+            output = bytes(b ^ next(gen) for b in byte_data[:-4])[:-1]
         except ExtractorError as e:
             self.report_warning(f'Skipping format "{format_id}": {e.msg}')
             return None
 
-        return bytearray(byte ^ next(byte_gen) for byte in byte_data[5:]).decode('latin-1')
-
-    def _decipher_format_url(self, format_url, format_id):
-        # format_url can be hex ciphertext or a URL with a hex ciphertext segment
-        if re.fullmatch(self._VALID_HEX_RE, format_url):
-            return self._decipher_hex_string(format_url, format_id)
-        elif not url_or_none(format_url):
-            if re.fullmatch(r'[0-9a-fA-F]+', format_url):
-                # Hex strings that are too short are expected, so we don't want to warn
-                self.write_debug(f'Skipping dummy ciphertext for "{format_id}": {format_url}')
-            else:
-                # Something has likely changed on the site's end, so we need to warn
-                self.report_warning(f'Skipping format "{format_id}": invalid ciphertext')
-            return None
-
-        parsed_url = urllib.parse.urlparse(format_url)
-
-        hex_string, path_remainder = self._search_regex(
-            rf'^/(?P<hex>{self._VALID_HEX_RE})(?P<rem>[/,].+)$', parsed_url.path, 'url components',
-            default=(None, None), group=('hex', 'rem'))
-        if not hex_string:
-            self.report_warning(f'Skipping format "{format_id}": unsupported URL format')
-            return None
-
-        deciphered = self._decipher_hex_string(hex_string, format_id)
-        if not deciphered:
-            return None
-
-        return parsed_url._replace(path=f'/{deciphered}{path_remainder}').geturl()
+        if url := url_or_none(output.decode()):
+            return url
+        self.report_warning(f'Skipping format "{format_id}": Unable to decipher URL')
+        return None
 
     def _fixup_formats(self, formats):
         for f in formats:
@@ -375,9 +355,6 @@ class XHamsterIE(InfoExtractor):
                                     'http_headers': {
                                         'Referer': urlh.url,
                                     },
-                                    # HTTP formats return "Wrong key" error even when deciphered by site JS
-                                    # TODO: Remove this when resolved on the site's end
-                                    '__needs_testing': True,
                                 })
 
             categories_list = video.get('categories')
