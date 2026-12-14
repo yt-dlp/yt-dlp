@@ -133,7 +133,8 @@ class URPlaySerieIE(InfoExtractor):
                 yield {
                     '_type': 'url',
                     'id': entry_id,
-                    'url': f'https://urplay.se{episode['link']}',
+                    # Python 3.11 doesn't allow same quotes inside fstring
+                    'url': f'https://urplay.se{episode["link"]}',
                     'extractor': URPlayProgramIE.IE_NAME,
                     'extractor_key': URPlayProgramIE.ie_key(),
                 }
