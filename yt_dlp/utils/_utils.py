@@ -2724,10 +2724,6 @@ def merge_dicts(*dicts):
     return merged
 
 
-def encode_compat_str(string, encoding=preferredencoding(), errors='strict'):
-    return string if isinstance(string, str) else str(string, encoding, errors)
-
-
 US_RATINGS = {
     'G': 0,
     'PG': 10,
@@ -2910,14 +2906,17 @@ STR_FORMAT_RE_TMPL = r'''(?x)
 STR_FORMAT_TYPES = 'diouxXeEfFgGcrsa'
 
 
+@partial_application
 def limit_length(s, length):
-    """ Add ellipses to overly long strings """
-    if s is None:
-        return None
-    ELLIPSES = '...'
-    if len(s) > length:
-        return s[:length - len(ELLIPSES)] + ELLIPSES
-    return s
+    """Limit string length, including the ellipsis."""
+    if s is None or len(s) <= length:
+        return s
+
+    ellipsis = '...'
+    prefix_length = length - len(ellipsis)
+    if prefix_length <= 0:
+        return ellipsis[:max(0, length)]
+    return s[:prefix_length] + ellipsis
 
 
 def version_tuple(v, *, lenient=False):
@@ -4478,7 +4477,7 @@ def rot47(s):
 
 def parse_m3u8_attributes(attrib):
     info = {}
-    for (key, val) in re.findall(r'(?P<key>[A-Z0-9-]+)=(?P<val>"[^"]+"|[^",]+)(?:,|$)', attrib):
+    for (key, val) in re.findall(r'(?P<key>[A-Z0-9-]+)=(?P<val>"[^"]*"|[^",]+)(?:,|$)', attrib):
         if val.startswith('"'):
             val = val[1:-1]
         info[key] = val
