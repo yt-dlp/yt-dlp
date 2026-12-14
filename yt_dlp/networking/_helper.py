@@ -150,7 +150,7 @@ def make_ssl_context(
     if client_certificate:
         try:
             for path in (client_certificate, client_certificate_key):
-                if path is not None and '\0' in os.fsdecode(path):
+                if path is not None and b'\0' in os.fsdecode(path):
                     raise ValueError('file path contains a null byte')
             context.load_cert_chain(
                 client_certificate, keyfile=client_certificate_key,
