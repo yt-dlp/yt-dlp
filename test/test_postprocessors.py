@@ -664,6 +664,17 @@ outpoint 10.000000
         opts = self._pp._make_concat_opts(sponsor_chapters, 20)
         self.assertEqual(expected, ''.join(self._pp._concat_spec(['test'] * len(opts), opts)))
 
+    def test_make_concat_opts_IgnoreChaptersOutsideDuration(self):
+        sponsor_chapters = [self._chapter(1, 2, 's1'), self._chapter(20, 30, 's2'), self._chapter(25, 35, 's3')]
+        expected = '''ffconcat version 1.0
+file 'file:test'
+outpoint 1.000000
+file 'file:test'
+inpoint 2.000000
+'''
+        opts = self._pp._make_concat_opts(sponsor_chapters, 20)
+        self.assertEqual(expected, ''.join(self._pp._concat_spec(['test'] * len(opts), opts)))
+
     def test_quote_for_concat_RunsOfQuotes(self):
         self.assertEqual(
             r"'special '\'' '\'\''characters'\'\'\''galore'",

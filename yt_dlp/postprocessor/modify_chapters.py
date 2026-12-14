@@ -325,6 +325,9 @@ class ModifyChaptersPP(FFmpegPostProcessor):
     def _make_concat_opts(chapters_to_remove, duration):
         opts = [{}]
         for s in chapters_to_remove:
+            # Ignore chapters that start at or after the end of the video.
+            if s['start_time'] >= duration:
+                continue
             # Do not create 0 duration chunk at the beginning.
             if s['start_time'] == 0:
                 opts[-1]['inpoint'] = f'{s["end_time"]:.6f}'
