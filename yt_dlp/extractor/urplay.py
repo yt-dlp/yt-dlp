@@ -104,3 +104,15 @@ class URPlaySerieIE(InfoExtractor):
 
         episodes = self._download_json(
                 f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
+        
+        def _entries():
+            for episode in episodes:
+                entry_id = str(episode['id'])
+
+                yield {
+                    '_type': 'url',
+                    'id': entry_id,
+                    'url': f'https://urplay.se{episode['link']}',
+                    'extractor': URPlayProgramIE.IE_NAME,
+                    'extractor_key': URPlayProgramIE.ie_key(),
+                }
