@@ -6,7 +6,7 @@ from ..utils import ExtractorError
 from ..utils.traversal import traverse_obj
 
 
-class URPlayProgramIE(InfoExtractor):
+class URPlayIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?ur(?:play|skola)\.se/(?:program|Produkter)/(?P<id>[0-9]+)'
     _GEO_COUNTRIES = ['SE']
     _GEO_BYPASS = False
@@ -133,8 +133,8 @@ class URPlaySerieIE(InfoExtractor):
                     'id': str(episode['id']),
                     # Python 3.11 doesn't allow same quotes inside f-string
                     'url': f'https://urplay.se{episode["link"]}',
-                    'extractor': URPlayProgramIE.IE_NAME,
-                    'extractor_key': URPlayProgramIE.ie_key(),
+                    'extractor': URPlayIE.IE_NAME,
+                    'extractor_key': URPlayIE.ie_key(),
                 }
 
         return {

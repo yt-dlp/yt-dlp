@@ -2133,7 +2133,7 @@ from .uplynk import (
 )
 from .urort import UrortIE
 from .urplay import (
-    URPlayProgramIE,
+    URPlayIE,
     URPlaySerieIE,
 )
 from .usanetwork import USANetworkIE
