@@ -15,7 +15,7 @@ class URPlayProgramIE(InfoExtractor):
         'info_dict': {
             'id': '203704',
             'ext': 'mp4',
-            # Title may use md5 self._search_json_ld return value due to special characters
+            # Title uses md5 value due to special characters
             'title': 'md5:43a2f1df83b8b597b26a5f3d46d540e1',
             'description': 'md5:5344508a52aa78c1ced6c1b8b9e44e9a',
             'duration': 2269,
@@ -133,7 +133,7 @@ class URPlaySerieIE(InfoExtractor):
                 yield {
                     '_type': 'url',
                     'id': entry_id,
-                    # Python 3.11 doesn't allow same quotes inside fstring
+                    # Python 3.11 doesn't allow same quotes inside f-string
                     'url': f'https://urplay.se{episode["link"]}',
                     'extractor': URPlayProgramIE.IE_NAME,
                     'extractor_key': URPlayProgramIE.ie_key(),
