@@ -20,6 +20,12 @@ if MACHINE in ('x86', 'x86_64', 'amd64', 'i386', 'i686'):
 
 
 def main():
+    if OS_NAME == 'win32':
+        from PyInstaller.utils.win32 import versioninfo
+
+        if not hasattr(versioninfo, 'write_version_info_to_executable'):
+            raise SystemExit('PyInstaller 5.8+ is required for Windows builds')
+
     opts, version = parse_options(), read_version()
 
     onedir = '--onedir' in opts or '-D' in opts
@@ -107,16 +113,12 @@ def windows_set_version(exe, version):
         VarFileInfo,
         VarStruct,
         VSVersionInfo,
+        write_version_info_to_executable,
     )
-
-    try:
-        from PyInstaller.utils.win32.versioninfo import SetVersion
-    except ImportError:  # Pyinstaller >= 5.8
-        from PyInstaller.utils.win32.versioninfo import write_version_info_to_executable as SetVersion
 
     version_list = version_to_list(version)
     suffix = MACHINE and f'_{MACHINE}'
-    SetVersion(exe, VSVersionInfo(
+    write_version_info_to_executable(exe, VSVersionInfo(
         ffi=FixedFileInfo(
             filevers=version_list,
             prodvers=version_list,

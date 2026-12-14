@@ -1129,10 +1129,7 @@ from .nate import (
     NateProgramIE,
 )
 from .nationalgeographic import NationalGeographicTVIE
-from .naver import (
-    NaverIE,
-    NaverLiveIE,
-)
+from .naver import NaverIE
 from .nba import (
     NBAIE,
     NBAChannelIE,
@@ -1813,6 +1810,10 @@ from .spreaker import (
 from .sproutvideo import (
     SproutVideoIE,
     VidsIoIE,
+)
+from .spwn import (
+    SPWNIE,
+    SPWNCrewIE,
 )
 from .srgssr import (
     SRGSSRIE,

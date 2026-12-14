@@ -1882,49 +1882,60 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
     }]
 
     _DEFAULT_PLAYER_JS_VERSION = 'actual'
-    _DEFAULT_PLAYER_JS_VARIANT_STS_V5 = 'tv'
-    _DEFAULT_PLAYER_JS_VARIANT_STS_V8 = 'tcl'
-    _PLAYER_JS_VARIANT_MAP_STS_V5 = {
-        # 5-digit STS variants
-        'main': 'player_ias.vflset/en_US/base.js',
-        'tcc': 'player_ias_tcc.vflset/en_US/base.js',
-        'tce': 'player_ias_tce.vflset/en_US/base.js',
-        'es6': 'player_es6.vflset/en_US/base.js',
-        'es6_tcc': 'player_es6_tcc.vflset/en_US/base.js',
-        'es6_tce': 'player_es6_tce.vflset/en_US/base.js',
-        'tv': 'tv-player-ias.vflset/tv-player-ias.js',
-        'tv_tcc': 'tv-player-ias-tcc.vflset/tv-player-ias-tcc.js',
-        'tv_tce': 'tv-player-ias-tce.vflset/tv-player-ias-tce.js',
-        'tv_es6': 'tv-player-es6.vflset/tv-player-es6.js',
-        'tv_es6_tcc': 'tv-player-es6-tcc.vflset/tv-player-es6-tcc.js',
-        'tv_es6_tce': 'tv-player-es6-tce.vflset/tv-player-es6-tce.js',
-        'phone': 'player-plasma-ias-phone-en_US.vflset/base.js',
-        'phone_tcc': 'player-plasma-ias-phone-tcc-en_US.vflset/base.js',
-        'phone_tce': 'player-plasma-ias-phone-tce-en_US.vflset/base.js',
-        'plasma_es6': 'player-plasma-es6-en_US.vflset/base.js',
-        'plasma_es6_tcc': 'player-plasma-es6-tcc-en_US.vflset/base.js',
-        'plasma_es6_tce': 'player-plasma-es6-tce-en_US.vflset/base.js',
-        'embed': 'player_embed.vflset/en_US/base.js',
-        'embed_tcc': 'player_embed_tcc.vflset/en_US/base.js',
-        'embed_tce': 'player_embed_tce.vflset/en_US/base.js',
-        'embed_es6': 'player_embed_es6.vflset/en_US/base.js',
-        'embed_es6_tcc': 'player_embed_es6_tcc.vflset/en_US/base.js',
-        'embed_es6_tce': 'player_embed_es6_tce.vflset/en_US/base.js',
-        'house': 'house_brand_player.vflset/en_US/base.js',  # Used by Google Drive
-        'house_es6': 'house_brand_player_es6.vflset/en_US/base.js',
+    _DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX = {
+        '': 'tv',
+        '001': 'tcl',
     }
-    _PLAYER_JS_VARIANT_MAP_STS_V8 = {
+    _DEFAULT_PLAYER_JS_VARIANT_OVERRIDES = (
+        '75013312.001>tv_tcl',
+    )
+    _PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX = {
+        # 5-digit STS variants (no STS suffix)
+        '': {
+            'main': 'player_ias.vflset/en_US/base.js',
+            'tcc': 'player_ias_tcc.vflset/en_US/base.js',
+            'tce': 'player_ias_tce.vflset/en_US/base.js',
+            'es6': 'player_es6.vflset/en_US/base.js',
+            'es6_tcc': 'player_es6_tcc.vflset/en_US/base.js',
+            'es6_tce': 'player_es6_tce.vflset/en_US/base.js',
+            'tv': 'tv-player-ias.vflset/tv-player-ias.js',
+            'tv_tcc': 'tv-player-ias-tcc.vflset/tv-player-ias-tcc.js',
+            'tv_tce': 'tv-player-ias-tce.vflset/tv-player-ias-tce.js',
+            'tv_es6': 'tv-player-es6.vflset/tv-player-es6.js',
+            'tv_es6_tcc': 'tv-player-es6-tcc.vflset/tv-player-es6-tcc.js',
+            'tv_es6_tce': 'tv-player-es6-tce.vflset/tv-player-es6-tce.js',
+            'phone': 'player-plasma-ias-phone-en_US.vflset/base.js',
+            'phone_tcc': 'player-plasma-ias-phone-tcc-en_US.vflset/base.js',
+            'phone_tce': 'player-plasma-ias-phone-tce-en_US.vflset/base.js',
+            'plasma_es6': 'player-plasma-es6-en_US.vflset/base.js',
+            'plasma_es6_tcc': 'player-plasma-es6-tcc-en_US.vflset/base.js',
+            'plasma_es6_tce': 'player-plasma-es6-tce-en_US.vflset/base.js',
+            'embed': 'player_embed.vflset/en_US/base.js',
+            'embed_tcc': 'player_embed_tcc.vflset/en_US/base.js',
+            'embed_tce': 'player_embed_tce.vflset/en_US/base.js',
+            'embed_es6': 'player_embed_es6.vflset/en_US/base.js',
+            'embed_es6_tcc': 'player_embed_es6_tcc.vflset/en_US/base.js',
+            'embed_es6_tce': 'player_embed_es6_tce.vflset/en_US/base.js',
+            'house': 'house_brand_player.vflset/en_US/base.js',  # Used by Google Drive
+            'house_es6': 'house_brand_player_es6.vflset/en_US/base.js',
+        },
         # 8-digit STS variants
-        'tcl': 'player_ias_tcl.vflset/en_US/base.js',
-        'es6_tcl': 'player_es6_tcl.vflset/en_US/base.js',
-        'tv_tcl': 'tv-player-ias-tcl.vflset/tv-player-ias-tcl.js',
-        'tv_es6_tcl': 'tv-player-es6-tcl.vflset/tv-player-es6-tcl.js',
-        'phone_tcl': 'player-plasma-ias-phone-tcl-en_US.vflset/base.js',
-        'plasma_es6_tcl': 'player-plasma-es6-tcl-en_US.vflset/base.js',
-        'embed_tcl': 'player_embed_tcl.vflset/en_US/base.js',
-        'embed_es6_tcl': 'player_embed_es6_tcl.vflset/en_US/base.js',
+        '001': {
+            'tcl': 'player_ias_tcl.vflset/en_US/base.js',
+            'es6_tcl': 'player_es6_tcl.vflset/en_US/base.js',
+            'tv_tcl': 'tv-player-ias-tcl.vflset/tv-player-ias-tcl.js',
+            'tv_es6_tcl': 'tv-player-es6-tcl.vflset/tv-player-es6-tcl.js',
+            'phone_tcl': 'player-plasma-ias-phone-tcl-en_US.vflset/base.js',
+            'plasma_es6_tcl': 'player-plasma-es6-tcl-en_US.vflset/base.js',
+            'embed_tcl': 'player_embed_tcl.vflset/en_US/base.js',
+            'embed_es6_tcl': 'player_embed_es6_tcl.vflset/en_US/base.js',
+        },
     }
-    _PLAYER_JS_VARIANT_MAP = {**_PLAYER_JS_VARIANT_MAP_STS_V5, **_PLAYER_JS_VARIANT_MAP_STS_V8}
+    _PLAYER_JS_VARIANT_MAP = {
+        variant: player_path
+        for variant_map in _PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX.values()
+        for variant, player_path in variant_map.items()
+    }
     _INVERSE_PLAYER_JS_VARIANT_MAP = {v: k for k, v in _PLAYER_JS_VARIANT_MAP.items()}
 
     @functools.cached_property
@@ -2136,61 +2147,93 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         return self._player_js_version.split('@')
 
     @functools.cached_property
-    def _player_js_variant(self):
-        """Returns the player_js_variant extractor-arg as a string"""
-        CHOICES = ('recommended', 'actual', *self._PLAYER_JS_VARIANT_MAP)
-        variant = self._configuration_arg('player_js_variant', [''])[0] or CHOICES[0]
-        if variant not in CHOICES:
-            self.report_warning(
-                f'Invalid player JS variant name "{variant}" requested. '
-                f'Valid choices are: {", ".join(CHOICES)}', only_once=True)
-            variant = CHOICES[0]
+    def _player_js_variant_override_map(self):
+        """Parses the player_js_variant extractor-arg and returns an override lookup dict"""
+        # Extractor-arg syntax is [[PLAYER_ID.]STS_SUFFIX>]VARIANT
+        # - PLAYER_ID is optional, parsed as empty string (any player_id) if not given
+        # - STS_SUFFIX is optional, parsed as empty string (no suffix) if not given
+        # - STS_SUFFIX must be a key of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX if given
+        # - VARIANT must be a value of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX[STS_SUFFIX] or 'actual'
+        input_values = self._configuration_arg('player_js_variant', ['default'])
 
-        return variant
+        if 'actual' in input_values:
+            return {}
 
-    def _construct_player_url(self, *, player_id=None, variant=None, player_url=None):
+        overrides = []
+        for inp in input_values:
+            if inp == 'default':
+                overrides.extend([
+                    join_nonempty(sts_suffix, variant, delim='>')
+                    for sts_suffix, variant in self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX.items()
+                ])
+                overrides.extend(self._DEFAULT_PLAYER_JS_VARIANT_OVERRIDES)
+            else:
+                overrides.append(inp)
+
+        player_js_variant_override_map = {}
+        for override in overrides:
+            rem, _, variant = override.rpartition('>')
+            player_id, sep, sts_suffix = rem.rpartition('.')
+            if not sep and len(sts_suffix) == 8:
+                # Handle PLAYER_ID>VARIANT
+                player_id = sts_suffix
+                sts_suffix = ''
+            if sts_suffix not in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX:
+                self.report_warning(
+                    f'Unknown STS suffix "{sts_suffix}" specified in player_js_variant extractor-arg. '
+                    f'Known STS suffixes are: {", ".join(map(repr, self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX))}',
+                    only_once=True)
+                continue
+            choices = self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX[sts_suffix]
+            if variant not in choices:
+                sts_note = f'STS suffix "{sts_suffix}"' if sts_suffix else 'non-suffixed STS'
+                self.report_warning(
+                    f'Invalid player JS variant "{variant}" requested for {sts_note}. '
+                    f'Valid choices are: {", ".join(choices)}', only_once=True)
+                continue
+            player_js_variant_override_map.setdefault(sts_suffix, {})[player_id] = variant
+
+        return player_js_variant_override_map
+
+    def _construct_player_url(self, *, player_id=None, variant=None, player_url=None, client=None, video_id=None):
         assert (player_id and variant) or player_url, '_construct_player_url must take one of (player_id AND variant) OR player_url'
         if player_url:
             player_id, variant, player_path = self._get_player_id_variant_and_path(player_url)
+            if not variant:
+                variant = 'unknown'
         else:
             player_path = self._PLAYER_JS_VARIANT_MAP[variant]
-            player_url = urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}')
+            player_url = f'/s/player/{player_id}/{player_path}'
+
+        prefix = f'{client}: ' if client else ''
 
         force_player_id = False
         player_id_override = self._get_player_js_version()[1]
         if player_id_override and player_id_override != player_id:
-            force_player_id = f'Forcing player {player_id_override} in place of player {player_id}'
+            force_player_id = f'{prefix}Forcing player {player_id_override} in place of player {player_id}'
             player_id = player_id_override
 
         force_variant = False
-        if self._player_js_variant not in ('actual', variant):
-            default_variant, target_map = next((
-                (default, vmap)
-                for default, vmap in (
-                    (self._DEFAULT_PLAYER_JS_VARIANT_STS_V5, self._PLAYER_JS_VARIANT_MAP_STS_V5),
-                    (self._DEFAULT_PLAYER_JS_VARIANT_STS_V8, self._PLAYER_JS_VARIANT_MAP_STS_V8),
-                ) if variant in vmap
-            ), (self._DEFAULT_PLAYER_JS_VARIANT_STS_V5, {}))
-
-            if self._player_js_variant == 'recommended':
-                if not target_map:
-                    self.report_warning(
-                        f'Forcing "{default_variant}" player JS variant even though '
-                        'it may have an incompatible STS', only_once=True)
-                force_variant = f'Forcing "{default_variant}" player JS variant for player {player_id}'
-                player_path = self._PLAYER_JS_VARIANT_MAP[default_variant]
-
-            else:
-                if not target_map:
-                    self.report_warning(
-                        f'Unable to force "{self._player_js_variant}" player JS variant for player {player_id}; '
-                        f'actual variant "{variant}" has an incompatible STS', only_once=True)
-                else:
-                    force_variant = f'Forcing "{self._player_js_variant}" player JS variant for player {player_id}'
-                    player_path = target_map[self._player_js_variant]
+        sts_suffix = next(
+            (k for k, v in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX.items() if variant in v),
+            None)
+        if sts_suffix is None and self._player_js_variant_override_map:
+            sts = self._extract_signature_timestamp(
+                video_id, urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}'))
+            if sts:
+                sts_suffix = str(sts)[5:]
+        if override_lookup := self._player_js_variant_override_map.get(sts_suffix):
+            new_variant = override_lookup.get(player_id) or override_lookup.get('')
+            if new_variant and new_variant != variant:
+                force_variant = f'{prefix}Forcing "{new_variant}" variant for player {player_id}'
+                player_path = self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX[sts_suffix][new_variant]
 
         if not force_player_id and not force_variant:
-            return player_url
+            # We need to urljoin since the player_url may only be the URL path.
+            # We should also ensure scheme and host for user safety
+            return update_url(
+                urljoin('https://www.youtube.com', player_url),
+                scheme='https', netloc='www.youtube.com')
 
         self.write_debug(join_nonempty(
             force_player_id, force_variant,
@@ -2199,7 +2242,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         return urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}')
 
-    def _extract_player_url(self, *ytcfgs, raw=False):
+    def _extract_player_url(self, *ytcfgs, raw=False, client=None, video_id=None):
         player_url = traverse_obj(
             ytcfgs, (..., 'PLAYER_JS_URL'), (..., 'WEB_PLAYER_CONTEXT_CONFIGS', ..., 'jsUrl'),
             get_all=False, expected_type=str)
@@ -2207,18 +2250,19 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             return
         if raw:
             return player_url
-        return self._construct_player_url(player_url=player_url)
+        return self._construct_player_url(player_url=player_url, client=client, video_id=video_id)
 
     def _get_player_id_variant_and_path(self, player_url):
         player_id = self._extract_player_info(player_url)
-        player_path = remove_start(urllib.parse.urlparse(player_url).path, f'/s/player/{player_id}/')
+        full_path = urllib.parse.urlparse(player_url).path
+        player_path = remove_start(full_path, f'/s/player/{player_id}/')
         variant = self._INVERSE_PLAYER_JS_VARIANT_MAP.get(player_path) or next((
             v for k, v in self._INVERSE_PLAYER_JS_VARIANT_MAP.items()
             if re.fullmatch(re.escape(k).replace('en_US', r'[a-zA-Z0-9_]+'), player_path)), None)
         if not variant:
             self.write_debug(
                 f'Unable to determine player JS variant\n'
-                f'        player = {player_url}', only_once=True)
+                f'        player = {full_path}', only_once=True)
         return player_id, variant, player_path
 
     def _player_js_cache_key(self, player_url):
@@ -2297,6 +2341,12 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 r'(?:signatureTimestamp|sts)\s*:\s*(?P<sts>[0-9]{5,8})', code,
                 'JS player signature timestamp', group='sts', fatal=fatal))
             if sts:
+                sts_suffix = str(sts)[5:]
+                if sts_suffix not in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX:
+                    self.report_warning(
+                        f'Unknown STS suffix "{sts_suffix}" detected ({sts})\n'
+                        f'        player = {urllib.parse.urlparse(player_url).path}',
+                        video_id=video_id, only_once=True)
                 # TODO: Pass `use_disk_cache=True` when preprocessed player JS cache is solved
                 self._store_player_data_to_cache(sts, 'sts', player_url)
 
@@ -3095,17 +3145,22 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         all_clients = set(clients)
         clients = clients[::-1]
+        excluded_clients = set(
+            c[1:] for c in self._configuration_arg('player_client') if c.startswith('-'))
 
         def append_client(*client_names):
-            """ Append the first client name that exists but not already used """
+            """ Append the first client name that exists but not already used and not excluded """
             for client_name in client_names:
                 actual_client = _split_innertube_client(client_name)[0]
                 if actual_client in INNERTUBE_CLIENTS:
+                    if actual_client in excluded_clients:
+                        continue
                     if actual_client not in all_clients:
                         clients.append(client_name)
                         all_clients.add(actual_client)
                         return
 
+        is_jsc_enabled = any(p.is_available() for p in self._jsc_director.providers.values())
         visitor_data = data_sync_id = None
         player_url_map = {}
         skipped_clients = {}
@@ -3127,13 +3182,15 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
             if not require_js_player:
                 player_url = None
-            # XXX: We need to force a *tcl player JS variant (8-digit STS) for these clients
-            elif default_ytcfg.get('FORCE_STS_V8'):
+            # XXX: We need to force a specific STS suffix (8-digit STS) for these clients
+            elif forced_sts_suffix := default_ytcfg.get('FORCE_STS_SUFFIX'):
                 player_url = self._construct_player_url(
                     player_id=self._extract_player_info(self._extract_player_url(player_ytcfg, webpage_ytcfg, raw=True)),
-                    variant=self._DEFAULT_PLAYER_JS_VARIANT_STS_V8)
+                    variant=self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX[forced_sts_suffix],
+                    client=client, video_id=video_id)
             else:
-                player_url = self._extract_player_url(player_ytcfg, webpage_ytcfg)
+                player_url = self._extract_player_url(
+                    player_ytcfg, webpage_ytcfg, client=client, video_id=video_id)
 
             if player_url:
                 player_url_map.setdefault(client, player_url)
@@ -3209,6 +3266,18 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 else:
                     prs.append(pr)
 
+            # Try to get live muxed m3u8 formats when possible
+            if traverse_obj(prs, (
+                ..., (
+                    ('videoDetails', 'isLive'),
+                    ('microformat', 'playerMicroformatRenderer', 'liveBroadcastDetails', 'isLiveNow'),
+                ), {bool}, any,
+            )):
+                if not self.is_authenticated:
+                    append_client('android')
+                elif is_jsc_enabled:
+                    append_client('mweb')
+
             if (
                 # Is this a "made for kids" video that can't be downloaded with android_vr/visionos?
                 client in {'android_vr', 'visionos'}
@@ -3217,17 +3286,17 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             ):
                 # We assume the user is not authenticated if using android_vr or visionos
                 append_client('ios_producer')
-                # Is a JS runtime available?
-                if any(p.is_available() for p in self._jsc_director.providers.values()):
+                if is_jsc_enabled:
                     append_client('web_embedded')
 
             # web_embedded can work around sign-in request present on some non-agegated videos
-            if self._is_gated_community(pr):
-                append_client('web_embedded')
-                # There are other cases that lead here, so keep our message somewhat vague
-                self.to_screen(
+            if self._is_gated_community(pr) and not default_ytcfg.get('REQUIRE_AUTH'):
+                if is_jsc_enabled:
+                    append_client('web_embedded')
+                # There are other cases that may lead here, so keep our message somewhat vague
+                self.report_warning(
                     f'{video_id}: One or more player clients are being asked to sign in; '
-                    f'some formats may be missing without authentication. {self._youtube_login_hint}',
+                    f'some (or all) formats may be missing without authentication. {self._youtube_login_hint}',
                     only_once=True)
 
             # web_embedded can work around age-gate and age-verification for some embeddable videos
@@ -3235,17 +3304,17 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 append_client(f'web_embedded.{base_client}')
             # Unauthenticated users will only get web_embedded client formats if age-gated
             if self._is_agegated(pr) and not self.is_authenticated:
-                self.to_screen(
-                    f'{video_id}: This video is age-restricted; some formats may be missing '
+                self.report_warning(
+                    f'{video_id}: This video is age-restricted; some (or all) formats may be missing '
                     f'without authentication. {self._youtube_login_hint}', only_once=True)
 
             # EU countries require age-verification for accounts to access age-restricted videos
             # If account is not age-verified, _is_agegated() will be truthy for non-embedded clients
             embedding_is_disabled = variant == 'web_embedded' and self._is_unplayable(pr)
             if self.is_authenticated and (self._is_agegated(pr) or embedding_is_disabled):
-                self.to_screen(
+                self.report_warning(
                     f'{video_id}: This video is age-restricted and YouTube is requiring '
-                    'account age-verification; some formats may be missing', only_once=True)
+                    'account age-verification; some (or all) formats may be missing', only_once=True)
                 # web_creator may work around age-verification for all videos but requires PO token
                 append_client('web_creator')
 
@@ -3427,11 +3496,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     f'For more details, refer to  {_EJS_WIKI_URL}')
                 if any(s_challenges.values()):
                     self.report_warning(
-                        f'Signature solving failed: Some formats may be missing. {help_message}',
+                        f'Signature solving failed: Some (or all) formats may be missing. {help_message}',
                         video_id=video_id, only_once=True)
                 if any(n_challenges.values()):
                     self.report_warning(
-                        f'n challenge solving failed: Some formats may be missing. {help_message}',
+                        f'n challenge solving failed: Some (or all) formats may be missing. {help_message}',
                         video_id=video_id, only_once=True)
 
                 # Clear challenge sets so that any subsequent call of this function is a no-op
