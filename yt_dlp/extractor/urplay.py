@@ -96,6 +96,8 @@ class URPlaySerieIE(InfoExtractor):
         'playlist_mincount': 4,
         'info_dict': {
             'id': '214842',
+            'description': 'md5:098f6bcd4621d373cade4e832627b4f6',
+            'title': 'test',
         }, 'params': {'skip_download': 'm3u8'},
     }]
 
@@ -116,3 +118,12 @@ class URPlaySerieIE(InfoExtractor):
                     'extractor': URPlayProgramIE.IE_NAME,
                     'extractor_key': URPlayProgramIE.ie_key(),
                 }
+
+        return {
+            '_type': 'playlist',
+            'id': serie_id,
+            'entries': _entries(),
+            'description': 'test',
+            'title': 'test',
+        }
+
