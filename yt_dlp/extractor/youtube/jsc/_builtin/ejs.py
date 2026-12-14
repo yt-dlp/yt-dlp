@@ -199,9 +199,18 @@ class EJSBaseJCP(JsChallengeProvider):
         }
         return f'''\
         {self._lib_script.code}
-        Object.assign(globalThis, lib);
+        function require(name) {{
+          const result = (lib?.lib ?? lib)[name];
+          if (!result) {{
+            throw `Missing library: ${{name}}`;
+          }}
+          return result;
+        }}
+        if (typeof structuredClone !== "function") {{
+          function structuredClone(x) {{ return JSON.parse(JSON.stringify(x)); }}
+        }}
         {self._core_script.code}
-        console.log(JSON.stringify(jsc({json.dumps(data)})));
+        console.log(JSON.stringify(jsc.default({json.dumps(data)})));
         '''
 
     # region: challenge solver script
