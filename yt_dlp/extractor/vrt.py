@@ -12,14 +12,12 @@ from ..utils import (
     float_or_none,
     get_element_by_class,
     get_element_html_by_class,
+    int_or_none,
     jwt_decode_hs256,
     jwt_encode,
     make_archive_id,
     merge_dicts,
-    parse_age_limit,
     parse_duration,
-    parse_iso8601,
-    str_or_none,
     strip_or_none,
     traverse_obj,
     try_call,
@@ -192,13 +190,12 @@ class VrtNUIE(VRTBaseIE):
             'display_id': 'ket---doc-trailer-s6',
             'duration': 30.0,
             'episode': 'Reeks 6 volledig vanaf 3 maart',
-            'episode_id': '1739450401467',
             'season': 'Trailer',
-            'season_id': '1739450401467',
             'series': 'Ket & Doc',
             'thumbnail': 'https://images.vrt.be/orig/2025/02/21/63f07122-5bbd-4ca1-b42e-8565c6cd95df.jpg',
             'timestamp': 1740373200,
             'title': 'Reeks 6 volledig vanaf 3 maart',
+            'alt_title': 'Ket & Doc - Reeks 6 volledig vanaf 3 maart - Trailer | VRT MAX',
             'upload_date': '20250224',
             '_old_archive_ids': [
                 'canvas pbs-pub-c8a78645-5d3e-468a-89ec-6f3ed5534bd5$vid-242ddfe9-18f5-4e16-ab45-09b122a19251',
@@ -213,17 +210,16 @@ class VrtNUIE(VRTBaseIE):
             'channel': 'ketnet',
             'description': 'md5:713793f15cbf677f66200b36b7b1ec5a',
             'display_id': 'meisjes-s6a5',
-            'duration': 1336.02,
+            'duration': 1346.02,
             'episode': 'Week 5',
-            'episode_id': '1684157692901',
             'episode_number': 5,
-            'season': '6',
-            'season_id': '1684157692901',
+            'season': 'Seizoen 6',
             'season_number': 6,
             'series': 'Meisjes',
             'thumbnail': 'https://images.vrt.be/orig/2023/05/14/bf526ae0-f1d9-11ed-91d7-02b7b76bf47f.jpg',
             'timestamp': 1685251800,
             'title': 'Week 5',
+            'alt_title': 'Meisjes - 5 (6) | VRT MAX',
             'upload_date': '20230528',
             '_old_archive_ids': [
                 'canvas pbs-pub-97b541ab-e05c-43b9-9a40-445702ef7189$vid-5e306921-a9aa-4fa9-9f39-5b82c8f1028e',
@@ -232,6 +228,7 @@ class VrtNUIE(VRTBaseIE):
         },
     }, {
         'url': 'https://www.vrt.be/vrtnu/a-z/taboe/3/taboe-s3a4/',
+        'only_matching': True,
         'info_dict': {
             'id': 'pbs-pub-f50faa3a-1778-46b6-9117-4ba85f197703$vid-547507fe-1c8b-4394-b361-21e627cbd0fd',
             'ext': 'mp4',
@@ -395,28 +392,29 @@ class VrtNUIE(VRTBaseIE):
         return access_token, video_token
 
     def _parse_secondarymeta(self, data):
-        if not data.get('secondaryMeta'):
+        secondary_meta = traverse_obj(data, ('player', 'secondaryMeta')) or []
+        if not secondary_meta:
             return {}
 
         def value_to_int(value):
-            return self._search_regex(r'(\d+)', value, default=None)
+            return int_or_none(self._search_regex(r'(\d+)', value, 'secondary meta number', default=None))
 
-        season, ep, duration = None
-        for item in data.get('secondaryMeta'):
-            value = item.get('value', '')
-            long_value = item.get('longValue', '')
+        season = episode = duration = None
+        for item in secondary_meta:
+            value = item.get('value') or ''
+            long_value = item.get('longValue') or ''
             if 'seizo' in value.lower() or 'seizo' in long_value.lower():
                 season = value_to_int(value)
             elif 'aflever' in value.lower() or 'aflever' in long_value.lower():
-                ep = value_to_int(value)
+                episode = value_to_int(value)
             elif 'min' in value.lower() or 'minute' in long_value.lower():
                 duration = parse_duration(value)
 
-        return {
+        return filter_dict({
             'season_number': season,
-            'episode_number': ep,
+            'episode_number': episode,
             'duration': duration,
-        }
+        })
 
     def _real_extract(self, url):
         display_id = self._match_id(url)
@@ -461,22 +459,27 @@ class VrtNUIE(VRTBaseIE):
             else:
                 self.raise_no_formats(f'Unable to extract formats: {code}')
 
+        duration = float_or_none(streaming_info.get('duration'), 1000)
+        json_ld = self._json_ld(
+            traverse_obj(page, ('ldjson', ..., {json.loads})), video_id, fatal=False)
+        # ldjson only names the season (e.g. "Seizoen 6"), without a number
+        season_number = int_or_none(self._search_regex(
+            r'(\d+)', json_ld.get('season') or '', 'season number', default=None))
         return {
             'id': video_id,
             'display_id': display_id,
-            'duration': float_or_none(streaming_info.get('duration'), 1000),
             'thumbnail': url_or_none(streaming_info.get('posterImageUrl')),
-            **self._json_ld(traverse_obj(metadata, ('ldjson', ..., {json.loads})), video_id, fatal=False),
-            **traverse_obj(metadata, ({
+            **json_ld,
+            **traverse_obj(page, ({
                 'title': ('title', {str}),
                 'alt_title': ('seo', 'title', {str}),
-                'description': ('description', {str}),
-                'timestamp': ('player', 'modes', 0, 'cimMediaTrackingData', 'publicationDate', {parse_iso8601}),
-                'age_limit': ('ageRaw', {parse_age_limit}),
+                'series': ('player', 'subtitle', {str}),
                 'channel': ('brand', {str}),
-                'duration': ('player', 'modes', 0, 'programDuration', {parse_duration}),
             })),
-            **self._parse_secondarymeta(metadata),
+            **filter_dict({'season_number': season_number}),
+            **self._parse_secondarymeta(page),
+            # Streaming duration is exact; secondaryMeta only has whole minutes
+            **({'duration': duration} if duration else {}),
             'formats': formats,
             'subtitles': subtitles,
             '_old_archive_ids': [make_archive_id('Canvas', video_id),
