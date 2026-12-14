@@ -320,11 +320,14 @@ class Updater:
         tag = f'tags/{tag}' if tag != 'latest' else tag
         url = f'{API_BASE_URL}/{self.requested_repo}/releases/{tag}'
         self.ydl.write_debug(f'Fetching release info: {url}')
-        return json.loads(self.ydl.urlopen(Request(url, headers={
+        headers = {
             'Accept': 'application/vnd.github+json',
             'User-Agent': 'yt-dlp',
             'X-GitHub-Api-Version': '2026-03-10',
-        })).read().decode())
+        }
+        if github_token := os.getenv('YTDLP_UPDATER_TOKEN'):
+            headers['Authorization'] = f'Bearer {github_token}'
+        return json.loads(self.ydl.urlopen(Request(url, headers=headers)).read().decode())
 
     def _get_version_info(self, tag: str) -> tuple[str | None, str | None]:
         if _VERSION_RE.fullmatch(tag):
