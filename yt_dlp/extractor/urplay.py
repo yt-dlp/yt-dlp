@@ -121,10 +121,10 @@ class URPlaySerieIE(InfoExtractor):
 
         webpage = self._download_webpage(url, serie_id, fatal=False) or ''
         metadata = self._search_json_ld(webpage, serie_id, expected_type='VideoObject', fatal=False)
-        
+
         episodes = self._download_json(
                 f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
-        
+
         def _entries():
             for episode in episodes:
                 entry_id = str(episode['id'])
