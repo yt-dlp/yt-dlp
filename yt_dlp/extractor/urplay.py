@@ -86,3 +86,18 @@ class URPlayProgramIE(InfoExtractor):
             'subtitles': subtitles,
             **metadata,
         }
+
+class URPlaySerieIE(InfoExtractor):
+    _VALID_URL = r'https?://(?:www\.)?urplay\.se/serie/(?P<id>[0-9]+)'
+    _GEO_COUNTRIES = ['SE']
+    _GEO_BYPASS = False
+    _TESTS = [{
+        'url': 'https://urplay.se/serie/214842-ur-samtiden-vem-ar-du',
+        'playlist_mincount': 4,
+        'info_dict': {
+            'id': '214842',
+        }, 'params': {'skip_download': 'm3u8'},
+    }]
+
+    def _real_extract(self, url):
+        serie_id = self._match_id(url)
