@@ -43,9 +43,9 @@ class TedTalkIE(TedBaseIE):
             'release_date': '20211201',
         },
     }, {
-         'note': 'dubbed audio tracks',
-         'url': 'https://www.ted.com/talks/julian_treasure_how_to_speak_so_that_people_want_to_listen',
-         'info_dict': {
+        'note': 'dubbed audio tracks',
+        'url': 'https://www.ted.com/talks/julian_treasure_how_to_speak_so_that_people_want_to_listen',
+        'info_dict': {
             'id': '2034',
             'ext': 'mp4',
             'title': 'How to speak so that people want to listen',
@@ -63,7 +63,7 @@ class TedTalkIE(TedBaseIE):
             'skip_download': 'm3u8',
             'extractor_args': {'tedtalk': {'dub_languages': ['original', 'ru']}},
         },
-     }]
+    }]
 
     def _real_extract(self, url):
         display_id = self._match_id(url)
@@ -74,7 +74,7 @@ class TedTalkIE(TedBaseIE):
         dubs_data = {
             dub['languageCode']: dub['url']
             for dub in traverse_obj(player_data, (
-            'dubbedVideoStreams', lambda _, v: v.get('languageCode') and url_or_none(v.get('url'))))
+                'dubbedVideoStreams', lambda _, v: v.get('languageCode') and url_or_none(v.get('url'))))
         }
         arguments = self._configuration_arg('dub_languages', ['original'])
         if 'all' in arguments:
