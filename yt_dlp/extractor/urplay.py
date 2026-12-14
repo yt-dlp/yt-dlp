@@ -96,14 +96,20 @@ class URPlaySerieIE(InfoExtractor):
         'playlist_mincount': 4,
         'info_dict': {
             'id': '214842',
-            'description': 'md5:098f6bcd4621d373cade4e832627b4f6',
-            'title': 'test',
-        }, 'params': {'skip_download': 'm3u8'},
+            'title': 'UR Samtiden - Vem är du? : Klassificering och identitet',
+            'description': 'md5:6747f9bb10067bed2f0e2c77d0ea30c1',
+            'duration': 384,
+            'timestamp': 1574125200,
+            'upload_date': '20191119',
+        },
     }]
 
     def _real_extract(self, url):
         serie_id = self._match_id(url)
 
+        webpage = self._download_webpage(url, serie_id, fatal=False) or ''
+        metadata = self._search_json_ld(webpage, serie_id, expected_type='VideoObject', fatal=False)
+        
         episodes = self._download_json(
                 f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
         
@@ -123,7 +129,6 @@ class URPlaySerieIE(InfoExtractor):
             '_type': 'playlist',
             'id': serie_id,
             'entries': _entries(),
-            'description': 'test',
-            'title': 'test',
+            **metadata,
         }
 
