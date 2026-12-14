@@ -49,7 +49,6 @@ from yt_dlp.utils import (
     dfxp2srt,
     disposition_filename,
     encode_base_n,
-    encode_compat_str,
     expand_path,
     extract_attributes,
     extract_basic_auth,
@@ -902,10 +901,6 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(merge_dicts({'a': ''}, {'a': 'abc'}), {'a': 'abc'})
         self.assertEqual(merge_dicts({'a': None}, {'a': ''}, {'a': 'abc'}), {'a': 'abc'})
 
-    def test_encode_compat_str(self):
-        self.assertEqual(encode_compat_str(b'\xd1\x82\xd0\xb5\xd1\x81\xd1\x82', 'utf-8'), 'тест')
-        self.assertEqual(encode_compat_str('тест', 'utf-8'), 'тест')
-
     def test_parse_iso8601(self):
         self.assertEqual(parse_iso8601('2014-03-23T23:04:26+0100'), 1395612266)
         self.assertEqual(parse_iso8601('2014-03-23T23:04:26-07:00'), 1395641066)
@@ -992,6 +987,11 @@ class TestUtil(unittest.TestCase):
         self.assertTrue(
             limit_length('foo bar baz asd', 12).startswith('foo bar'))
         self.assertTrue('...' in limit_length('foo bar baz asd', 12))
+        self.assertEqual(limit_length('123456789', 9), '123456789')
+        self.assertEqual(limit_length('123456789', 8), '12345...')
+        self.assertEqual(limit_length('123456789', 4), '1...')
+        for length, expected in enumerate(('', '', '.', '..', '...'), start=-1):
+            self.assertEqual(limit_length('1234', length), expected)
 
     def test_mimetype2ext(self):
         self.assertEqual(mimetype2ext(None), None)
