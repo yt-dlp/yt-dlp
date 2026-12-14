@@ -1,7 +1,8 @@
-from .common import InfoExtractor
-from ..utils import int_or_none, unified_timestamp, url_or_none
-from ..utils.traversal import traverse_obj
 import re
+from .common import InfoExtractor
+from ..utils import int_or_none, url_or_none
+from ..utils.traversal import traverse_obj
+
 
 class SnapchatSpotlightIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?snapchat\.com/(?:@[^/]+/)?spotlight/(?P<id>\w+)'
@@ -47,7 +48,6 @@ class SnapchatSpotlightIE(InfoExtractor):
     def _real_extract(self, url):
         video_id = self._match_id(url)
         webpage = self._download_webpage(url, video_id)
-
         next_f_data = ''.join(
             self._search_json(
             r'self\.__next_f\.push\(\[\s*1\s*,', script, 'next_f chunk',
@@ -56,9 +56,7 @@ class SnapchatSpotlightIE(InfoExtractor):
             if 'self.__next_f.push([1,' in script)
         video = self._search_json(
             r'"video"\s*:', next_f_data, 'video', video_id, default={})
-        
         json_ld = self._search_json_ld(webpage, video_id, expected_type='VideoObject', default={})
-
         info = traverse_obj(video, {
             'url': ('videoUrl', {url_or_none}),
             'thumbnail': ('posterUrl', {url_or_none}),
@@ -70,9 +68,7 @@ class SnapchatSpotlightIE(InfoExtractor):
             'like_count': ('likeCount', {int_or_none}),
             'comment_count': ('commentCount', {int_or_none}),
             'repost_count': ('shareCount', {int_or_none}),
-        })
-
-        
+        }) 
         return {
             **json_ld,
             **info,
