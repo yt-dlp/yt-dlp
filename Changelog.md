@@ -4,6 +4,111 @@
 # To create a release, dispatch the https://github.com/yt-dlp/yt-dlp/actions/workflows/release.yml workflow on master
 -->
 
+### 2026.12.12
+
+#### Core changes
+- [Fix format filtering of numeric string values](https://github.com/yt-dlp/yt-dlp/commit/b8c5f6f879e0f03dd6a1e2306dd16f9a23bb9cc1) ([#18210](https://github.com/yt-dlp/yt-dlp/issues/18210)) by [bashonly](https://github.com/bashonly) (With fixes in [65bef5d](https://github.com/yt-dlp/yt-dlp/commit/65bef5dc8cfe1776c4d79da35e439dbdbb13a708))
+- **update**: [Use `YTDLP_UPDATER_TOKEN` env var for GitHub auth](https://github.com/yt-dlp/yt-dlp/commit/518fb6b14aceebb8c674a93946150ae71ff01b06) ([#18217](https://github.com/yt-dlp/yt-dlp/issues/18217)) by [bashonly](https://github.com/bashonly), [Shchvova](https://github.com/Shchvova)
+- **utils**
+    - [Fix `limit_length`](https://github.com/yt-dlp/yt-dlp/commit/1e7a39a4dfd62b749ff82694cd04f4787934a098) ([#18248](https://github.com/yt-dlp/yt-dlp/issues/18248)) by [bashonly](https://github.com/bashonly) (With fixes in [232f3b1](https://github.com/yt-dlp/yt-dlp/commit/232f3b1321b3b92f493940593e25cb40efa48f82) by [doe1080](https://github.com/doe1080))
+    - `random_user_agent`: [Bump version range 152-158 => 153-159](https://github.com/yt-dlp/yt-dlp/commit/457c0768e8961121df02f16e42b4aad80d99329f) ([#18242](https://github.com/yt-dlp/yt-dlp/issues/18242)) by [dlp-bot](https://github.com/dlp-bot)
+    - `update_url_query`: [Add `safe` parameter](https://github.com/yt-dlp/yt-dlp/commit/a5dca02d457af407d48f89827126348a9f3e8df7) ([#13362](https://github.com/yt-dlp/yt-dlp/issues/13362)) by [doe1080](https://github.com/doe1080)
+
+#### Extractor changes
+- **bilibili**: [Fix download errors](https://github.com/yt-dlp/yt-dlp/commit/3a5a0766257299e7f57e77881efc8650b6feef13) ([#18203](https://github.com/yt-dlp/yt-dlp/issues/18203)) by [lonble](https://github.com/lonble)
+- **canalalpha**: [Fix extractor](https://github.com/yt-dlp/yt-dlp/commit/55516e3b593d74ab6f4148a3e9c90889be588b89) ([#17578](https://github.com/yt-dlp/yt-dlp/issues/17578)) by [InvalidUsernameException](https://github.com/InvalidUsernameException)
+- **nrl**: [Fix extractor](https://github.com/yt-dlp/yt-dlp/commit/ab5a021e6a0b4cf6d63a69afff130349776220aa) ([#15869](https://github.com/yt-dlp/yt-dlp/issues/15869)) by [InvalidUsernameException](https://github.com/InvalidUsernameException)
+- **patreon**: [Extract duration for more videos](https://github.com/yt-dlp/yt-dlp/commit/fbd130eeecd3aa9838c3861e13251b5274292b0f) ([#18201](https://github.com/yt-dlp/yt-dlp/issues/18201)) by [InvalidUsernameException](https://github.com/InvalidUsernameException)
+- **spwn**: [Add extractor](https://github.com/yt-dlp/yt-dlp/commit/26a646abd2f33ddfb7afcb7a416434bd7236feaf) ([#13536](https://github.com/yt-dlp/yt-dlp/issues/13536)) by [doe1080](https://github.com/doe1080)
+- **tv4**: [Support new URL format](https://github.com/yt-dlp/yt-dlp/commit/b4fb1987821e52fe6e8cc8743a5ad29e523f0b95) ([#18254](https://github.com/yt-dlp/yt-dlp/issues/18254)) by [dirkf](https://github.com/dirkf), [dobbelina](https://github.com/dobbelina)
+- **urplay**: [Fix extractor](https://github.com/yt-dlp/yt-dlp/commit/20030aa2bb5af90e9ce505e7eff530f49f8d9ad6) ([#18245](https://github.com/yt-dlp/yt-dlp/issues/18245)) by [LillieH1000](https://github.com/LillieH1000)
+- **xhamster**: [Fix extractor](https://github.com/yt-dlp/yt-dlp/commit/0a59d9c4b443130b73c1853acfd0ab660313add6) ([#18213](https://github.com/yt-dlp/yt-dlp/issues/18213)) by [0xvd](https://github.com/0xvd)
+- **youtube**
+    - [Fix `player_js_variant` extractor-arg](https://github.com/yt-dlp/yt-dlp/commit/4a30f99a1bb1c9d1409e9ee0ce725fc94bee3be5) ([#18247](https://github.com/yt-dlp/yt-dlp/issues/18247)) by [bashonly](https://github.com/bashonly)
+    - [Fix `tv_simply` client extraction](https://github.com/yt-dlp/yt-dlp/commit/2dac3f3f757706cf711f5dd8cef4ef8a8d845575) ([#18199](https://github.com/yt-dlp/yt-dlp/issues/18199)) by [bashonly](https://github.com/bashonly)
+    - [Fix webpage client extraction](https://github.com/yt-dlp/yt-dlp/commit/7d45d62874a90582613c17733d5f8321429f5c46) ([#18196](https://github.com/yt-dlp/yt-dlp/issues/18196)) by [bashonly](https://github.com/bashonly)
+    - [Give clear warnings for gated videos](https://github.com/yt-dlp/yt-dlp/commit/8a9aca7067428e6f51179854f51da86d2c8dfab9) ([#18202](https://github.com/yt-dlp/yt-dlp/issues/18202)) by [bashonly](https://github.com/bashonly)
+    - [Improve player JS debug output](https://github.com/yt-dlp/yt-dlp/commit/78bf75243d089eaa8b827de6f56e8f8816917c4d) ([#18223](https://github.com/yt-dlp/yt-dlp/issues/18223)) by [bashonly](https://github.com/bashonly)
+    - [Try to get muxed m3u8 formats for livestreams](https://github.com/yt-dlp/yt-dlp/commit/1cc573c4f1944a84f96c6ab683a7b1c05c30926d) ([#18251](https://github.com/yt-dlp/yt-dlp/issues/18251)) by [bashonly](https://github.com/bashonly)
+
+#### Downloader changes
+- **fragment**: [Apply downloader options to fragments](https://github.com/yt-dlp/yt-dlp/commit/10200177af0dc881369a5e975138132d15ce8969) ([#18249](https://github.com/yt-dlp/yt-dlp/issues/18249)) by [lonble](https://github.com/lonble)
+
+#### Misc. changes
+- **build**
+    - [Fix macOS build job](https://github.com/yt-dlp/yt-dlp/commit/c404ebb1d95c121005dccef65b551abe3b785cca) ([#18243](https://github.com/yt-dlp/yt-dlp/issues/18243)) by [bashonly](https://github.com/bashonly)
+    - [Mount build volume as read-only in verify step](https://github.com/yt-dlp/yt-dlp/commit/bb55116bcd082c2ea5743e1a5cd466d9fd8ab639) ([#18238](https://github.com/yt-dlp/yt-dlp/issues/18238)) by [bashonly](https://github.com/bashonly)
+    - [Update 7 dependencies](https://github.com/yt-dlp/yt-dlp/commit/0a046790f7f0bbf3b8e8e5d518ed3e1d4f7beb2e) ([#18240](https://github.com/yt-dlp/yt-dlp/issues/18240)) by [dlp-bot](https://github.com/dlp-bot)
+- **ci**: [Use `tar` in Windows challenge tests](https://github.com/yt-dlp/yt-dlp/commit/d6100cdc32f954fcfc4585de3a8208b79b6526ae) ([#18239](https://github.com/yt-dlp/yt-dlp/issues/18239)) by [bashonly](https://github.com/bashonly)
+- **cleanup**: Miscellaneous: [9aefef9](https://github.com/yt-dlp/yt-dlp/commit/9aefef95ee89b43ba9debe676f4d5ca6644ad1c0) by [bashonly](https://github.com/bashonly)
+
+### 2026.12.06
+
+#### Core changes
+- **utils**
+    - [Deprecate `encodeArgument`](https://github.com/yt-dlp/yt-dlp/commit/7b9efbd9a908c2fb4ea983bc5ebb69bcde9c3f35) ([#17621](https://github.com/yt-dlp/yt-dlp/issues/17621)) by [doe1080](https://github.com/doe1080)
+    - [Deprecate `long_to_bytes` and `bytes_to_long`](https://github.com/yt-dlp/yt-dlp/commit/c07411aa7533f96c5d7a31aeb16d92fdfc91022d) ([#17630](https://github.com/yt-dlp/yt-dlp/issues/17630)) by [doe1080](https://github.com/doe1080)
+    - `LenientJSONDecoder`: [Fix error reporting](https://github.com/yt-dlp/yt-dlp/commit/e59e80adb4ed1662b182d81858b734e19fe22918) ([#17840](https://github.com/yt-dlp/yt-dlp/issues/17840)) by [doe1080](https://github.com/doe1080)
+    - `PagedList`: [Fix empty slices](https://github.com/yt-dlp/yt-dlp/commit/573de1547027bf2d432729b7152032a4fd804537) ([#17843](https://github.com/yt-dlp/yt-dlp/issues/17843)) by [doe1080](https://github.com/doe1080)
+    - `fix_xml_ampersands`: [Fix numeric character references](https://github.com/yt-dlp/yt-dlp/commit/38a11b23d70dd6fdf20a25f358e2fa89d0fc601e) ([#17842](https://github.com/yt-dlp/yt-dlp/issues/17842)) by [doe1080](https://github.com/doe1080)
+    - `js_to_json`: [Fix line comment removal](https://github.com/yt-dlp/yt-dlp/commit/0e4dc0b04154d989a81845c4fb77b4eff7bf5c14) ([#17845](https://github.com/yt-dlp/yt-dlp/issues/17845)) by [doe1080](https://github.com/doe1080)
+    - `random_user_agent`: [Bump version range 151-157 => 152-158](https://github.com/yt-dlp/yt-dlp/commit/91171a9d1a749875078cfa20a68be790604da0f7) ([#18100](https://github.com/yt-dlp/yt-dlp/issues/18100)) by [dlp-bot](https://github.com/dlp-bot)
+    - `remove_dot_segments`: [Fix missing leading slashes](https://github.com/yt-dlp/yt-dlp/commit/da452a569fb3d04091468d920f9b9e68512e0373) ([#17937](https://github.com/yt-dlp/yt-dlp/issues/17937)) by [doe1080](https://github.com/doe1080)
+    - `smuggle_url`: [Prevent input data mutation](https://github.com/yt-dlp/yt-dlp/commit/6bc92c0366a06c0b87f05348155243be7a0e2207) ([#17851](https://github.com/yt-dlp/yt-dlp/issues/17851)) by [doe1080](https://github.com/doe1080)
+    - `unified_timestamp`: [Fix AM/PM and timezone parsing](https://github.com/yt-dlp/yt-dlp/commit/72a28cf0ef9e4d7a73af4baaa8c33fce63f6c3a5) ([#17854](https://github.com/yt-dlp/yt-dlp/issues/17854)) by [doe1080](https://github.com/doe1080)
+    - `xpath_element`: [Fix empty XPath list errors](https://github.com/yt-dlp/yt-dlp/commit/0dfab12e758d0b5a72f781b0def3870b6eb90d89) ([#17841](https://github.com/yt-dlp/yt-dlp/issues/17841)) by [doe1080](https://github.com/doe1080)
+
+#### Extractor changes
+- [Calculate aspect ratio for DASH formats using SAR](https://github.com/yt-dlp/yt-dlp/commit/5f19e76f436b515675957dcbf2dd66409e745fa3) ([#17868](https://github.com/yt-dlp/yt-dlp/issues/17868)) by [doe1080](https://github.com/doe1080)
+- [Consider byte ranges when deduplicating formats](https://github.com/yt-dlp/yt-dlp/commit/cb97503d9222e4328f2dfd86e2bca1cb1d31c185) ([#17923](https://github.com/yt-dlp/yt-dlp/issues/17923)) by [doe1080](https://github.com/doe1080)
+- [Fix parsing of ISM timestamp and duration](https://github.com/yt-dlp/yt-dlp/commit/3a80322239eca1951de7d1aa39c507f8fbbaadaf) ([#17862](https://github.com/yt-dlp/yt-dlp/issues/17862)) by [doe1080](https://github.com/doe1080)
+- [Pass HTTP headers when checking formats](https://github.com/yt-dlp/yt-dlp/commit/356d300e44da7dbb3b5616cc5811103da71ac74b) ([#17858](https://github.com/yt-dlp/yt-dlp/issues/17858)) by [doe1080](https://github.com/doe1080)
+- **ebay**: live: [Add extractor](https://github.com/yt-dlp/yt-dlp/commit/80f64ae73acab71cfdc967e4b9c8cfe682abb394) ([#15932](https://github.com/yt-dlp/yt-dlp/issues/15932)) by [doe1080](https://github.com/doe1080)
+- **facebook**
+    - [Fix description extraction when logged-in](https://github.com/yt-dlp/yt-dlp/commit/d284ba0275e4b21f1989bccc154f24cefe662497) ([#18130](https://github.com/yt-dlp/yt-dlp/issues/18130)) by [benitko](https://github.com/benitko)
+    - [Support browser impersonation](https://github.com/yt-dlp/yt-dlp/commit/a27c7d406f6f1fb97a5940c078e06dda0367c539) ([#18170](https://github.com/yt-dlp/yt-dlp/issues/18170)) by [bashonly](https://github.com/bashonly)
+- **mgtv**: [Support share URLs](https://github.com/yt-dlp/yt-dlp/commit/a09bdc57e3f0768240c4475192d1559a52285edd) ([#17224](https://github.com/yt-dlp/yt-dlp/issues/17224)) by [InvalidUsernameException](https://github.com/InvalidUsernameException)
+- **niconico**: [Extract `heatmap`](https://github.com/yt-dlp/yt-dlp/commit/7cc9b9b5426bd979450dee120a0b7a8a8b39027f) ([#17512](https://github.com/yt-dlp/yt-dlp/issues/17512)) by [doe1080](https://github.com/doe1080)
+- **rutube**: [Surface error messages given by the site](https://github.com/yt-dlp/yt-dlp/commit/22d4842c0ff5ea1a7a686d7f3467626cdb6f648d) ([#17579](https://github.com/yt-dlp/yt-dlp/issues/17579)) by [InvalidUsernameException](https://github.com/InvalidUsernameException)
+- **screenrec**: [Fix m3u8 formats extraction](https://github.com/yt-dlp/yt-dlp/commit/7986d4ab8bc6437cad03d20c86013c9c9dc7514b) ([#18132](https://github.com/yt-dlp/yt-dlp/issues/18132)) by [LillieH1000](https://github.com/LillieH1000)
+- **servus**: [Fix DASH formats extraction](https://github.com/yt-dlp/yt-dlp/commit/cf8ce41aae220a49bb23194afb7785059a1aa523) ([#18190](https://github.com/yt-dlp/yt-dlp/issues/18190)) by [bashonly](https://github.com/bashonly)
+- **studyflix**: [Add extractor](https://github.com/yt-dlp/yt-dlp/commit/185c7ac6edf98a09afddb66a2a5f6bc4bf87cb9a) ([#17867](https://github.com/yt-dlp/yt-dlp/issues/17867)) by [LillieH1000](https://github.com/LillieH1000)
+- **whowatch**: [Rework extractor](https://github.com/yt-dlp/yt-dlp/commit/99629786d9e4dc7d7ebc77e9ec46d2a86b06864e) ([#17217](https://github.com/yt-dlp/yt-dlp/issues/17217)) by [doe1080](https://github.com/doe1080)
+- **youtube**
+    - [Add another `web_embedded` fallback](https://github.com/yt-dlp/yt-dlp/commit/29fd6035d06894671b0335471468703578763c31) ([#18188](https://github.com/yt-dlp/yt-dlp/issues/18188)) by [bashonly](https://github.com/bashonly)
+    - [Adjust default player clients](https://github.com/yt-dlp/yt-dlp/commit/7912b5ffb83f2ec6781f7945c295edd493522224) ([#18187](https://github.com/yt-dlp/yt-dlp/issues/18187)) by [bashonly](https://github.com/bashonly)
+    - [Rework player JS handling](https://github.com/yt-dlp/yt-dlp/commit/129be0853796361af82ee5ac3f8b4d8e4905a99f) ([#18135](https://github.com/yt-dlp/yt-dlp/issues/18135)) by [bashonly](https://github.com/bashonly)
+    - [Update ejs to 0.9.0](https://github.com/yt-dlp/yt-dlp/commit/01e25cf591c18dc7561f16eec44debdd7fb85348) ([#18193](https://github.com/yt-dlp/yt-dlp/issues/18193)) by [ashton045](https://github.com/ashton045), [bashonly](https://github.com/bashonly), [dlp-bot](https://github.com/dlp-bot), [Grub4K](https://github.com/Grub4K)
+    - tab: [Support show and course lockups](https://github.com/yt-dlp/yt-dlp/commit/dd60cf8fa3843279fb0286ffdadd60a8da78ffea) ([#18192](https://github.com/yt-dlp/yt-dlp/issues/18192)) by [awss1i](https://github.com/awss1i)
+- **zdf**: channel: [Fix extraction for certain shows](https://github.com/yt-dlp/yt-dlp/commit/92976737e2cbc7a18438c269e2a497815bf95cf6) ([#17963](https://github.com/yt-dlp/yt-dlp/issues/17963)) by [InvalidUsernameException](https://github.com/InvalidUsernameException)
+
+#### Postprocessor changes
+- **ffmpeg**: [Fix `ffprobe` debug label](https://github.com/yt-dlp/yt-dlp/commit/e53630e9d01d039537faadea6d40efe357330adc) ([#17783](https://github.com/yt-dlp/yt-dlp/issues/17783)) by [doe1080](https://github.com/doe1080) (With fixes in [f1e037e](https://github.com/yt-dlp/yt-dlp/commit/f1e037e988d331c9f8cef2c895d53cec542063df) by [bashonly](https://github.com/bashonly))
+
+#### Networking changes
+- **Request Handler**
+    - urllib
+        - [Avoid buffer copies when checking EOF](https://github.com/yt-dlp/yt-dlp/commit/971d8790d0001091ff10f65c575074073d837fa7) ([#17824](https://github.com/yt-dlp/yt-dlp/issues/17824)) by [doe1080](https://github.com/doe1080)
+        - [Close file responses after `read(-1)`](https://github.com/yt-dlp/yt-dlp/commit/6f132dc1cedc22e6349cfb42442b727f3f9a3148) ([#17827](https://github.com/yt-dlp/yt-dlp/issues/17827)) by [doe1080](https://github.com/doe1080)
+        - [Preserve reasons in compressed responses](https://github.com/yt-dlp/yt-dlp/commit/a93088192c70b7c3238d2c7a5f7d786d85aebe59) ([#17828](https://github.com/yt-dlp/yt-dlp/issues/17828)) by [doe1080](https://github.com/doe1080)
+        - [Remove `Authorization` header on HTTP redirect](https://github.com/yt-dlp/yt-dlp/commit/74783ff0fa868813bbecce7f9ba6e1c964e4ca8d) ([#18175](https://github.com/yt-dlp/yt-dlp/issues/18175)) by [bashonly](https://github.com/bashonly) (With fixes in [6ec0efa](https://github.com/yt-dlp/yt-dlp/commit/6ec0efa13776281ec417469a220a102d0dc8d529))
+        - [Remove `Proxy-Authorization` header on HTTP redirect](https://github.com/yt-dlp/yt-dlp/commit/2cae166fe498a2eddf93ce2b363cc171f40612ea) ([#18179](https://github.com/yt-dlp/yt-dlp/issues/18179)) by [bashonly](https://github.com/bashonly)
+        - [Simplify connection setup](https://github.com/yt-dlp/yt-dlp/commit/c94b12cfca51865df354335706c0db0a7983e2c9) ([#17816](https://github.com/yt-dlp/yt-dlp/issues/17816)) by [doe1080](https://github.com/doe1080)
+    - websockets: [Fix connection context handling](https://github.com/yt-dlp/yt-dlp/commit/f78716ab9804086ea2c24af78f898ed04c63e4e8) ([#17793](https://github.com/yt-dlp/yt-dlp/issues/17793)) by [doe1080](https://github.com/doe1080)
+
+#### Misc. changes
+- **build**
+    - [Downgrade PyInstaller to 6.22.0 for win32](https://github.com/yt-dlp/yt-dlp/commit/d305c58e7209b36465811551ee2fa0c5ff9ca669) ([#18158](https://github.com/yt-dlp/yt-dlp/issues/18158)) by [bashonly](https://github.com/bashonly)
+    - [Update 12 dependencies](https://github.com/yt-dlp/yt-dlp/commit/01e0f23ea7176349d62845f32a6e06a8974bfa27) ([#18099](https://github.com/yt-dlp/yt-dlp/issues/18099)) by [dlp-bot](https://github.com/dlp-bot)
+- **ci**
+    - [Bump zizmorcore/zizmor-action v0.8.1 => v0.9.2](https://github.com/yt-dlp/yt-dlp/commit/3345986010358b98f4f702db4ee530aa5d2fd9dc) ([#18098](https://github.com/yt-dlp/yt-dlp/issues/18098)) by [dlp-bot](https://github.com/dlp-bot)
+    - [Cleanup](https://github.com/yt-dlp/yt-dlp/commit/5c5fdc15fae8003466ec2e863474f098b8b68b9d) ([#18155](https://github.com/yt-dlp/yt-dlp/issues/18155)) by [bashonly](https://github.com/bashonly)
+    - [Remove CodeQL](https://github.com/yt-dlp/yt-dlp/commit/7793ef4fa16aa8b8e895f5319eabe3be53e1a6bc) ([#18105](https://github.com/yt-dlp/yt-dlp/issues/18105)) by [bashonly](https://github.com/bashonly)
+- **cleanup**
+    - [Deprecate `compat_etree_fromstring`](https://github.com/yt-dlp/yt-dlp/commit/9370822e3be8bbc60961722f1e75a3781095eca4) ([#17625](https://github.com/yt-dlp/yt-dlp/issues/17625)) by [doe1080](https://github.com/doe1080)
+    - [Simplify exception reraising](https://github.com/yt-dlp/yt-dlp/commit/3b969ea45e84a929b81bb1ffaf5f553016af155e) ([#17810](https://github.com/yt-dlp/yt-dlp/issues/17810)) by [doe1080](https://github.com/doe1080)
+- **docs**: [Add a security policy](https://github.com/yt-dlp/yt-dlp/commit/d72808cbcc05abf36a4090c07b5bcbc1e7eaae4e) ([#18145](https://github.com/yt-dlp/yt-dlp/issues/18145)) by [bashonly](https://github.com/bashonly)
+
 ### 2026.11.23
 
 #### Core changes

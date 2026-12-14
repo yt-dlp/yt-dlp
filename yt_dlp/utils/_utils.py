@@ -1723,11 +1723,12 @@ def shell_quote(args, *, shell=False):
 def smuggle_url(url, data):
     """ Pass additional data in a URL for internal use. """
 
-    url, idata = unsmuggle_url(url, {})
-    data.update(idata)
-    sdata = urllib.parse.urlencode(
-        {'__youtubedl_smuggle': json.dumps(data)})
-    return url + '#' + sdata
+    url, url_data = unsmuggle_url(url, {})
+    fragment = urllib.parse.urlencode({
+        '__youtubedl_smuggle': json.dumps({**url_data, **data}),
+    })
+
+    return f'{url}#{fragment}'
 
 
 def unsmuggle_url(smug_url, default=None):
@@ -2603,12 +2604,14 @@ def urlencode_postdata(*args, **kargs):
 
 
 @partial_application
-def update_url(url, *, query_update=None, **kwargs):
+def update_url(url, *, query_update=None, safe='', **kwargs):
     """Replace URL components specified by kwargs
        @param url           str or parse url tuple
        @param query_update  update query
+       @param safe          characters not percent-encoded in query, requires non-empty query_update
        @returns             str
     """
+    assert query_update or not safe, 'safe requires query_update'
     if isinstance(url, str):
         if not kwargs and not query_update:
             return url
@@ -2619,13 +2622,13 @@ def update_url(url, *, query_update=None, **kwargs):
         kwargs['query'] = urllib.parse.urlencode({
             **urllib.parse.parse_qs(url.query),
             **query_update,
-        }, True)
+        }, True, safe)
     return urllib.parse.urlunparse(url._replace(**kwargs))
 
 
 @partial_application
-def update_url_query(url, query):
-    return update_url(url, query_update=query)
+def update_url_query(url, query, *, safe=''):
+    return update_url(url, query_update=query, safe=safe)
 
 
 def _multipart_encode_impl(data, boundary):
@@ -2719,10 +2722,6 @@ def merge_dicts(*dicts):
                     or (isinstance(v, str) and merged[k] == '')):
                 merged[k] = v
     return merged
-
-
-def encode_compat_str(string, encoding=preferredencoding(), errors='strict'):
-    return string if isinstance(string, str) else str(string, encoding, errors)
 
 
 US_RATINGS = {
@@ -2907,14 +2906,17 @@ STR_FORMAT_RE_TMPL = r'''(?x)
 STR_FORMAT_TYPES = 'diouxXeEfFgGcrsa'
 
 
+@partial_application
 def limit_length(s, length):
-    """ Add ellipses to overly long strings """
-    if s is None:
-        return None
-    ELLIPSES = '...'
-    if len(s) > length:
-        return s[:length - len(ELLIPSES)] + ELLIPSES
-    return s
+    """Limit string length, including the ellipsis."""
+    if s is None or len(s) <= length:
+        return s
+
+    ellipsis = '...'
+    prefix_length = length - len(ellipsis)
+    if prefix_length <= 0:
+        return ellipsis[:max(0, length)]
+    return s[:prefix_length] + ellipsis
 
 
 def version_tuple(v, *, lenient=False):
@@ -4475,7 +4477,7 @@ def rot47(s):
 
 def parse_m3u8_attributes(attrib):
     info = {}
-    for (key, val) in re.findall(r'(?P<key>[A-Z0-9-]+)=(?P<val>"[^"]+"|[^",]+)(?:,|$)', attrib):
+    for (key, val) in re.findall(r'(?P<key>[A-Z0-9-]+)=(?P<val>"[^"]*"|[^",]+)(?:,|$)', attrib):
         if val.startswith('"'):
             val = val[1:-1]
         info[key] = val
