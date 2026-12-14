@@ -87,6 +87,7 @@ class URPlayProgramIE(InfoExtractor):
             **metadata,
         }
 
+
 class URPlaySerieIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?urplay\.se/serie/(?P<id>[0-9]+)'
     _GEO_COUNTRIES = ['SE']
@@ -103,7 +104,7 @@ class URPlaySerieIE(InfoExtractor):
             'upload_date': '20191119',
         },
     },
-    {
+        {
         'url': 'https://urplay.se/serie/203714-ur-samtiden-livet-universum-och-rymdens-markliga-musik',
         'playlist_mincount': 2,
         'info_dict': {
@@ -123,7 +124,7 @@ class URPlaySerieIE(InfoExtractor):
         metadata = self._search_json_ld(webpage, serie_id, expected_type='VideoObject', fatal=False)
 
         episodes = self._download_json(
-                f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
+            f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
 
         def _entries():
             for episode in episodes:
@@ -143,4 +144,3 @@ class URPlaySerieIE(InfoExtractor):
             'entries': _entries(),
             **metadata,
         }
-
