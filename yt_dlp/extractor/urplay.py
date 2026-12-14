@@ -102,6 +102,18 @@ class URPlaySerieIE(InfoExtractor):
             'timestamp': 1574125200,
             'upload_date': '20191119',
         },
+    },
+    {
+        'url': 'https://urplay.se/serie/203714-ur-samtiden-livet-universum-och-rymdens-markliga-musik',
+        'playlist_mincount': 2,
+        'info_dict': {
+            'id': '203714',
+            'title': 'UR Samtiden - Livet, universum och rymdens märkliga musik : Häpnadsväckande fakta om universum',
+            'description': 'md5:ea2e7764f178778dd8ff77587981fe29',
+            'duration': 2082,
+            'timestamp': 1513292400,
+            'upload_date': '20171214',
+        },
     }]
 
     def _real_extract(self, url):
