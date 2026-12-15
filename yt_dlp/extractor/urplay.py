@@ -92,7 +92,9 @@ class URPlaySerieIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?urplay\.se/serie/(?P<id>[0-9]+)'
     _GEO_COUNTRIES = ['SE']
     _GEO_BYPASS = False
-    _TESTS = [{
+    _TESTS = [
+    # No Seasons
+    {
         'url': 'https://urplay.se/serie/214842-ur-samtiden-vem-ar-du',
         'playlist_mincount': 4,
         'info_dict': {
@@ -104,7 +106,8 @@ class URPlaySerieIE(InfoExtractor):
             'upload_date': '20191119',
         },
     },
-        {
+    # No Seasons
+    {
         'url': 'https://urplay.se/serie/203714-ur-samtiden-livet-universum-och-rymdens-markliga-musik',
         'playlist_mincount': 2,
         'info_dict': {
@@ -114,6 +117,19 @@ class URPlaySerieIE(InfoExtractor):
             'duration': 2082,
             'timestamp': 1513292400,
             'upload_date': '20171214',
+        },
+    },
+    # Seasons
+    {
+        'url': 'https://urplay.se/serie/234383-studio-65',
+        'playlist_mincount': 130,
+        'info_dict': {
+            'id': '234383',
+            'title': 'Studio 65 : Ge fest och dans en chans',
+            'description': 'md5:f21525cec837e7c7ad5c6c85703182ea',
+            'duration': 1711,
+            'timestamp': 1717545600,
+            'upload_date': '20240605',
         },
     }]
 
