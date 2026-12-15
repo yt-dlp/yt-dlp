@@ -139,23 +139,24 @@ class URPlaySerieIE(InfoExtractor):
         webpage = self._download_webpage(url, serie_id, fatal=False) or ''
         metadata = self._search_json_ld(webpage, serie_id, expected_type='VideoObject', fatal=False)
 
-        episodes = self._download_json(
-            f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
+        serie = self._download_json(
+            f'https://metadata.ur.se/products/{serie_id}.json', serie_id)
 
-        def _entries():
-            for episode in episodes:
-                yield {
-                    '_type': 'url',
-                    'id': str(episode['id']),
+        _entries = []
+        if 'packagesuperseries' in serie['relations']:
+            for season_id in serie['relations']['packagesuperseries'][0]['product']['relation_haspart']:
+                episodes = self._download_json(
+                    f'https://urplay.se/api/v1/season_episodes?seriesId={season_id}', serie_id)['accessibleEpisodes']
+                for episode in episodes:
+                    _entries.append(self.url_result(
                     # Python 3.11 doesn't allow same quotes inside f-string
-                    'url': f'https://urplay.se{episode["link"]}',
-                    'extractor': URPlayIE.IE_NAME,
-                    'extractor_key': URPlayIE.ie_key(),
-                }
+                    f'https://urplay.se{episode["link"]}', URPlayIE, str(episode['id'])))
+        else:
+            episodes = self._download_json(
+                f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
+            for episode in episodes:
+                _entries.append(self.url_result(
+                    # Python 3.11 doesn't allow same quotes inside f-string
+                    f'https://urplay.se{episode["link"]}', URPlayIE, str(episode['id'])))
 
-        return {
-            '_type': 'playlist',
-            'id': serie_id,
-            'entries': _entries(),
-            **metadata,
-        }
+        return self.playlist_result(_entries, serie_id, **metadata)
