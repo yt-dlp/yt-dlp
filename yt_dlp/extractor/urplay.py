@@ -126,28 +126,25 @@ class URPlaySerieIE(InfoExtractor):
 
     def _real_extract(self, url):
         serie_id = self._match_id(url)
-
         webpage = self._download_webpage(url, serie_id, fatal=False) or ''
-
         serie = self._download_json(
             f'https://metadata.ur.se/products/{serie_id}.json', serie_id)
 
         _entries = []
-        if 'packagesuperseries' in serie['relations']:
-            for season_id in serie['relations']['packagesuperseries'][0]['product']['relation_haspart']:
-                episodes = self._download_json(
-                    f'https://urplay.se/api/v1/season_episodes?seriesId={season_id}', serie_id)['accessibleEpisodes']
-                for episode in episodes:
-                    _entries.append(self.url_result(
-                    # Python 3.11 doesn't allow same quotes inside f-string
-                    f'https://urplay.se{episode["link"]}', URPlayIE, str(episode['id'])))
-        else:
-            episodes = self._download_json(
-                f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes']
+        def _episodes(episodes):
             for episode in episodes:
                 _entries.append(self.url_result(
                     # Python 3.11 doesn't allow same quotes inside f-string
                     f'https://urplay.se{episode["link"]}', URPlayIE, str(episode['id'])))
+
+        if 'packagesuperseries' in serie['relations']:
+            for season_id in serie['relations']['packagesuperseries'][0]['product']['relation_haspart']:
+                _episodes(self._download_json(
+                    f'https://urplay.se/api/v1/season_episodes?seriesId={season_id}', serie_id)['accessibleEpisodes'])
+        else:
+            _episodes(self._download_json(
+                f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes'])
+
 
         return self.playlist_result(
             _entries,
