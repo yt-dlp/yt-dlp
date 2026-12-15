@@ -99,11 +99,8 @@ class URPlaySerieIE(InfoExtractor):
         'playlist_mincount': 4,
         'info_dict': {
             'id': '214842',
-            'title': 'UR Samtiden - Vem är du? : Klassificering och identitet',
-            'description': 'md5:6747f9bb10067bed2f0e2c77d0ea30c1',
-            'duration': 384,
-            'timestamp': 1574125200,
-            'upload_date': '20191119',
+            'title': 'UR Samtiden - Vem är du?',
+            'description': 'md5:75cf4fe23fb57ad8494ed58d24f5dcbb',
         },
     },
     # No Seasons
@@ -112,24 +109,18 @@ class URPlaySerieIE(InfoExtractor):
         'playlist_mincount': 2,
         'info_dict': {
             'id': '203714',
-            'title': 'UR Samtiden - Livet, universum och rymdens märkliga musik : Häpnadsväckande fakta om universum',
-            'description': 'md5:ea2e7764f178778dd8ff77587981fe29',
-            'duration': 2082,
-            'timestamp': 1513292400,
-            'upload_date': '20171214',
+            'title': 'UR Samtiden - Livet, universum och rymdens märkliga musik',
+            'description': 'md5:3124b3528e3b8319442a0a40d4ed745b',
         },
     },
     # Seasons
     {
         'url': 'https://urplay.se/serie/234383-studio-65',
-        'playlist_mincount': 130,
+        'playlist_mincount': 133,
         'info_dict': {
             'id': '234383',
-            'title': 'Studio 65 : Ge fest och dans en chans',
-            'description': 'md5:f21525cec837e7c7ad5c6c85703182ea',
-            'duration': 1711,
-            'timestamp': 1717545600,
-            'upload_date': '20240605',
+            'title': 'Studio 65',
+            'description': 'md5:3f56ee4bcac00a7530876737280f615c',
         },
     }]
 
@@ -137,7 +128,6 @@ class URPlaySerieIE(InfoExtractor):
         serie_id = self._match_id(url)
 
         webpage = self._download_webpage(url, serie_id, fatal=False) or ''
-        metadata = self._search_json_ld(webpage, serie_id, expected_type='VideoObject', fatal=False)
 
         serie = self._download_json(
             f'https://metadata.ur.se/products/{serie_id}.json', serie_id)
@@ -159,4 +149,8 @@ class URPlaySerieIE(InfoExtractor):
                     # Python 3.11 doesn't allow same quotes inside f-string
                     f'https://urplay.se{episode["link"]}', URPlayIE, str(episode['id'])))
 
-        return self.playlist_result(_entries, serie_id, **metadata)
+        return self.playlist_result(
+            _entries,
+            serie_id,
+            self._og_search_title(webpage),
+            self._og_search_description(webpage))
