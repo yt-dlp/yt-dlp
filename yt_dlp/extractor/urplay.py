@@ -93,36 +93,36 @@ class URPlaySerieIE(InfoExtractor):
     _GEO_COUNTRIES = ['SE']
     _GEO_BYPASS = False
     _TESTS = [
-    # No Seasons
-    {
-        'url': 'https://urplay.se/serie/214842-ur-samtiden-vem-ar-du',
-        'playlist_mincount': 4,
-        'info_dict': {
-            'id': '214842',
-            'title': 'UR Samtiden - Vem är du?',
-            'description': 'md5:75cf4fe23fb57ad8494ed58d24f5dcbb',
+        # No Seasons
+        {
+            'url': 'https://urplay.se/serie/214842-ur-samtiden-vem-ar-du',
+            'playlist_mincount': 4,
+            'info_dict': {
+                'id': '214842',
+                'title': 'UR Samtiden - Vem är du?',
+                'description': 'md5:75cf4fe23fb57ad8494ed58d24f5dcbb',
+            },
         },
-    },
-    # No Seasons
-    {
-        'url': 'https://urplay.se/serie/203714-ur-samtiden-livet-universum-och-rymdens-markliga-musik',
-        'playlist_mincount': 2,
-        'info_dict': {
-            'id': '203714',
-            'title': 'UR Samtiden - Livet, universum och rymdens märkliga musik',
-            'description': 'md5:3124b3528e3b8319442a0a40d4ed745b',
+        # No Seasons
+        {
+            'url': 'https://urplay.se/serie/203714-ur-samtiden-livet-universum-och-rymdens-markliga-musik',
+            'playlist_mincount': 2,
+            'info_dict': {
+                'id': '203714',
+                'title': 'UR Samtiden - Livet, universum och rymdens märkliga musik',
+                'description': 'md5:3124b3528e3b8319442a0a40d4ed745b',
+            },
         },
-    },
-    # Seasons
-    {
-        'url': 'https://urplay.se/serie/234383-studio-65',
-        'playlist_mincount': 133,
-        'info_dict': {
-            'id': '234383',
-            'title': 'Studio 65',
-            'description': 'md5:3f56ee4bcac00a7530876737280f615c',
-        },
-    }]
+        # Seasons
+        {
+            'url': 'https://urplay.se/serie/234383-studio-65',
+            'playlist_mincount': 133,
+            'info_dict': {
+                'id': '234383',
+                'title': 'Studio 65',
+                'description': 'md5:3f56ee4bcac00a7530876737280f615c',
+            },
+        }]
 
     def _real_extract(self, url):
         serie_id = self._match_id(url)
@@ -131,6 +131,7 @@ class URPlaySerieIE(InfoExtractor):
             f'https://metadata.ur.se/products/{serie_id}.json', serie_id)
 
         _entries = []
+
         def _episodes(episodes):
             for episode in episodes:
                 _entries.append(self.url_result(
@@ -144,7 +145,6 @@ class URPlaySerieIE(InfoExtractor):
         else:
             _episodes(self._download_json(
                 f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes'])
-
 
         return self.playlist_result(
             _entries,
