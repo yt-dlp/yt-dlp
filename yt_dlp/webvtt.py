@@ -169,6 +169,7 @@ class Magic(HeaderBlock):
     @classmethod
     def __parse_tsmap(cls, parser):
         parser = parser.child()
+        local = mpegts = None
 
         while True:
             m = parser.consume(cls._REGEX_TSMAP_LOCAL)
