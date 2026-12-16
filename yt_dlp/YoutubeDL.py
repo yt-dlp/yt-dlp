@@ -1206,15 +1206,11 @@ class YoutubeDL:
             self.report_warning(msg)
 
     def _parse_outtmpl(self):
-        sanitize = IDENTITY
-        if self.params.get('restrictfilenames'):  # Remove spaces in the default template
-            sanitize = lambda x: x.replace(' - ', ' ').replace(' ', '-')
-
         outtmpl = self.params.setdefault('outtmpl', {})
         if not isinstance(outtmpl, dict):
             self.params['outtmpl'] = outtmpl = {'default': outtmpl}
 
-        for type_, template in self.params['outtmpl'].items():
+        for type_, template in outtmpl.items():
             # Silence deprecation warning if user passed the future compat opt
             if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
                 break
@@ -1240,6 +1236,10 @@ class YoutubeDL:
                     'inconsistent behavior. In future versions, .%(ext)s may be automatically '
                     'suffixed to any such output template where it is missing')
                 break
+
+        sanitize = IDENTITY
+        if self.params.get('restrictfilenames'):  # Remove spaces in the default template
+            sanitize = lambda x: x.replace(' - ', ' ').replace(' ', '-')
 
         outtmpl.update({k: sanitize(v) for k, v in DEFAULT_OUTTMPL.items() if outtmpl.get(k) is None})
 
