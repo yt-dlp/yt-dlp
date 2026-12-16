@@ -207,7 +207,7 @@ class SVTPlayIE(SVTBaseIE):
         },
         'params': {'skip_download': 'dash fragment too small'},
     }, {
-        # Clip, short url
+        # Clip, protocol url
         'url': 'svt:KkAkXGY',
         'info_dict': {
             'id': 'KkAkXGY',
@@ -278,7 +278,6 @@ class SVTPlayIE(SVTBaseIE):
     }, {
         # SVT Barn video
         'url': 'https://www.svtbarn.se/lilla-aktuellt-och-lilla-aktuellt-skola/de-far-ny-hockeyserie/eakgJ6A',
-        'md5': 'asdf',
         'info_dict': {
             'id': 'eakgJ6A',
             'ext': 'mp4',
