@@ -1220,15 +1220,24 @@ class YoutubeDL:
             self.params['outtmpl'] = outtmpl = {'default': outtmpl}
 
         for type_, template in self.params['outtmpl'].items():
+            # Silence deprecation warning if user passed the future compat opt
             if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
                 break
+            # Support -o -
+            if type_ == 'default' and template == '-':
+                continue
+            # Preserve intended behavior of `-o "thumbnail:"`, etc
             if not template:
-                # Preserve intended behavior for `-o "thumbnail:"`, etc
                 continue
+            # We can skip this one since a file extension is always forced for infojson, etc
             if OUTTMPL_TYPES.get(type_) is not None:
-                # We can skip this one since a file extension is always forced for infojson, etc
                 continue
-            if not template.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
+            # Is it a properly written output template?
+            if template.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
+                continue
+            # Finally, for backwards compat check if the template ends w/ an allowed hardcoded ext
+            _, sep, hardcoded_ext = template.rpartition('.')
+            if not sep or hardcoded_ext not in _UnsafeExtensionError.ALLOWED_EXTENSIONS:
                 type_desc = 'general' if type_ == 'default' else f'non-empty {type_}'
                 self.deprecated_feature(
                     f'Usage of a {type_desc} output template that does not end with .%(ext)s is '
