@@ -1220,6 +1220,8 @@ class YoutubeDL:
             self.params['outtmpl'] = outtmpl = {'default': outtmpl}
 
         for type_, template in self.params['outtmpl'].items():
+            if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
+                break
             if OUTTMPL_TYPES.get(type_) is not None:
                 # We can skip this one since a file extension is always forced for infojson, etc
                 continue
