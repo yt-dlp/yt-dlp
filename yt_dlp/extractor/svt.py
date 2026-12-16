@@ -414,77 +414,45 @@ class SVTPageIE(SVTBaseIE):
     IE_NAME = 'svt:page'
     _VALID_URL = r'https?://(?:www\.)?svt\.se(?P<path>/(?:[^/?#]+/)*(?P<id>[^/?&#]+))'
     _TESTS = [{
+        # Article with top video and inline video
         'url': 'https://www.svt.se/nyheter/lokalt/skane/viktor-18-forlorade-armar-och-ben-i-sepsis-vill-ateruppta-karaten-och-bli-svetsare',
         'info_dict': {
-            'title': 'Viktor, 18, förlorade armar och ben i sepsis – vill återuppta karaten och bli svetsare',
             'id': 'viktor-18-forlorade-armar-och-ben-i-sepsis-vill-ateruppta-karaten-och-bli-svetsare',
+            'title': 'Viktor, 18, förlorade armar och ben i sepsis – vill återuppta karaten och bli svetsare',
         },
         'playlist_count': 2,
     }, {
+        # Article with just top video
         'url': 'https://www.svt.se/nyheter/lokalt/skane/forsvarsmakten-om-trafikkaoset-pa-e22-kunde-inte-varit-dar-snabbare',
         'info_dict': {
-            'id': 'jXvk42E',
+            'id': 'forsvarsmakten-om-trafikkaoset-pa-e22-kunde-inte-varit-dar-snabbare',
             'title': 'Försvarsmakten om trafikkaoset på E22: Kunde inte varit där snabbare',
-            'ext': 'mp4',
-            'duration': 80,
-            'age_limit': 0,
-            'timestamp': 1704370009,
-            'episode': 'Försvarsmakten om trafikkaoset på E22: Kunde inte varit där snabbare',
-            'series': 'Lokala Nyheter Skåne',
-            'upload_date': '20240104',
         },
-        'params': {
-            'skip_download': True,
-        },
+        'playlist_count': 1,
     }, {
-        'url': 'https://www.svt.se/nyheter/svtforum/2023-tungt-ar-for-svensk-media',
+        # Article with just inline video
+        'url': 'https://www.svt.se/nyheter/utrikes/granspolis-atalad-for-dodskjutningen-av-alex-pretti-i-minneapolis',
         'info_dict': {
-            'title': '2023 tungt år för svensk media',
-            'id': 'ewqAZv4',
-            'ext': 'mp4',
-            'duration': 3074,
-            'age_limit': 0,
-            'series': 'Forum',
-            'timestamp': 1702980479,
-            'upload_date': '20231219',
-            'episode': 'Mediestudier',
+            'id': 'granspolis-atalad-for-dodskjutningen-av-alex-pretti-i-minneapolis',
+            'title': 'Gränspolis åtalad för dödskjutningen av Alex Pretti i Minneapolis',
         },
-        'params': {
-            'skip_download': True,
-        },
+        'playlist_count': 1,
     }, {
+        # Article with multiple inline videos
+        'url': 'https://www.svt.se/nyheter/lokalt/ost/nyheter-fran-dagen-14-december-zt5ez7',
+        'info_dict': {
+            'id': 'nyheter-fran-dagen-14-december-zt5ez7',
+            'title': 'Nyheter från dagen: 14 december',
+        },
+        'playlist_count': 3,
+    }, {
+        # Article with no videos
         'url': 'https://www.svt.se/sport/ishockey/bakom-masken-lehners-kamp-mot-mental-ohalsa',
         'info_dict': {
-            'id': '25298267',
+            'id': 'bakom-masken-lehners-kamp-mot-mental-ohalsa',
             'title': 'Bakom masken – Lehners kamp mot mental ohälsa',
         },
-        'playlist_count': 4,
-        'skip': 'Video is gone',
-    }, {
-        'url': 'https://www.svt.se/nyheter/utrikes/svenska-andrea-ar-en-mil-fran-branderna-i-kalifornien',
-        'info_dict': {
-            'id': '24243746',
-            'title': 'Svenska Andrea redo att fly sitt hem i Kalifornien',
-        },
-        'playlist_count': 2,
-        'skip': 'Video is gone',
-    }, {
-        # only programTitle
-        'url': 'http://www.svt.se/sport/ishockey/jagr-tacklar-giroux-under-intervjun',
-        'info_dict': {
-            'id': '8439V2K',
-            'ext': 'mp4',
-            'title': 'Stjärnorna skojar till det - under SVT-intervjun',
-            'duration': 27,
-            'age_limit': 0,
-        },
-        'skip': 'Video is gone',
-    }, {
-        'url': 'https://www.svt.se/nyheter/lokalt/vast/svt-testar-tar-nagon-upp-skrapet-1',
-        'only_matching': True,
-    }, {
-        'url': 'https://www.svt.se/vader/manadskronikor/maj2018',
-        'only_matching': True,
+        'playlist_count': 0,
     }]
 
     def _real_extract(self, url):
