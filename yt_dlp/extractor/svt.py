@@ -487,10 +487,6 @@ class SVTPageIE(SVTBaseIE):
         'only_matching': True,
     }]
 
-    @classmethod
-    def suitable(cls, url):
-        return False if SVTPlayIE.suitable(url) else super().suitable(url)
-
     def _real_extract(self, url):
         display_id = self._match_id(url)
 
