@@ -4546,6 +4546,20 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     'release_date': release_date,
                     'release_year': int_or_none(release_year),
                 })
+            yt_music_thumbnail_url = traverse_obj(initial_sdcr, (
+                'items', ..., 'itemSectionRenderer', 'contents', ...,
+                'cardViewModel', 'background', 'heroCardBackgroundViewModel',
+                'image', 'sources', ..., 'url', {url_or_none}, any)) or traverse_obj(initial_sdcr, (
+                    'items', ..., 'horizontalCardListRenderer', 'cards', ...,
+                    'videoAttributeViewModel', 'image', 'sources', ...,
+                    'url', {url_or_none}, any))
+            thumbnail_size = int_or_none(self._configuration_arg('ytm_thumb_size', [''])[0], default=720)
+            if yt_music_thumbnail_url:
+                yt_music_thumbnail_url += f'=s{thumbnail_size}'  # set thumbnail size
+                info['thumbnails'].append({
+                    'url': yt_music_thumbnail_url,
+                    'preference': 1,
+                })
 
         COMMENTS_SECTION_IDS = ('comment-item-section', 'engagement-panel-comments-section')
         info['comment_count'] = traverse_obj(initial_data, (
