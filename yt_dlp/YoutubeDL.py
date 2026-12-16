@@ -820,17 +820,8 @@ class YoutubeDL:
                 'Set the LC_ALL environment variable to fix this.')
             self.params['restrictfilenames'] = True
 
+        # Note: this must be after params['compat_opts'] is ensured and restrictfilenames is forced
         self._parse_outtmpl()
-        for type_, outtmpl in self.params['outtmpl'].items():
-            if OUTTMPL_TYPES.get(type_) is not None:
-                continue
-            if not outtmpl.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
-                self.deprecated_feature(
-                    f'Usage of {"an" if type_ == "default" else "a " + str(type_)} output template '
-                    'that does not end with .%(ext)s is deprecated and can cause security problems '
-                    'or inconsistent behavior. Future versions may automatically append .%(ext)s '
-                    'to any such output template')
-                break
 
         # Creating format selector here allows us to catch syntax errors before the extraction
         self.format_selector = (
@@ -1227,6 +1218,23 @@ class YoutubeDL:
         outtmpl = self.params.setdefault('outtmpl', {})
         if not isinstance(outtmpl, dict):
             self.params['outtmpl'] = outtmpl = {'default': outtmpl}
+
+        for type_, template in self.params['outtmpl'].items():
+            if OUTTMPL_TYPES.get(type_) is not None:
+                # We can skip this one since a file extension is always forced for infojson, etc
+                continue
+            if template is None:
+                # Passing None as an outtmpl value is unsupported, but the previous behavior was to
+                # replace None with the default outtmpl (if available), so preserve backwards compat
+                continue
+            if not template.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
+                self.deprecated_feature(
+                    f'Usage of {"an" if type_ == "default" else "a " + str(type_)} output template '
+                    'that does not end with .%(ext)s is deprecated and can cause security problems '
+                    'or inconsistent behavior. Future versions may automatically append .%(ext)s '
+                    'to any such output template')
+                break
+
         outtmpl.update({k: sanitize(v) for k, v in DEFAULT_OUTTMPL.items() if outtmpl.get(k) is None})
 
     def get_output_path(self, dir_type='', filename=None):
