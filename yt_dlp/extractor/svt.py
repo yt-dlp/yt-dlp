@@ -17,7 +17,7 @@ from ..utils.traversal import (
 
 class SVTPlayIE(InfoExtractor):
     IE_NAME = 'svt:play'
-    IE_DESC = 'SVT Play and Öppet arkiv'
+    IE_DESC = 'SVT Play and SVT Barn'
     _VALID_URL = r'''(?x)
                     (?:
                         (?P<is_svt_proto>svt:)|
