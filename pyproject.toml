@@ -83,7 +83,7 @@ pin = [
 pin-curl-cffi = [
     "certifi==2026.11.20 ; implementation_name == 'cpython'",
     "cffi==2.1.1 ; implementation_name == 'cpython'",
-    "curl-cffi==0.17.0 ; implementation_name == 'cpython'",
+    "curl-cffi==0.17.1 ; implementation_name == 'cpython'",
     "pycparser==3.12 ; implementation_name == 'cpython'",
 ]
 pin-secretstorage = [
