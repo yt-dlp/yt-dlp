@@ -1222,19 +1222,19 @@ class YoutubeDL:
         for type_, template in self.params['outtmpl'].items():
             if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
                 break
+            if not template:
+                # Preserve intended behavior for `-o "thumbnail:"`, etc
+                continue
             if OUTTMPL_TYPES.get(type_) is not None:
                 # We can skip this one since a file extension is always forced for infojson, etc
                 continue
-            if template is None:
-                # Passing None as an outtmpl value is unsupported, but the previous behavior was to
-                # replace None with the default outtmpl (if available), so preserve backwards compat
-                continue
             if not template.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
+                type_desc = 'general' if type_ == 'default' else f'non-empty {type_}'
                 self.deprecated_feature(
-                    f'Usage of {"an" if type_ == "default" else "a " + str(type_)} output template '
-                    'that does not end with .%(ext)s is deprecated and can cause security problems '
-                    'or inconsistent behavior. Future versions may automatically append .%(ext)s '
-                    'to any such output template')
+                    f'Usage of a {type_desc} output template that does not end with .%(ext)s is '
+                    'not supported because it will bypass important security checks and lead to '
+                    'inconsistent behavior. In future versions, .%(ext)s may be automatically '
+                    'suffixed to any such output template where it missing')
                 break
 
         outtmpl.update({k: sanitize(v) for k, v in DEFAULT_OUTTMPL.items() if outtmpl.get(k) is None})
