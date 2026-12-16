@@ -1205,11 +1205,6 @@ class YoutubeDL:
         else:
             self.report_warning(msg)
 
-    def parse_outtmpl(self):
-        self.deprecation_warning('"YoutubeDL.parse_outtmpl" is deprecated and may be removed in a future version')
-        self._parse_outtmpl()
-        return self.params['outtmpl']
-
     def _parse_outtmpl(self):
         sanitize = IDENTITY
         if self.params.get('restrictfilenames'):  # Remove spaces in the default template
