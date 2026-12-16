@@ -1474,7 +1474,7 @@ The current default template is `%(title)s [%(id)s].%(ext)s`.
 
 In some cases, you don't want special characters such as 中, spaces, or &, such as when transferring the downloaded filename to a Windows system or the filename through an 8bit-unsafe channel. In these cases, add the `--restrict-filenames` flag to get a shorter title.
 
-**Deprecation warning**: Usage of a non-empty template that does not end with `.%(ext)s` is not supported for the general output template as well as the `chapter`, `subtitle`, `thumbnail`, `link`, `pl_video`, and `pl_thumbnail` output templates. This is because an output template that doesn't end in `.%(ext)s` will bypass important security checks and lead to inconsistent behavior. In future versions, `.%(ext)s` may be automatically suffixed to any such output template where it is missing. To silence the deprecation warning, you can use `--compat-options allow-unsafe-outtmpl-without-ext`
+**Deprecation warning**: Usage of a non-empty template that does not end with `.%(ext)s` is not supported for the general output template as well as the `chapter`, `subtitle`, `thumbnail`, `link`, `pl_video`, and `pl_thumbnail` output templates. (The only exception is usage of `-` in the general output template for stdout.) This is because an output template that doesn't end in `.%(ext)s` will bypass important security checks and lead to inconsistent behavior. In future versions, `.%(ext)s` may be automatically suffixed to any such output template where it is missing. To silence the deprecation warning, you can use `--compat-options allow-unsafe-outtmpl-without-ext`
 
 #### Output template examples
 
