@@ -483,7 +483,6 @@ class SVTPageIE(SVTBaseIE):
 
         data = self._download_json(
             f'https://australis.svt.se/newsapps/bff-v12/content{path}', display_id)
-        title = traverse_obj(data, ('metadata', (('saveArticleModel', 'title'), 'pageTitle'), {str}, any))
 
         def entries():
             for video_id in set(traverse_obj(data, (
@@ -494,4 +493,6 @@ class SVTPageIE(SVTBaseIE):
                     # Prior versions extracted videos directly rather than delegating to svt:play
                     _old_archive_ids=[make_archive_id(self, video_id)])
 
-        return self.playlist_result(entries(), display_id, title)
+        return self.playlist_result(
+            entries(), display_id, traverse_obj(
+                data, ('metadata', (('saveArticleModel', 'title'), 'pageTitle'), {str}, any)))
