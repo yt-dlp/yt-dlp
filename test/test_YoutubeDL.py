@@ -694,7 +694,7 @@ class TestYoutubeDL(unittest.TestCase):
 
         def test(params, expected):
             ydl.params['outtmpl'].clear()
-            ydl.params['compat_opts'].clear()
+            ydl.params['compat_opts'] = set()
             ydl.params['restrictfilenames'] = False
             ydl.params.update(params)
             ydl._parse_outtmpl()
