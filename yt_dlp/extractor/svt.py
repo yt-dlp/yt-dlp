@@ -444,7 +444,7 @@ class SVTPageIE(SVTBaseIE):
             'ext': 'mp4',
             'duration': 3074,
             'age_limit': 0,
-            'series': '',
+            'series': 'Forum',
             'timestamp': 1702980479,
             'upload_date': '20231219',
             'episode': 'Mediestudier',
@@ -493,7 +493,7 @@ class SVTPageIE(SVTBaseIE):
         webpage = self._download_webpage(url, display_id)
         title = self._og_search_title(webpage)
 
-        urql_state = self._search_json(r'urqlState\s*[=:]', webpage, 'json data', display_id)
+        urql_state = self._search_json(r'__URQL_DATA__\s*[=:]', webpage, 'json data', display_id)
 
         data = traverse_obj(urql_state, (..., 'data', {str}, {json.loads}), get_all=False) or {}
 
