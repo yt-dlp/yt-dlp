@@ -821,6 +821,16 @@ class YoutubeDL:
             self.params['restrictfilenames'] = True
 
         self._parse_outtmpl()
+        for type_, outtmpl in self.params['outtmpl'].items():
+            if OUTTMPL_TYPES.get(type_) is not None:
+                continue
+            if not outtmpl.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
+                self.deprecated_feature(
+                    f'Usage of {"an" if type_ == "default" else "a " + str(type_)} output template '
+                    'that does not end with .%(ext)s is deprecated and can cause security problems '
+                    'or inconsistent behavior. Future versions may automatically append .%(ext)s '
+                    'to any such output template')
+                break
 
         # Creating format selector here allows us to catch syntax errors before the extraction
         self.format_selector = (
