@@ -489,11 +489,9 @@ class SVTPageIE(SVTBaseIE):
     def _real_extract(self, url):
         display_id, path = self._match_valid_url(url).group('id', 'path')
 
-        webpage = self._download_webpage(url, display_id)
-        title = self._og_search_title(webpage)
-
         data = self._download_json(
             f'https://australis.svt.se/newsapps/bff-v12/content{path}', display_id)
+        title = traverse_obj(data, ('metadata', 'saveArticleModel', 'title', {str}))
 
         def entries():
             for video_id in set(traverse_obj(data, (
