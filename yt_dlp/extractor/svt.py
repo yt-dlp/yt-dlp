@@ -1,4 +1,3 @@
-import json
 import re
 
 from .common import InfoExtractor
@@ -412,7 +411,7 @@ class SVTSeriesIE(SVTBaseIE):
 
 class SVTPageIE(SVTBaseIE):
     IE_NAME = 'svt:page'
-    _VALID_URL = r'https?://(?:www\.)?svt\.se/(?:[^/?#]+/)*(?P<id>[^/?&#]+)'
+    _VALID_URL = r'https?://(?:www\.)?svt\.se(?P<path>/(?:[^/?#]+/)*(?P<id>[^/?&#]+))'
     _TESTS = [{
         'url': 'https://www.svt.se/nyheter/lokalt/skane/viktor-18-forlorade-armar-och-ben-i-sepsis-vill-ateruppta-karaten-och-bli-svetsare',
         'info_dict': {
@@ -488,18 +487,17 @@ class SVTPageIE(SVTBaseIE):
     }]
 
     def _real_extract(self, url):
-        display_id = self._match_id(url)
+        display_id, path = self._match_valid_url(url).group('id', 'path')
 
         webpage = self._download_webpage(url, display_id)
         title = self._og_search_title(webpage)
 
-        urql_state = self._search_json(r'__URQL_DATA__\s*[=:]', webpage, 'json data', display_id)
-
-        data = traverse_obj(urql_state, (..., 'data', {str}, {json.loads}), get_all=False) or {}
+        data = self._download_json(
+            f'https://australis.svt.se/newsapps/bff-v12/content{path}', display_id)
 
         def entries():
             for video_id in set(traverse_obj(data, (
-                'page', (('topMedia', 'svtId'), ('body', ..., 'video', 'svtId')), {str},
+                'items', ..., 'video', 'svtId', {str},
             ))):
                 info = self._extract_video(
                     self._download_json(f'https://api.svt.se/video/{video_id}', video_id), video_id)
