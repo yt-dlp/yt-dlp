@@ -5,6 +5,7 @@ from ..utils import (
     determine_ext,
     dict_get,
     int_or_none,
+    make_archive_id,
     try_get,
     unified_timestamp,
 )
@@ -497,9 +498,9 @@ class SVTPageIE(SVTBaseIE):
             for video_id in set(traverse_obj(data, (
                 'items', ..., 'video', 'svtId', {str},
             ))):
-                info = self._extract_video(
-                    self._download_json(f'https://api.svt.se/video/{video_id}', video_id), video_id)
-                info['title'] = title
-                yield info
+                yield self.url_result(
+                    f'svt:{video_id}', SVTPlayIE, video_id,
+                    # Prior versions extracted videos directly rather than delegating to svt:play
+                    _old_archive_ids=[make_archive_id(self, video_id)])
 
         return self.playlist_result(entries(), display_id, title)
