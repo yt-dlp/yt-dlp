@@ -1238,7 +1238,7 @@ class YoutubeDL:
                     f'Usage of a {type_desc} output template that does not end with .%(ext)s is '
                     'not supported because it will bypass important security checks and lead to '
                     'inconsistent behavior. In future versions, .%(ext)s may be automatically '
-                    'suffixed to any such output template where it missing')
+                    'suffixed to any such output template where it is missing')
                 break
 
         outtmpl.update({k: sanitize(v) for k, v in DEFAULT_OUTTMPL.items() if outtmpl.get(k) is None})
