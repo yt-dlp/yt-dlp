@@ -412,7 +412,7 @@ class SVTSeriesIE(SVTBaseIE):
 
 class SVTPageIE(SVTBaseIE):
     IE_NAME = 'svt:page'
-    _VALID_URL = r'https?://(?:www\.)?svt\.se(?P<path>/(?:[^/?#]+/)*(?P<id>[^/?&#]+))'
+    _VALID_URL = r'https?://(?:www\.)?svt\.se(?P<path>/(?:[^/?#]+/)*(?P<id>[^/?&#]+))?'
     _TESTS = [{
         # Article with top video and inline video
         'url': 'https://www.svt.se/nyheter/lokalt/skane/viktor-18-forlorade-armar-och-ben-i-sepsis-vill-ateruppta-karaten-och-bli-svetsare',
@@ -453,18 +453,41 @@ class SVTPageIE(SVTBaseIE):
             'title': 'Bakom masken – Lehners kamp mot mental ohälsa',
         },
         'playlist_count': 0,
+    }, {
+        # Feed page
+        'url': 'https://www.svt.se/sport/',
+        'info_dict': {
+            'id': 'sport',
+            'title': 'Sport',
+        },
+        'playlist_mincount': 50,
+    }, {
+        # Main page
+        'url': 'https://www.svt.se',
+        'info_dict': {
+            'id': 'nyheter',
+            'title': 'Nyheter',
+        },
+        'playlist_mincount': 50,
+    }, {
+        # Main page with trailing slash
+        'url': 'https://www.svt.se/',
+        'only_matching': True,
     }]
 
     def _real_extract(self, url):
         display_id, path = self._match_valid_url(url).group('id', 'path')
+        if not display_id:
+            # Main page is secretly a feed page
+            return self.url_result('https://www.svt.se/nyheter', self)
 
         data = self._download_json(
             f'https://australis.svt.se/newsapps/bff-v12/content{path}', display_id)
-        title = traverse_obj(data, ('metadata', 'saveArticleModel', 'title', {str}))
+        title = traverse_obj(data, ('metadata', (('saveArticleModel', 'title'), 'pageTitle'), {str}, any))
 
         def entries():
             for video_id in set(traverse_obj(data, (
-                'items', ..., 'video', 'svtId', {str},
+                'items', ..., ('video', ('videos', ...)), 'svtId', {str},
             ))):
                 yield self.url_result(
                     f'svt:{video_id}', SVTPlayIE, video_id,
