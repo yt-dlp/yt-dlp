@@ -20,6 +20,7 @@ from yt_dlp import YoutubeDL
 from yt_dlp.extractor.common import InfoExtractor
 from yt_dlp.postprocessor.common import PostProcessor
 from yt_dlp.utils import (
+    DEFAULT_OUTTMPL,
     ExtractorError,
     LazyList,
     OnDemandPagedList,
@@ -680,6 +681,43 @@ class TestYoutubeDL(unittest.TestCase):
             {'id': 'id 3'},
         ],
     }
+
+    def test_parse_outtmpl(self):
+        RESTRICTED_DEFAULT_OUTTMPL = {k: v.replace(' - ', ' ').replace(' ', '-') for k, v in DEFAULT_OUTTMPL.items()}
+        PROPER_TMPL = '%(id)s.%(ext)s'
+        EXTLESS_TMPL = '%(id)s'
+        ALLOWED_EXT_TMPL = '%(id)s.mp4'
+        DISALLOWED_EXT_TMPL = '%(id)s.exe'
+
+        ydl = YoutubeDL()
+
+        def test(params, expected):
+            ydl.params['outtmpl'].clear()
+            ydl.params['compat_opts'].clear()
+            ydl.params['restrictfilenames'] = False
+            ydl.params.update(params)
+            ydl._parse_outtmpl()
+            self.assertEqual(ydl.params['outtmpl'], {**DEFAULT_OUTTMPL, **expected})
+
+        test({}, DEFAULT_OUTTMPL)
+        test({'outtmpl': PROPER_TMPL}, {'default': PROPER_TMPL})
+        test({'outtmpl': {'default': PROPER_TMPL}}, {'default': PROPER_TMPL})
+        test({'restrictfilenames': True}, RESTRICTED_DEFAULT_OUTTMPL)
+        # special cases
+        test({'outtmpl': '-'}, {'default': '-'})
+        test({'outtmpl': {'default': '-'}}, {'default': '-'})
+        test({'outtmpl': {'thumbnail': ''}}, {'thumbnail': ''})
+        test({'outtmpl': {'infojson': EXTLESS_TMPL}}, {'infojson': EXTLESS_TMPL})
+        test({'outtmpl': {'infojson': DISALLOWED_EXT_TMPL}}, {'infojson': DISALLOWED_EXT_TMPL})
+        test({'outtmpl': ALLOWED_EXT_TMPL}, {'default': ALLOWED_EXT_TMPL})
+        test({'outtmpl': {'default': ALLOWED_EXT_TMPL}}, {'default': ALLOWED_EXT_TMPL})
+        # TODO: the test cases below need to be changed when deprecation period ends for outtmpl w/o ext
+        test({'outtmpl': EXTLESS_TMPL}, {'default': EXTLESS_TMPL})
+        test({'outtmpl': {'default': EXTLESS_TMPL}}, {'default': EXTLESS_TMPL})
+        test({'outtmpl': DISALLOWED_EXT_TMPL}, {'default': DISALLOWED_EXT_TMPL})
+        test({'outtmpl': {'default': DISALLOWED_EXT_TMPL}}, {'default': DISALLOWED_EXT_TMPL})
+        test({'outtmpl': {'thumbnail': '-'}}, {'thumbnail': '-'})
+        # TODO: add test cases with 'allow-unsafe-outtmpl-without-ext' compat opt after breaking change
 
     def test_prepare_outtmpl_and_filename(self):
         def test(tmpl, expected, *, info=None, **params):
