@@ -1,4 +1,5 @@
 import re
+import urllib.parse
 
 from .common import InfoExtractor
 from ..utils import (
@@ -472,6 +473,10 @@ class SVTPageIE(InfoExtractor):
         'only_matching': True,
     }]
 
+    @classmethod
+    def suitable(cls, url):
+        return False if SVTPageVideoPlaylistIE.suitable(url) else super().suitable(url)
+
     def _real_extract(self, url):
         display_id, path = self._match_valid_url(url).group('id', 'path')
         if not display_id:
@@ -493,3 +498,31 @@ class SVTPageIE(InfoExtractor):
         return self.playlist_result(
             entries(), display_id, traverse_obj(
                 data, ('metadata', (('saveArticleModel', 'title'), 'pageTitle'), {str}, any)))
+
+
+class SVTPageVideoPlaylistIE(InfoExtractor):
+    IE_NAME = 'svt:page:playlist'
+    _VALID_URL = r'https?://(?:www\.)?svt\.se(?P<path>/(?:[^/?#]+/)video/(?:[^/?#]+/)(?P<id>[^/?#]+))'
+    _TESTS = [{
+        'url': 'https://www.svt.se/nyheter/video/7fa065e7711b1b62-personal-pa-hunddagis-larmar-skulle-ljuga-for-agarna/46axpn',
+        'info_dict': {
+            'id': '46axpn',
+        },
+        'playlist_mincount': 80,
+    }]
+
+    def _real_extract(self, url):
+        display_id, path = self._match_valid_url(url).group('id', 'path')
+        data = self._download_json(
+            'https://australis.svt.se/newsapps/bff-v12/videoArticlePlaylist/'
+            f'{display_id}/{urllib.parse.quote(path, safe="")}', display_id)
+
+        def entries():
+            for item in traverse_obj(data, ('videoPlaylistItems', lambda _, v: v['svtId'])):
+                yield self.url_result(
+                    f'svt:{item["svtId"]}', SVTPlayIE, item['svtId'], **traverse_obj(item, {
+                        'title': ('title', 'text', {str}),
+                        'description': ('description', 'text', {str}),
+                    }))
+
+        return self.playlist_result(entries(), display_id)
