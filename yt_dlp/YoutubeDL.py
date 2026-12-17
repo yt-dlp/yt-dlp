@@ -1214,11 +1214,11 @@ class YoutubeDL:
             # Silence deprecation warning if user passed the future compat opt
             if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
                 break
-            # Support -o -
-            if type_ == 'default' and template == '-':
-                continue
             # Preserve intended behavior of `-o "thumbnail:"`, etc
             if not template:
+                continue
+            # Support -o -
+            if type_ == 'default' and template == '-':
                 continue
             # We can skip this one since a file extension is always forced for infojson, etc
             if OUTTMPL_TYPES.get(type_) is not None:
