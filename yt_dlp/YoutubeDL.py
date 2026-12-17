@@ -820,6 +820,7 @@ class YoutubeDL:
                 'Set the LC_ALL environment variable to fix this.')
             self.params['restrictfilenames'] = True
 
+        # Note: this must be after params['compat_opts'] is ensured and restrictfilenames is forced
         self._parse_outtmpl()
 
         # Creating format selector here allows us to catch syntax errors before the extraction
@@ -1204,19 +1205,41 @@ class YoutubeDL:
         else:
             self.report_warning(msg)
 
-    def parse_outtmpl(self):
-        self.deprecation_warning('"YoutubeDL.parse_outtmpl" is deprecated and may be removed in a future version')
-        self._parse_outtmpl()
-        return self.params['outtmpl']
-
     def _parse_outtmpl(self):
+        outtmpl = self.params.setdefault('outtmpl', {})
+        if not isinstance(outtmpl, dict):
+            self.params['outtmpl'] = outtmpl = {'default': outtmpl}
+
+        for type_, template in outtmpl.items():
+            # Silence deprecation warning if user passed the future compat opt
+            if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
+                break
+            # Preserve intended behavior of `-o "thumbnail:"`, etc
+            if not template:
+                continue
+            # Support -o -
+            if type_ == 'default' and template == '-':
+                continue
+            # We can skip this one since a file extension is always forced for infojson, etc
+            if OUTTMPL_TYPES.get(type_) is not None:
+                continue
+            # Is it a properly written output template?
+            if template.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
+                continue
+            # Finally, for backwards compat check if the template ends w/ an allowed hardcoded ext
+            _, sep, hardcoded_ext = template.rpartition('.')
+            if not sep or hardcoded_ext not in _UnsafeExtensionError.ALLOWED_EXTENSIONS:
+                type_desc = 'general' if type_ == 'default' else f'non-empty {type_}'
+                self.deprecated_feature(
+                    f'Usage of a {type_desc} output template that does not end with .%(ext)s is '
+                    'not supported because it will bypass important security checks and lead to '
+                    'inconsistent behavior. In future versions, .%(ext)s may be automatically '
+                    'suffixed to any such output template where it is missing')
+
         sanitize = IDENTITY
         if self.params.get('restrictfilenames'):  # Remove spaces in the default template
             sanitize = lambda x: x.replace(' - ', ' ').replace(' ', '-')
 
-        outtmpl = self.params.setdefault('outtmpl', {})
-        if not isinstance(outtmpl, dict):
-            self.params['outtmpl'] = outtmpl = {'default': outtmpl}
         outtmpl.update({k: sanitize(v) for k, v in DEFAULT_OUTTMPL.items() if outtmpl.get(k) is None})
 
     def get_output_path(self, dir_type='', filename=None):
