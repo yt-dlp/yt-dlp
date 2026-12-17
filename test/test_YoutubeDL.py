@@ -691,6 +691,7 @@ class TestYoutubeDL(unittest.TestCase):
         DISALLOWED_EXT_TMPL = '%(id)s.exe'
 
         ydl = YoutubeDL()
+        ydl.deprecated_feature = lambda _: None
 
         def test(params, expected):
             ydl.params['outtmpl'].clear()
