@@ -71,7 +71,7 @@ pin = [
     "brotlicffi==1.2.1.0 ; implementation_name != 'cpython'",
     "certifi==2026.11.20",
     "charset-normalizer==3.5.3",
-    "idna==3.21",
+    "idna==3.22",
     "mutagen==1.48.1",
     "pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'",
     "pycryptodomex==3.24.2",
@@ -94,7 +94,7 @@ pin-secretstorage = [
     "secretstorage==3.5.0",
 ]
 pin-deno = [
-    "deno==2.9.8",
+    "deno==2.9.9",
 ]
 
 [dependency-groups]
