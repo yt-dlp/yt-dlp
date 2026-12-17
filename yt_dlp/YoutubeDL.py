@@ -1235,7 +1235,6 @@ class YoutubeDL:
                     'not supported because it will bypass important security checks and lead to '
                     'inconsistent behavior. In future versions, .%(ext)s may be automatically '
                     'suffixed to any such output template where it is missing')
-                break
 
         sanitize = IDENTITY
         if self.params.get('restrictfilenames'):  # Remove spaces in the default template
