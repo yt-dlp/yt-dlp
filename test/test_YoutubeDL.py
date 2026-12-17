@@ -265,6 +265,36 @@ class TestFormatSelection(unittest.TestCase):
         downloaded = ydl.downloaded_info_dicts[0]
         self.assertEqual(downloaded['format_id'], 'vp9-sdr-format')
 
+    def test_format_selection_by_language_preference(self):
+        # The original audio track should win over a dubbed track even if the
+        # dubbed track has more channels and a preferred codec, as long as the
+        # extractor sorts by language before channels/acodec (e.g. YouTube)
+        formats = [
+            {
+                'format_id': 'original', 'ext': 'm4a', 'vcodec': 'none', 'acodec': 'mp4a.40.2',
+                'audio_channels': 2, 'language': 'de', 'language_preference': 10, 'url': TEST_URL,
+            },
+            {
+                'format_id': 'dubbed', 'ext': 'webm', 'vcodec': 'none', 'acodec': 'opus',
+                'audio_channels': 6, 'language': 'en', 'language_preference': 5, 'url': TEST_URL,
+            },
+        ]
+        info_dict = _make_result(
+            formats,
+            _format_sort_fields=('quality', 'res', 'fps', 'hdr:12', 'source', 'vcodec',
+                                 'lang', 'channels', 'acodec', 'proto'))
+
+        ydl = YDL({'format': 'bestaudio'})
+        ydl.process_ie_result(copy.deepcopy(info_dict))
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], 'original')
+
+        # Explicit language selection should still select the dubbed track
+        ydl = YDL({'format': 'bestaudio[language=en]'})
+        ydl.process_ie_result(copy.deepcopy(info_dict))
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], 'dubbed')
+
     def test_format_selection_string_ops(self):
         formats = [
             {'format_id': 'abc-cba', 'ext': 'mp4', 'url': TEST_URL},

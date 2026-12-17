@@ -4365,7 +4365,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             '_format_sort_fields': (  # source_preference is lower for potentially damaged formats
                 'quality', 'res', 'fps', 'hdr:12', 'source',
                 'vcodec:vp9.2' if 'prefer-vp9-sort' in self.get_param('compat_opts', []) else 'vcodec',
-                'channels', 'acodec', 'lang', 'proto'),
+                'lang', 'channels', 'acodec', 'proto'),
         }
 
         def get_lang_code(track):
