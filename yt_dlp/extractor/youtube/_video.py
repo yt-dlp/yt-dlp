@@ -28,6 +28,7 @@ from .jsc._director import initialize_jsc_director
 from .jsc.provider import JsChallengeRequest, JsChallengeType, NChallengeInput, SigChallengeInput
 from .pot._director import initialize_pot_director
 from .pot.provider import PoTokenContext, PoTokenRequest
+from ...networking import HEADRequest
 from ...networking.exceptions import HTTPError
 from ...utils import (
     NO_DEFAULT,
@@ -140,47 +141,50 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
     _RETURN_TYPE = 'video'  # XXX: How to handle multifeed?
 
     _SUBTITLE_FORMATS = ('json3', 'srv1', 'srv2', 'srv3', 'ttml', 'srt', 'vtt')
-    _DEFAULT_CLIENTS = ('android_vr', 'web', 'web_safari')
-    _DEFAULT_JSLESS_CLIENTS = ('android_vr',)
-    _DEFAULT_AUTHED_CLIENTS = ('tv_downgraded', 'web', 'web_safari')
+    _DEFAULT_CLIENTS = ('tv_samsung', 'visionos')
+    _DEFAULT_JSLESS_CLIENTS = ('visionos',)
+    _DEFAULT_AUTHED_CLIENTS = ('tv_downgraded', 'web')
     # Premium does not require POT (except for subtitles)
-    _DEFAULT_PREMIUM_CLIENTS = ('tv_downgraded', 'web_creator', 'web')
+    _DEFAULT_PREMIUM_CLIENTS = ('tv_downgraded', 'web')
+    _WEBPAGE_CLIENTS = ('web', 'web_safari')
+    _DEFAULT_WEBPAGE_CLIENT = 'web'
 
     _GEO_BYPASS = False
 
     IE_NAME = 'youtube'
     _TESTS = [{
-        'url': 'https://www.youtube.com/watch?v=BaW_jenozKc&t=1s&end=9',
+        'url': 'https://www.youtube.com/watch?v=YE7VzlLtp-4&t=1s&end=9',
         'info_dict': {
-            'id': 'BaW_jenozKc',
+            'id': 'YE7VzlLtp-4',
             'ext': 'mp4',
-            'title': 'youtube-dl test video "\'/\\ä↭𝕐',
-            'age_limit': 0,
-            'availability': 'public',
-            'categories': ['Science & Technology'],
-            'channel': 'Philipp Hagemeister',
+            'title': 'Big Buck Bunny',
+            'description': 'md5:e95316924b5eca2a74b87ab0b290724a',
+            'media_type': 'video',
+            'uploader': 'Blender',
+            'uploader_id': '@BlenderOfficial',
+            'uploader_url': 'https://www.youtube.com/@BlenderOfficial',
+            'channel': 'Blender',
+            'channel_id': 'UCSMOQeBJ2RAnuFungnQOxLg',
+            'channel_url': 'https://www.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg',
+            'channel_is_verified': True,
             'channel_follower_count': int,
-            'channel_id': 'UCLqxVugv74EIW3VWh2NOa3Q',
-            'channel_url': 'https://www.youtube.com/channel/UCLqxVugv74EIW3VWh2NOa3Q',
             'comment_count': int,
-            'description': 'md5:8fb536f4877b8a7455c2ec23794dbc22',
-            'duration': 10,
-            'end_time': 9,
-            'heatmap': 'count:100',
-            'like_count': int,
-            'live_status': 'not_live',
-            'playable_in_embed': True,
-            'start_time': 1,
-            'tags': 'count:1',
-            'thumbnail': r're:https?://i\.ytimg\.com/.+',
-            'timestamp': 1349198244,
-            'upload_date': '20121002',
-            'uploader': 'Philipp Hagemeister',
-            'uploader_id': '@PhilippHagemeister',
-            'uploader_url': 'https://www.youtube.com/@PhilippHagemeister',
             'view_count': int,
+            'like_count': int,
+            'age_limit': 0,
+            'duration': 597,
+            'thumbnail': 'https://i.ytimg.com/vi/YE7VzlLtp-4/maxresdefault.jpg',
+            'heatmap': 'count:100',
+            'start_time': 1.0,
+            'end_time': 9.0,
+            'categories': ['Film & Animation'],
+            'tags': 'count:16',
+            'timestamp': 1212060266,
+            'upload_date': '20080529',
+            'playable_in_embed': True,
+            'availability': 'public',
+            'live_status': 'not_live',
         },
-        'skip': 'Video unavailable',
     }, {
         'note': 'Embed-only video (#1746)',
         'url': '//www.YouTube.com/watch?v=yZIXLfi8CZQ',
@@ -195,35 +199,36 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         'skip': 'Private video',
     }, {
         'note': 'Use the first video ID in the URL',
-        'url': 'https://www.youtube.com/watch?v=BaW_jenozKc&v=yZIXLfi8CZQ',
+        'url': 'https://www.youtube.com/watch?v=YE7VzlLtp-4&v=BaW_jenozKc',
         'info_dict': {
-            'id': 'BaW_jenozKc',
+            'id': 'YE7VzlLtp-4',
             'ext': 'mp4',
-            'title': 'youtube-dl test video "\'/\\ä↭𝕐',
-            'age_limit': 0,
-            'availability': 'public',
-            'categories': ['Science & Technology'],
-            'channel': 'Philipp Hagemeister',
+            'title': 'Big Buck Bunny',
+            'description': 'md5:e95316924b5eca2a74b87ab0b290724a',
+            'media_type': 'video',
+            'uploader': 'Blender',
+            'uploader_id': '@BlenderOfficial',
+            'uploader_url': 'https://www.youtube.com/@BlenderOfficial',
+            'channel': 'Blender',
+            'channel_id': 'UCSMOQeBJ2RAnuFungnQOxLg',
+            'channel_url': 'https://www.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg',
+            'channel_is_verified': True,
             'channel_follower_count': int,
-            'channel_id': 'UCLqxVugv74EIW3VWh2NOa3Q',
-            'channel_url': 'https://www.youtube.com/channel/UCLqxVugv74EIW3VWh2NOa3Q',
             'comment_count': int,
-            'description': 'md5:8fb536f4877b8a7455c2ec23794dbc22',
-            'duration': 10,
-            'heatmap': 'count:100',
-            'like_count': int,
-            'live_status': 'not_live',
-            'playable_in_embed': True,
-            'tags': 'count:1',
-            'thumbnail': r're:https?://i\.ytimg\.com/.+',
-            'timestamp': 1349198244,
-            'upload_date': '20121002',
-            'uploader': 'Philipp Hagemeister',
-            'uploader_id': '@PhilippHagemeister',
-            'uploader_url': 'https://www.youtube.com/@PhilippHagemeister',
             'view_count': int,
+            'like_count': int,
+            'age_limit': 0,
+            'duration': 597,
+            'thumbnail': 'https://i.ytimg.com/vi/YE7VzlLtp-4/maxresdefault.jpg',
+            'heatmap': 'count:100',
+            'categories': ['Film & Animation'],
+            'tags': 'count:16',
+            'timestamp': 1212060266,
+            'upload_date': '20080529',
+            'playable_in_embed': True,
+            'availability': 'public',
+            'live_status': 'not_live',
         },
-        'skip': 'Video unavailable',
     }, {
         'note': '256k DASH audio (format 141) via DASH manifest',
         'url': 'https://www.youtube.com/watch?v=a9LDPn-MO4I',
@@ -821,10 +826,10 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         'url': 'sJL6WA-aGkQ',
         'only_matching': True,
     }, {
-        'url': 'https://invidio.us/watch?v=BaW_jenozKc',
+        'url': 'https://invidio.us/watch?v=YE7VzlLtp-4',
         'only_matching': True,
     }, {
-        'url': 'https://redirect.invidious.io/watch?v=BaW_jenozKc',
+        'url': 'https://redirect.invidious.io/watch?v=YE7VzlLtp-4',
         'only_matching': True,
     }, {
         # from https://nitter.pussthecat.org/YouTube/status/1360363141947944964#m
@@ -1596,13 +1601,13 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         'info_dict': {
             'id': 'brhfDfLdDZ8',
             'ext': 'mp4',
-            'title': 'This is the WORST Movie Science We\'ve Ever Seen',
+            'title': 'Scientists React to Terrible Movie Science | Moonfall (2021)',
             'description': 'md5:8afd0a3cd69ec63438fc573580436f92',
             'media_type': 'video',
-            'uploader': 'Open Sauce',
-            'uploader_id': '@opensaucelive',
-            'uploader_url': 'https://www.youtube.com/@opensaucelive',
-            'channel': 'Open Sauce',
+            'uploader': 'Sauce +',
+            'uploader_id': '@sauceplusofficial',
+            'uploader_url': 'https://www.youtube.com/@sauceplusofficial',
+            'channel': 'Sauce +',
             'channel_id': 'UC2EiGVmCeD79l_vZ204DUSw',
             'channel_url': 'https://www.youtube.com/channel/UC2EiGVmCeD79l_vZ204DUSw',
             'comment_count': int,
@@ -1610,15 +1615,17 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'like_count': int,
             'age_limit': 0,
             'duration': 1664,
-            'thumbnail': 'https://i.ytimg.com/vi/brhfDfLdDZ8/hqdefault.jpg',
+            'thumbnail': 'https://i.ytimg.com/vi/brhfDfLdDZ8/sddefault.jpg',
             'categories': ['Entertainment'],
             'tags': ['Moonfall', 'Bad Science', 'Open Sauce', 'Sauce+', 'The Backyard Scientist', 'William Osman', 'Allen Pan'],
-            'creators': ['Open Sauce', 'William Osman 2'],
+            'creators': ['Sauce +', 'William Osman 2'],
             'timestamp': 1759452918,
             'upload_date': '20251003',
             'playable_in_embed': True,
             'availability': 'public',
             'live_status': 'not_live',
+            'channel_follower_count': int,
+            'heatmap': 'count:100',
         },
         'params': {'skip_download': True},
     }, {
@@ -1652,6 +1659,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'playable_in_embed': True,
             'availability': 'public',
             'live_status': 'not_live',
+            'channel_follower_count': int,
         },
         'params': {'skip_download': True},
     }, {
@@ -1873,27 +1881,84 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         'params': {'skip_download': True},
     }]
 
-    @property
-    def _skipped_webpage_data(self):
-        # XXX: player_response as a default is a TEMPORARY workaround for pinning _DEFAULT_PLAYER_JS_VERSION
-        return self._configuration_arg('webpage_skip', default=['player_response'])
-
-    _DEFAULT_PLAYER_JS_VERSION = '20514@9f4cc5e4'
-    _DEFAULT_PLAYER_JS_VARIANT = 'tv'
+    _DEFAULT_PLAYER_JS_VERSION = 'actual'
+    _DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX = {
+        '': 'tv',
+        '001': 'tcl',
+    }
+    _DEFAULT_PLAYER_JS_VARIANT_OVERRIDES = (
+        '75013312.001>tv_tcl',
+    )
+    _PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX = {
+        # 5-digit STS variants (no STS suffix)
+        '': {
+            'main': 'player_ias.vflset/en_US/base.js',
+            'tcc': 'player_ias_tcc.vflset/en_US/base.js',
+            'tce': 'player_ias_tce.vflset/en_US/base.js',
+            'es6': 'player_es6.vflset/en_US/base.js',
+            'es6_tcc': 'player_es6_tcc.vflset/en_US/base.js',
+            'es6_tce': 'player_es6_tce.vflset/en_US/base.js',
+            'tv': 'tv-player-ias.vflset/tv-player-ias.js',
+            'tv_tcc': 'tv-player-ias-tcc.vflset/tv-player-ias-tcc.js',
+            'tv_tce': 'tv-player-ias-tce.vflset/tv-player-ias-tce.js',
+            'tv_es6': 'tv-player-es6.vflset/tv-player-es6.js',
+            'tv_es6_tcc': 'tv-player-es6-tcc.vflset/tv-player-es6-tcc.js',
+            'tv_es6_tce': 'tv-player-es6-tce.vflset/tv-player-es6-tce.js',
+            'phone': 'player-plasma-ias-phone-en_US.vflset/base.js',
+            'phone_tcc': 'player-plasma-ias-phone-tcc-en_US.vflset/base.js',
+            'phone_tce': 'player-plasma-ias-phone-tce-en_US.vflset/base.js',
+            'plasma_es6': 'player-plasma-es6-en_US.vflset/base.js',
+            'plasma_es6_tcc': 'player-plasma-es6-tcc-en_US.vflset/base.js',
+            'plasma_es6_tce': 'player-plasma-es6-tce-en_US.vflset/base.js',
+            'embed': 'player_embed.vflset/en_US/base.js',
+            'embed_tcc': 'player_embed_tcc.vflset/en_US/base.js',
+            'embed_tce': 'player_embed_tce.vflset/en_US/base.js',
+            'embed_es6': 'player_embed_es6.vflset/en_US/base.js',
+            'embed_es6_tcc': 'player_embed_es6_tcc.vflset/en_US/base.js',
+            'embed_es6_tce': 'player_embed_es6_tce.vflset/en_US/base.js',
+            'house': 'house_brand_player.vflset/en_US/base.js',  # Used by Google Drive
+            'house_es6': 'house_brand_player_es6.vflset/en_US/base.js',
+        },
+        # 8-digit STS variants
+        '001': {
+            'tcl': 'player_ias_tcl.vflset/en_US/base.js',
+            'es6_tcl': 'player_es6_tcl.vflset/en_US/base.js',
+            'tv_tcl': 'tv-player-ias-tcl.vflset/tv-player-ias-tcl.js',
+            'tv_es6_tcl': 'tv-player-es6-tcl.vflset/tv-player-es6-tcl.js',
+            'phone_tcl': 'player-plasma-ias-phone-tcl-en_US.vflset/base.js',
+            'plasma_es6_tcl': 'player-plasma-es6-tcl-en_US.vflset/base.js',
+            'embed_tcl': 'player_embed_tcl.vflset/en_US/base.js',
+            'embed_es6_tcl': 'player_embed_es6_tcl.vflset/en_US/base.js',
+        },
+    }
     _PLAYER_JS_VARIANT_MAP = {
-        'main': 'player_ias.vflset/en_US/base.js',
-        'tcc': 'player_ias_tcc.vflset/en_US/base.js',
-        'tce': 'player_ias_tce.vflset/en_US/base.js',
-        'es5': 'player_es5.vflset/en_US/base.js',
-        'es6': 'player_es6.vflset/en_US/base.js',
-        'es6_tcc': 'player_es6_tcc.vflset/en_US/base.js',
-        'es6_tce': 'player_es6_tce.vflset/en_US/base.js',
-        'tv': 'tv-player-ias.vflset/tv-player-ias.js',
-        'tv_es6': 'tv-player-es6.vflset/tv-player-es6.js',
-        'phone': 'player-plasma-ias-phone-en_US.vflset/base.js',
-        'house': 'house_brand_player.vflset/en_US/base.js',  # Used by Google Drive
+        variant: player_path
+        for variant_map in _PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX.values()
+        for variant, player_path in variant_map.items()
     }
     _INVERSE_PLAYER_JS_VARIANT_MAP = {v: k for k, v in _PLAYER_JS_VARIANT_MAP.items()}
+
+    @functools.cached_property
+    def _player_js_version(self):
+        return self._configuration_arg('player_js_version', [None])[0] or self._DEFAULT_PLAYER_JS_VERSION
+
+    @functools.cached_property
+    def _webpage_client(self):
+        webpage_client = self._configuration_arg('webpage_client', [self._DEFAULT_WEBPAGE_CLIENT])[0]
+        if webpage_client not in self._WEBPAGE_CLIENTS:
+            self.report_warning(
+                f'Invalid webpage_client "{webpage_client}" requested; '
+                f'falling back to {self._DEFAULT_WEBPAGE_CLIENT}', only_once=True)
+            webpage_client = self._DEFAULT_WEBPAGE_CLIENT
+        return webpage_client
+
+    @functools.cached_property
+    def _skipped_webpage_data(self):
+        skipped = set(self._configuration_arg('webpage_skip'))
+        # If forcing a player version, the webpage player response must be skipped
+        if self._player_js_version != 'actual':
+            skipped.add('player_response')
+        return skipped
 
     @classmethod
     def suitable(cls, url):
@@ -1919,61 +1984,68 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         lock = threading.Lock()
         start_time = time.time()
         formats = [f for f in formats if f.get('is_from_start')]
+        adaptive_last_seq_cache = {}
 
-        def refetch_manifest(format_id, delay):
+        def refetch_manifest(itag, client_name, delay):
             nonlocal formats, start_time, is_live
             if time.time() <= start_time + delay:
                 return
 
-            _, _, _, _, prs, player_url = self._initial_extract(
-                url, smuggled_data, webpage_url, 'web', video_id)
+            _, _, _, _, prs, player_url_map = self._initial_extract(
+                url, smuggled_data, webpage_url, self._webpage_client, video_id)
             video_details = traverse_obj(prs, (..., 'videoDetails'), expected_type=dict)
             microformats = traverse_obj(
                 prs, (..., 'microformat', 'playerMicroformatRenderer'),
                 expected_type=dict)
-            _, live_status, formats, _ = self._list_formats(video_id, microformats, video_details, prs, player_url)
+            _, live_status, formats, _ = self._list_formats(video_id, microformats, video_details, prs, player_url_map)
             is_live = live_status == 'is_live'
             start_time = time.time()
 
-        def mpd_feed(format_id, delay):
+        def url_feed(itag, client_name, delay):
             """
-            @returns (manifest_url, manifest_stream_number, is_live) or None
+            @returns (base_url, is_live) or None
             """
             for retry in self.RetryManager(fatal=False):
                 with lock:
-                    refetch_manifest(format_id, delay)
+                    refetch_manifest(itag, client_name, delay)
 
-                f = next((f for f in formats if f['format_id'] == format_id), None)
+                f = next((f for f in formats if f.get('_itag') == itag and f.get('_client') == client_name), None)
                 if not f:
                     if not is_live:
                         retry.error = f'{video_id}: Video is no longer live'
                     else:
-                        retry.error = f'Cannot find refreshed manifest for format {format_id}{bug_reports_message()}'
+                        retry.error = f'Cannot find refreshed url for format {itag}{bug_reports_message()}'
                     continue
 
-                # Formats from ended premieres will be missing a manifest_url
-                # See https://github.com/yt-dlp/yt-dlp/issues/8543
-                if not f.get('manifest_url'):
+                if not f.get('url'):
                     break
 
-                return f['manifest_url'], f['manifest_stream_number'], is_live
+                return f['url'], is_live
             return None
 
         for f in formats:
             f['is_live'] = is_live
-            gen = functools.partial(self._live_dash_fragments, video_id, f['format_id'],
-                                    live_start_time, mpd_feed, not is_live and f.copy())
+            gen = functools.partial(
+                self._live_adaptive_fragments,
+                video_id,
+                f['_itag'],
+                f['_client'],
+                live_start_time,
+                url_feed if is_live else None,
+                f.get('url') if not is_live else None,
+                f.get('target_duration'),
+                adaptive_last_seq_cache,
+            )
             if is_live:
                 f['fragments'] = gen
                 f['protocol'] = 'http_dash_segments_generator'
             else:
                 f['fragments'] = LazyList(gen({}))
+                f['protocol'] = 'http_dash_segments'
                 del f['is_from_start']
 
-    def _live_dash_fragments(self, video_id, format_id, live_start_time, mpd_feed, manifestless_orig_fmt, ctx):
+    def _live_adaptive_fragments(self, video_id, itag, client_name, live_start_time, url_feed, base_url, fragment_duration, last_seq_cache, ctx):
         FETCH_SPAN, MAX_DURATION = 5, 432000
-
-        mpd_url, stream_number, is_live = None, None, True
 
         begin_index = 0
         download_start_time = ctx.get('start') or time.time()
@@ -1985,66 +2057,56 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 'YouTube does not have data before that. If you think this is wrong,'), only_once=True)
             lack_early_segments = True
 
-        known_idx, no_fragment_score, last_segment_url = begin_index, 0, None
-        fragments, fragment_base_url = None, None
+        known_idx, no_fragment_score = begin_index, 0
 
-        def _extract_sequence_from_mpd(refresh_sequence, immediate):
-            nonlocal mpd_url, stream_number, is_live, no_fragment_score, fragments, fragment_base_url
-            # Obtain from MPD's maximum seq value
-            old_mpd_url = mpd_url
-            last_error = ctx.pop('last_error', None)
-            expire_fast = immediate or (last_error and isinstance(last_error, HTTPError) and last_error.status == 403)
-            mpd_url, stream_number, is_live = (mpd_feed(format_id, 5 if expire_fast else 18000)
-                                               or (mpd_url, stream_number, False))
-            if not refresh_sequence:
-                if expire_fast and not is_live:
-                    return False, last_seq
-                elif old_mpd_url == mpd_url:
-                    return True, last_seq
-            if manifestless_orig_fmt:
-                fmt_info = manifestless_orig_fmt
-            else:
-                try:
-                    fmts, _ = self._extract_mpd_formats_and_subtitles(
-                        mpd_url, None, note=False, errnote=False, fatal=False)
-                except ExtractorError:
-                    fmts = None
-                if not fmts:
-                    no_fragment_score += 2
-                    return False, last_seq
-                fmt_info = next(x for x in fmts if x['manifest_stream_number'] == stream_number)
-            fragments = fmt_info['fragments']
-            fragment_base_url = fmt_info['fragment_base_url']
-            assert fragment_base_url
-
-            _last_seq = int(re.search(r'(?:/|^)sq/(\d+)', fragments[-1]['path']).group(1))
-            return True, _last_seq
-
-        self.write_debug(f'[{video_id}] Generating fragments for format {format_id}')
-        while is_live:
+        self.write_debug(f'[{video_id}] Generating fragments for format {itag}')
+        should_iterate = True
+        while should_iterate:
             fetch_time = time.time()
             if no_fragment_score > 30:
                 return
-            if last_segment_url:
-                # Obtain from "X-Head-Seqnum" header value from each segment
+
+            if url_feed and (feed_results := url_feed(itag, client_name, 5 if no_fragment_score > 15 else 18000)):
+                base_url, should_iterate = feed_results
+            else:
+                should_iterate = False
+            if not base_url:
+                no_fragment_score += 2
+                continue
+
+            # Obtain from "X-Head-Seqnum" header value. The bare base URL
+            # may return an empty response body, but the headers are still usable.
+            cache_key = should_iterate, int(time.time() // FETCH_SPAN)
+            if cache_key in last_seq_cache:
+                last_seq = last_seq_cache[cache_key]
+            else:
                 try:
                     urlh = self._request_webpage(
-                        last_segment_url, None, note=False, errnote=False, fatal=False)
-                except ExtractorError:
-                    urlh = None
+                        HEADRequest(base_url), None,
+                        note=False, errnote='Fragment request failed')
+                except ExtractorError as e:
+                    self.write_debug(e.msg)
+                    # On some clients (e.g. tv_samsung), a HEAD request may yield HTTP Error 500,
+                    # but the response still has the X-Head-Seqnum header value that is needed.
+                    # See https://github.com/yt-dlp/yt-dlp/issues/18031
+                    if isinstance(e.cause, HTTPError) and e.cause.status >= 500:
+                        urlh = e.cause.response
+                    else:
+                        urlh = None
                 last_seq = try_get(urlh, lambda x: int_or_none(x.headers['X-Head-Seqnum']))
-                if last_seq is None:
-                    no_fragment_score += 2
-                    last_segment_url = None
-                    continue
-            else:
-                should_continue, last_seq = _extract_sequence_from_mpd(True, no_fragment_score > 15)
+                if urlh:
+                    urlh.close()
+                if last_seq is not None:
+                    last_seq_cache.clear()
+                    last_seq_cache[cache_key] = last_seq
+            if last_seq is None:
                 no_fragment_score += 2
-                if not should_continue:
-                    continue
+                continue
 
             if known_idx > last_seq:
-                last_segment_url = None
+                no_fragment_score += 5
+                if should_iterate:
+                    time.sleep(max(0, FETCH_SPAN + fetch_time - time.time()))
                 continue
 
             last_seq += 1
@@ -2053,124 +2115,154 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 # skip from the start when it's negative value
                 known_idx = last_seq + begin_index
             if lack_early_segments:
-                known_idx = max(known_idx, last_seq - int(MAX_DURATION // fragments[-1]['duration']))
-            try:
-                for idx in range(known_idx, last_seq):
-                    # do not update sequence here or you'll get skipped some part of it
-                    should_continue, _ = _extract_sequence_from_mpd(False, False)
-                    if not should_continue:
-                        known_idx = idx - 1
-                        raise ExtractorError('breaking out of outer loop')
-                    last_segment_url = urljoin(fragment_base_url, f'sq/{idx}')
-                    yield {
-                        'url': last_segment_url,
-                        'fragment_count': last_seq,
-                    }
-                if known_idx == last_seq:
-                    no_fragment_score += 5
-                else:
-                    no_fragment_score = 0
-                known_idx = last_seq
-            except ExtractorError:
-                continue
+                known_idx = max(known_idx, last_seq - int(MAX_DURATION // fragment_duration))
 
-            if manifestless_orig_fmt:
-                # Stop at the first iteration if running for post-live manifestless;
-                # fragment count no longer increase since it starts
+            for idx in range(known_idx, last_seq):
+                yield {
+                    'url': update_url_query(base_url, {'sq': str(idx)}),
+                    'fragment_count': last_seq,
+                }
+
+            if known_idx == last_seq:
+                no_fragment_score += 5
+            else:
+                no_fragment_score = 0
+            known_idx = last_seq
+
+            if not url_feed:
+                # Post-live: stop after first iteration
                 break
 
             time.sleep(max(0, FETCH_SPAN + fetch_time - time.time()))
 
     def _get_player_js_version(self):
-        player_js_version = self._configuration_arg('player_js_version', [''])[0] or self._DEFAULT_PLAYER_JS_VERSION
-        if player_js_version == 'actual':
+        """Returns a tuple of the player_js_version extractor-arg values, or (None, None) if actual"""
+        if self._player_js_version == 'actual':
             return None, None
-        if not re.fullmatch(r'[0-9]{5,}@[0-9a-f]{8,}', player_js_version):
+        if not re.fullmatch(r'[0-9]{5,}@[0-9a-f]{8,}', self._player_js_version):
             self.report_warning(
-                f'Invalid player JS version "{player_js_version}" specified. '
+                f'Invalid player JS version "{self._player_js_version}" specified. '
                 f'It should be "actual" or in the format of STS@HASH', only_once=True)
             return None, None
-        return player_js_version.split('@')
+        return self._player_js_version.split('@')
 
-    def _construct_player_url(self, *, player_id=None, player_url=None):
-        assert player_id or player_url, '_construct_player_url must take one of player_id or player_url'
-        if not player_id:
-            player_id = self._extract_player_info(player_url)
+    @functools.cached_property
+    def _player_js_variant_override_map(self):
+        """Parses the player_js_variant extractor-arg and returns an override lookup dict"""
+        # Extractor-arg syntax is [[PLAYER_ID.]STS_SUFFIX>]VARIANT
+        # - PLAYER_ID is optional, parsed as empty string (any player_id) if not given
+        # - STS_SUFFIX is optional, parsed as empty string (no suffix) if not given
+        # - STS_SUFFIX must be a key of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX if given
+        # - VARIANT must be a value of _PLAYER_JS_VARIANT_MAP_BY_SUFFIX[STS_SUFFIX] or 'actual'
+        input_values = self._configuration_arg('player_js_variant', ['default'])
+
+        if 'actual' in input_values:
+            return {}
+
+        overrides = []
+        for inp in input_values:
+            if inp == 'default':
+                overrides.extend([
+                    join_nonempty(sts_suffix, variant, delim='>')
+                    for sts_suffix, variant in self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX.items()
+                ])
+                overrides.extend(self._DEFAULT_PLAYER_JS_VARIANT_OVERRIDES)
+            else:
+                overrides.append(inp)
+
+        player_js_variant_override_map = {}
+        for override in overrides:
+            rem, _, variant = override.rpartition('>')
+            player_id, sep, sts_suffix = rem.rpartition('.')
+            if not sep and len(sts_suffix) == 8:
+                # Handle PLAYER_ID>VARIANT
+                player_id = sts_suffix
+                sts_suffix = ''
+            if sts_suffix not in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX:
+                self.report_warning(
+                    f'Unknown STS suffix "{sts_suffix}" specified in player_js_variant extractor-arg. '
+                    f'Known STS suffixes are: {", ".join(map(repr, self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX))}',
+                    only_once=True)
+                continue
+            choices = self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX[sts_suffix]
+            if variant not in choices:
+                sts_note = f'STS suffix "{sts_suffix}"' if sts_suffix else 'non-suffixed STS'
+                self.report_warning(
+                    f'Invalid player JS variant "{variant}" requested for {sts_note}. '
+                    f'Valid choices are: {", ".join(choices)}', only_once=True)
+                continue
+            player_js_variant_override_map.setdefault(sts_suffix, {})[player_id] = variant
+
+        return player_js_variant_override_map
+
+    def _construct_player_url(self, *, player_id=None, variant=None, player_url=None, client=None, video_id=None):
+        assert (player_id and variant) or player_url, '_construct_player_url must take one of (player_id AND variant) OR player_url'
+        if player_url:
+            player_id, variant, player_path = self._get_player_id_variant_and_path(player_url)
+            if not variant:
+                variant = 'unknown'
+        else:
+            player_path = self._PLAYER_JS_VARIANT_MAP[variant]
+            player_url = f'/s/player/{player_id}/{player_path}'
+
+        prefix = f'{client}: ' if client else ''
 
         force_player_id = False
         player_id_override = self._get_player_js_version()[1]
         if player_id_override and player_id_override != player_id:
-            force_player_id = f'Forcing player {player_id_override} in place of player {player_id}'
+            force_player_id = f'{prefix}Forcing player {player_id_override} in place of player {player_id}'
             player_id = player_id_override
 
-        variant = self._configuration_arg('player_js_variant', [''])[0] or self._DEFAULT_PLAYER_JS_VARIANT
-        if variant not in (*self._PLAYER_JS_VARIANT_MAP, 'actual'):
-            self.report_warning(
-                f'Invalid player JS variant name "{variant}" requested. '
-                f'Valid choices are: {", ".join(self._PLAYER_JS_VARIANT_MAP)}', only_once=True)
-            variant = self._DEFAULT_PLAYER_JS_VARIANT
+        force_variant = False
+        sts_suffix = next(
+            (k for k, v in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX.items() if variant in v),
+            None)
+        if sts_suffix is None and self._player_js_variant_override_map:
+            sts = self._extract_signature_timestamp(
+                video_id, urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}'))
+            if sts:
+                sts_suffix = str(sts)[5:]
+        if override_lookup := self._player_js_variant_override_map.get(sts_suffix):
+            new_variant = override_lookup.get(player_id) or override_lookup.get('')
+            if new_variant and new_variant != variant:
+                force_variant = f'{prefix}Forcing "{new_variant}" variant for player {player_id}'
+                player_path = self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX[sts_suffix][new_variant]
 
-        if not player_url:
-            if force_player_id:
-                self.write_debug(force_player_id, only_once=True)
-            if variant == 'actual':
-                # We don't have an actual variant so we always use 'main' & don't need to write debug
-                variant = 'main'
-            return urljoin('https://www.youtube.com', f'/s/player/{player_id}/{self._PLAYER_JS_VARIANT_MAP[variant]}')
-
-        actual_variant = self._get_player_id_variant_and_path(player_url)[1]
-        if not force_player_id and (variant == 'actual' or variant == actual_variant):
-            return urljoin('https://www.youtube.com', player_url)
-
-        if variant == 'actual':
-            if actual_variant:
-                variant = actual_variant
-            else:
-                # We need to force player_id but can't determine variant; fall back to 'main' variant
-                variant = 'main'
+        if not force_player_id and not force_variant:
+            # We need to urljoin since the player_url may only be the URL path.
+            # We should also ensure scheme and host for user safety
+            return update_url(
+                urljoin('https://www.youtube.com', player_url),
+                scheme='https', netloc='www.youtube.com')
 
         self.write_debug(join_nonempty(
-            force_player_id,
-            variant != actual_variant and f'Forcing "{variant}" player JS variant for player {player_id}',
+            force_player_id, force_variant,
             f'original url = {player_url}',
             delim='\n        '), only_once=True)
 
-        return urljoin('https://www.youtube.com', f'/s/player/{player_id}/{self._PLAYER_JS_VARIANT_MAP[variant]}')
+        return urljoin('https://www.youtube.com', f'/s/player/{player_id}/{player_path}')
 
-    def _extract_player_url(self, *ytcfgs, webpage=None):
+    def _extract_player_url(self, *ytcfgs, raw=False, client=None, video_id=None):
         player_url = traverse_obj(
             ytcfgs, (..., 'PLAYER_JS_URL'), (..., 'WEB_PLAYER_CONTEXT_CONFIGS', ..., 'jsUrl'),
             get_all=False, expected_type=str)
         if not player_url:
             return
-        return self._construct_player_url(player_url=player_url)
-
-    def _download_player_url(self, video_id, fatal=False):
-        if player_id_override := self._get_player_js_version()[1]:
-            self.write_debug(f'Forcing player {player_id_override}', only_once=True)
-            return self._construct_player_url(player_id=player_id_override)
-
-        iframe_webpage = self._download_webpage_with_retries(
-            'https://www.youtube.com/iframe_api',
-            note='Downloading iframe API JS',
-            video_id=video_id, retry_fatal=fatal)
-
-        if iframe_webpage:
-            player_version = self._search_regex(
-                r'player\\?/([0-9a-fA-F]{8})\\?/', iframe_webpage, 'player version', fatal=fatal)
-            if player_version:
-                return self._construct_player_url(player_id=player_version)
+        if raw:
+            return player_url
+        return self._construct_player_url(player_url=player_url, client=client, video_id=video_id)
 
     def _get_player_id_variant_and_path(self, player_url):
         player_id = self._extract_player_info(player_url)
-        player_path = remove_start(urllib.parse.urlparse(player_url).path, f'/s/player/{player_id}/')
+        full_path = urllib.parse.urlparse(player_url).path
+        player_path = remove_start(full_path, f'/s/player/{player_id}/')
         variant = self._INVERSE_PLAYER_JS_VARIANT_MAP.get(player_path) or next((
             v for k, v in self._INVERSE_PLAYER_JS_VARIANT_MAP.items()
             if re.fullmatch(re.escape(k).replace('en_US', r'[a-zA-Z0-9_]+'), player_path)), None)
         if not variant:
             self.write_debug(
                 f'Unable to determine player JS variant\n'
-                f'        player = {player_url}', only_once=True)
+                f'        player = {full_path}', only_once=True)
         return player_id, variant, player_path
 
     def _player_js_cache_key(self, player_url):
@@ -2181,6 +2273,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
     @classmethod
     def _extract_player_info(cls, player_url):
+        if not player_url:
+            raise ExtractorError('No player URL available')
         if m := re.search(r'/s/player/(?P<id>[a-fA-F0-9]{8,})/', player_url):
             return m.group('id')
         raise ExtractorError(f'Cannot identify player {player_url!r}')
@@ -2244,9 +2338,15 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         if code := self._load_player(video_id, player_url, fatal=fatal):
             sts = int_or_none(self._search_regex(
-                r'(?:signatureTimestamp|sts)\s*:\s*(?P<sts>[0-9]{5})', code,
+                r'(?:signatureTimestamp|sts)\s*:\s*(?P<sts>[0-9]{5,8})', code,
                 'JS player signature timestamp', group='sts', fatal=fatal))
             if sts:
+                sts_suffix = str(sts)[5:]
+                if sts_suffix not in self._PLAYER_JS_VARIANT_MAP_BY_STS_SUFFIX:
+                    self.report_warning(
+                        f'Unknown STS suffix "{sts_suffix}" detected ({sts})\n'
+                        f'        player = {urllib.parse.urlparse(player_url).path}',
+                        video_id=video_id, only_once=True)
                 # TODO: Pass `use_disk_cache=True` when preprocessed player JS cache is solved
                 self._store_player_data_to_cache(sts, 'sts', player_url)
 
@@ -2680,12 +2780,14 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         return {'contentCheckOk': True, 'racyCheckOk': True}
 
     @classmethod
-    def _generate_player_context(cls, sts=None, use_ad_playback_context=False):
+    def _generate_player_context(cls, sts=None, use_ad_playback_context=False, encrypted_context=None):
         context = {
             'html5Preference': 'HTML5_PREF_WANTS',
         }
         if sts is not None:
             context['signatureTimestamp'] = sts
+        if encrypted_context:
+            context['encryptedHostFlags'] = encrypted_context
 
         playback_context = {
             'contentPlaybackContext': context,
@@ -2893,8 +2995,22 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         return any(expected in reason for expected in AGE_GATE_REASONS for reason in reasons)
 
     @staticmethod
+    def _is_gated_community(player_response):
+        if traverse_obj(player_response, ('playabilityStatus', 'status')) != 'LOGIN_REQUIRED':
+            return False
+
+        # NB: This is a different reason than "Sign in to confirm you're not a bot":
+        # errorScreen.playerInterstitialRenderer.content.interstitialViewModel.description.content
+        # is present as "This helps protect our community" on web clients only.
+        return traverse_obj(player_response, ('playabilityStatus', 'reason')) == 'Please sign in'
+
+    @staticmethod
     def _is_unplayable(player_response):
         return traverse_obj(player_response, ('playabilityStatus', 'status')) == 'UNPLAYABLE'
+
+    @staticmethod
+    def _is_error_response(player_response):
+        return traverse_obj(player_response, ('playabilityStatus', 'status')) == 'ERROR'
 
     def _extract_player_response(self, client, video_id, webpage_ytcfg, player_ytcfg, player_url, initial_pr, visitor_data, data_sync_id, po_token):
         headers = self.generate_api_headers(
@@ -2924,13 +3040,25 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         if po_token:
             yt_query['serviceIntegrityDimensions'] = {'poToken': po_token}
 
-        sts = self._extract_signature_timestamp(video_id, player_url, webpage_ytcfg, fatal=False) if player_url else None
+        sts = self._extract_signature_timestamp(video_id, player_url, player_ytcfg, fatal=False) if player_url else None
 
         use_ad_playback_context = (
             self._configuration_arg('use_ad_playback_context', ['false'])[0] != 'false'
             and traverse_obj(INNERTUBE_CLIENTS, (client, 'SUPPORTS_AD_PLAYBACK_CONTEXT', {bool})))
 
-        yt_query.update(self._generate_player_context(sts, use_ad_playback_context))
+        # web_embedded player requests may need to include encryptedHostFlags in its contentPlaybackContext.
+        # This can be detected with the embeds_enable_encrypted_host_flags_enforcement experiemnt flag,
+        # but there is no harm in including encryptedHostFlags with all web_embedded player requests.
+        encrypted_context = None
+        if _split_innertube_client(client)[2] == 'embedded':
+            encrypted_context = traverse_obj(player_ytcfg, (
+                'WEB_PLAYER_CONTEXT_CONFIGS', 'WEB_PLAYER_CONTEXT_CONFIG_ID_EMBEDDED_PLAYER', 'encryptedHostFlags'))
+
+        yt_query.update(
+            self._generate_player_context(
+                sts=sts,
+                use_ad_playback_context=use_ad_playback_context,
+                encrypted_context=encrypted_context))
 
         return self._extract_response(
             item_id=video_id, ep='player', query=yt_query,
@@ -3017,36 +3145,59 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         all_clients = set(clients)
         clients = clients[::-1]
+        excluded_clients = set(
+            c[1:] for c in self._configuration_arg('player_client') if c.startswith('-'))
 
         def append_client(*client_names):
-            """ Append the first client name that exists but not already used """
+            """ Append the first client name that exists but not already used and not excluded """
             for client_name in client_names:
                 actual_client = _split_innertube_client(client_name)[0]
                 if actual_client in INNERTUBE_CLIENTS:
+                    if actual_client in excluded_clients:
+                        continue
                     if actual_client not in all_clients:
                         clients.append(client_name)
                         all_clients.add(actual_client)
                         return
 
-        tried_iframe_fallback = False
-        player_url = visitor_data = data_sync_id = None
+        is_jsc_enabled = any(p.is_available() for p in self._jsc_director.providers.values())
+        visitor_data = data_sync_id = None
+        player_url_map = {}
         skipped_clients = {}
         while clients:
             deprioritize_pr = False
             client, base_client, variant = _split_innertube_client(clients.pop())
-            player_ytcfg = webpage_ytcfg if client == webpage_client else {}
-            if 'configs' not in self._configuration_arg('player_skip') and client != webpage_client:
-                player_ytcfg = self._download_ytcfg(client, video_id) or player_ytcfg
 
-            player_url = player_url or self._extract_player_url(webpage_ytcfg, player_ytcfg, webpage=webpage)
-            require_js_player = self._get_default_ytcfg(client).get('REQUIRE_JS_PLAYER')
+            if client == webpage_client:
+                player_ytcfg = webpage_ytcfg
+            elif 'configs' not in self._configuration_arg('player_skip'):
+                player_ytcfg = self._download_ytcfg(client, video_id)
+            else:
+                player_ytcfg = {}
+
+            default_ytcfg = self._get_default_ytcfg(client)
+            require_js_player = default_ytcfg.get('REQUIRE_JS_PLAYER')
             if 'js' in self._configuration_arg('player_skip'):
                 require_js_player = False
-                player_url = None
 
-            if not player_url and not tried_iframe_fallback and require_js_player:
-                player_url = self._download_player_url(video_id)
-                tried_iframe_fallback = True
+            if not require_js_player:
+                player_url = None
+            # XXX: We need to force a specific STS suffix (8-digit STS) for these clients
+            elif forced_sts_suffix := default_ytcfg.get('FORCE_STS_SUFFIX'):
+                player_url = self._construct_player_url(
+                    player_id=self._extract_player_info(self._extract_player_url(player_ytcfg, webpage_ytcfg, raw=True)),
+                    variant=self._DEFAULT_PLAYER_JS_VARIANT_BY_STS_SUFFIX[forced_sts_suffix],
+                    client=client, video_id=video_id)
+            else:
+                player_url = self._extract_player_url(
+                    player_ytcfg, webpage_ytcfg, client=client, video_id=video_id)
+
+            if player_url:
+                player_url_map.setdefault(client, player_url)
+
+            # XXX: Downgraded clients request config only for the player_url and discard the rest
+            if default_ytcfg.get('DISCARD_FETCHED_CONFIG'):
+                player_ytcfg = {}
 
             pr = None
             if client == webpage_client and 'player_response' not in self._skipped_webpage_data:
@@ -3115,31 +3266,55 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 else:
                     prs.append(pr)
 
+            # Try to get live muxed m3u8 formats when possible
+            if traverse_obj(prs, (
+                ..., (
+                    ('videoDetails', 'isLive'),
+                    ('microformat', 'playerMicroformatRenderer', 'liveBroadcastDetails', 'isLiveNow'),
+                ), {bool}, any,
+            )):
+                if not self.is_authenticated:
+                    append_client('android')
+                elif is_jsc_enabled:
+                    append_client('mweb')
+
             if (
-                # Is this a "made for kids" video that can't be downloaded with android_vr?
-                client == 'android_vr' and self._is_unplayable(pr)
+                # Is this a "made for kids" video that can't be downloaded with android_vr/visionos?
+                client in {'android_vr', 'visionos'}
+                and (self._is_unplayable(pr) or self._is_error_response(pr))
                 and webpage and 'made for kids' in webpage
-                # ...and is a JS runtime is available?
-                and any(p.is_available() for p in self._jsc_director.providers.values())
             ):
-                append_client('web_embedded')
+                # We assume the user is not authenticated if using android_vr or visionos
+                append_client('ios_producer')
+                if is_jsc_enabled:
+                    append_client('web_embedded')
+
+            # web_embedded can work around sign-in request present on some non-agegated videos
+            if self._is_gated_community(pr) and not default_ytcfg.get('REQUIRE_AUTH'):
+                if is_jsc_enabled:
+                    append_client('web_embedded')
+                # There are other cases that may lead here, so keep our message somewhat vague
+                self.report_warning(
+                    f'{video_id}: One or more player clients are being asked to sign in; '
+                    f'some (or all) formats may be missing without authentication. {self._youtube_login_hint}',
+                    only_once=True)
 
             # web_embedded can work around age-gate and age-verification for some embeddable videos
             if self._is_agegated(pr) and variant != 'web_embedded':
                 append_client(f'web_embedded.{base_client}')
             # Unauthenticated users will only get web_embedded client formats if age-gated
             if self._is_agegated(pr) and not self.is_authenticated:
-                self.to_screen(
-                    f'{video_id}: This video is age-restricted; some formats may be missing '
+                self.report_warning(
+                    f'{video_id}: This video is age-restricted; some (or all) formats may be missing '
                     f'without authentication. {self._youtube_login_hint}', only_once=True)
 
             # EU countries require age-verification for accounts to access age-restricted videos
             # If account is not age-verified, _is_agegated() will be truthy for non-embedded clients
             embedding_is_disabled = variant == 'web_embedded' and self._is_unplayable(pr)
             if self.is_authenticated and (self._is_agegated(pr) or embedding_is_disabled):
-                self.to_screen(
+                self.report_warning(
                     f'{video_id}: This video is age-restricted and YouTube is requiring '
-                    'account age-verification; some formats may be missing', only_once=True)
+                    'account age-verification; some (or all) formats may be missing', only_once=True)
                 # web_creator may work around age-verification for all videos but requires PO token
                 append_client('web_creator')
 
@@ -3158,12 +3333,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     'All player responses are invalid. Your IP is likely being blocked by Youtube', expected=True)
         elif not prs:
             raise ExtractorError('Failed to extract any player response')
-        return prs, player_url
+        return prs, player_url_map
 
-    def _needs_live_processing(self, live_status, duration):
-        if ((live_status == 'is_live' and self.get_param('live_from_start'))
-                or (live_status == 'post_live' and (duration or 0) > 2 * 3600)):
-            return live_status
+    def _needs_live_processing(self, live_status):
+        return live_status == 'post_live' or (
+            live_status == 'is_live' and self.get_param('live_from_start'))
 
     def _report_pot_format_skipped(self, video_id, client_name, proto):
         msg = (
@@ -3197,7 +3371,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         else:
             self.report_warning(msg, only_once=True)
 
-    def _extract_formats_and_subtitles(self, video_id, player_responses, player_url, live_status, duration):
+    def _extract_formats_and_subtitles(self, video_id, player_responses, player_url_map, live_status, duration):
         CHUNK_SIZE = 10 << 20
         ORIGINAL_LANG_VALUE = 10
         DEFAULT_LANG_VALUE = 5
@@ -3270,47 +3444,48 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 r'/n/([^/]+)/', urllib.parse.urlparse(manifest_url).path,
                 'n challenge', default=None)
 
-        n_challenges = set()
-        s_challenges = set()
+        n_challenges = collections.defaultdict(set)
+        s_challenges = collections.defaultdict(set)
 
         def solve_js_challenges():
             # Solve all n/sig challenges in bulk and store the results in self._player_cache
             challenge_requests = []
-            if n_challenges:
+            for player_url, challenges in n_challenges.items():
                 challenge_requests.append(JsChallengeRequest(
                     type=JsChallengeType.N,
                     video_id=video_id,
-                    input=NChallengeInput(challenges=list(n_challenges), player_url=player_url)))
-            if s_challenges:
+                    input=NChallengeInput(challenges=list(challenges), player_url=player_url)))
+            for player_url, challenges in s_challenges.items():
                 cached_sigfuncs = set()
-                for spec_id in s_challenges:
+                for spec_id in challenges:
                     if self._load_player_data_from_cache('sigfuncs', player_url, spec_id, use_disk_cache=True):
                         cached_sigfuncs.add(spec_id)
-                s_challenges.difference_update(cached_sigfuncs)
+                challenges.difference_update(cached_sigfuncs)
 
                 challenge_requests.append(JsChallengeRequest(
                     type=JsChallengeType.SIG,
                     video_id=video_id,
                     input=SigChallengeInput(
-                        challenges=[''.join(map(chr, range(spec_id))) for spec_id in s_challenges],
+                        challenges=[''.join(map(chr, range(spec_id))) for spec_id in challenges],
                         player_url=player_url)))
 
             if challenge_requests:
-                for _challenge_request, challenge_response in self._jsc_director.bulk_solve(challenge_requests):
+                for challenge_request, challenge_response in self._jsc_director.bulk_solve(challenge_requests):
+                    player_url = challenge_request.input.player_url
                     if challenge_response.type == JsChallengeType.SIG:
                         for challenge, result in challenge_response.output.results.items():
                             spec_id = len(challenge)
                             self._store_player_data_to_cache(
                                 [ord(c) for c in result], 'sigfuncs',
                                 player_url, spec_id, use_disk_cache=True)
-                            if spec_id in s_challenges:
-                                s_challenges.remove(spec_id)
+                            if spec_id in s_challenges[player_url]:
+                                s_challenges[player_url].remove(spec_id)
 
                     elif challenge_response.type == JsChallengeType.N:
                         for challenge, result in challenge_response.output.results.items():
                             self._store_player_data_to_cache(result, 'n', player_url, challenge)
-                            if challenge in n_challenges:
-                                n_challenges.remove(challenge)
+                            if challenge in n_challenges[player_url]:
+                                n_challenges[player_url].remove(challenge)
 
                 # Raise warning if any challenge requests remain
                 # Depending on type of challenge request
@@ -3319,13 +3494,13 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     'challenge solver script distribution installed. '
                     'Review any warnings presented before this message. '
                     f'For more details, refer to  {_EJS_WIKI_URL}')
-                if s_challenges:
+                if any(s_challenges.values()):
                     self.report_warning(
-                        f'Signature solving failed: Some formats may be missing. {help_message}',
+                        f'Signature solving failed: Some (or all) formats may be missing. {help_message}',
                         video_id=video_id, only_once=True)
-                if n_challenges:
+                if any(n_challenges.values()):
                     self.report_warning(
-                        f'n challenge solving failed: Some formats may be missing. {help_message}',
+                        f'n challenge solving failed: Some (or all) formats may be missing. {help_message}',
                         video_id=video_id, only_once=True)
 
                 # Clear challenge sets so that any subsequent call of this function is a no-op
@@ -3334,6 +3509,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         # 1st pass to collect all n/sig challenges so they can later be solved at once in bulk
         for streaming_data in traverse_obj(player_responses, (..., 'streamingData', {dict})):
+            client_name = streaming_data.get(STREAMING_DATA_CLIENT_NAME)
+            player_url = player_url_map.get(client_name)
+
             # HTTPS formats
             for fmt_stream in traverse_obj(streaming_data, (('formats', 'adaptiveFormats'), ..., {dict})):
                 fmt_url = fmt_stream.get('url')
@@ -3344,14 +3522,16 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     s_challenge = traverse_obj(sc, ('s', 0))
 
                 if s_challenge:
-                    s_challenges.add(len(s_challenge))
+                    s_challenges[player_url].add(len(s_challenge))
 
                 if n_challenge := traverse_obj(fmt_url, ({parse_qs}, 'n', 0)):
-                    n_challenges.add(n_challenge)
+                    n_challenges[player_url].add(n_challenge)
 
             # Manifest formats
-            n_challenges.update(traverse_obj(
-                streaming_data, (('hlsManifestUrl', 'dashManifestUrl'), {get_manifest_n_challenge})))
+            if manifest_n_challenges := traverse_obj(
+                streaming_data, (('hlsManifestUrl', 'dashManifestUrl'), {get_manifest_n_challenge}),
+            ):
+                n_challenges[player_url].update(manifest_n_challenges)
 
         # Final pass to extract formats and solve n/sig challenges as needed
         for pr in player_responses:
@@ -3364,6 +3544,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             client_name = streaming_data.get(STREAMING_DATA_CLIENT_NAME)
             available_at = streaming_data[STREAMING_DATA_AVAILABLE_AT_TIMESTAMP]
             streaming_formats = traverse_obj(streaming_data, (('formats', 'adaptiveFormats'), ...))
+            player_url = player_url_map.get(client_name)
 
             def get_stream_id(fmt_stream):
                 return str_or_none(fmt_stream.get('itag')), traverse_obj(fmt_stream, 'audioTrack', 'id'), fmt_stream.get('isDrc')
@@ -3414,7 +3595,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     self._report_pot_format_skipped(video_id, client_name, proto)
                     return None
 
-                name = fmt_stream.get('qualityLabel') or quality.replace('audio_quality_', '') or ''
+                name = fmt_stream.get('qualityLabel') or (quality or '').replace('audio_quality_', '')
                 fps = int_or_none(fmt_stream.get('fps')) or 0
                 dct = {
                     'asr': int_or_none(fmt_stream.get('audioSampleRate')),
@@ -3463,8 +3644,14 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 https_fmts = []
 
                 for fmt_stream in streaming_formats:
-                    # Live adaptive https formats are not supported: skip unless extractor-arg given
-                    if fmt_stream.get('targetDurationSec') and skip_bad_formats:
+                    if (
+                        # It's a live adaptive format
+                        fmt_stream.get('targetDurationSec')
+                        # The user didn't pass the formats=incomplete extractor-arg
+                        and skip_bad_formats
+                        # This is not a --live-from-start or post-live stream
+                        and not self._needs_live_processing(live_status)
+                    ):
                         continue
 
                     # FORMAT_STREAM_TYPE_OTF(otf=1) requires downloading the init fragment
@@ -3559,9 +3746,19 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     if live_status not in ('is_live', 'post_live'):
                         fmt['available_at'] = available_at
 
+                    if fmt_stream.get('targetDurationSec') and self._needs_live_processing(live_status):
+                        fmt['is_from_start'] = True
+                        fmt['target_duration'] = fmt_stream['targetDurationSec']
+                        fmt['_itag'] = stream_id[0]
+                        fmt['_client'] = client_name
+
                     https_fmts.append(fmt)
 
                 for fmt in https_fmts:
+                    # Live adaptive https formats don't need chunk size and shouldn't be made dashy
+                    if fmt.get('is_from_start'):
+                        yield fmt
+                        continue
                     if (all_formats or 'dashy' in format_types) and fmt['filesize']:
                         yield {
                             **fmt,
@@ -3575,14 +3772,16 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
             yield from process_https_formats()
 
-            needs_live_processing = self._needs_live_processing(live_status, duration)
+            needs_live_processing = self._needs_live_processing(live_status)
 
             skip_manifests = set(self._configuration_arg('skip'))
-            if (needs_live_processing == 'is_live'  # These will be filtered out by YoutubeDL anyway
-                    or (needs_live_processing and skip_bad_formats)):
+            if needs_live_processing and skip_bad_formats:
                 skip_manifests.add('hls')
 
-            if skip_bad_formats and live_status == 'is_live' and needs_live_processing != 'is_live':
+            if skip_bad_formats and (
+                live_status == 'is_live'
+                or (live_status == 'post_live' and (duration or 0) > 2 * 3600)
+            ):
                 skip_manifests.add('dash')
 
             def process_manifest_format(f, proto, client_name, itag, missing_pot):
@@ -3598,7 +3797,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     f['source_preference'] = -1
 
                 # Deprioritize since its pre-merged m3u8 formats may have lower quality audio streams
-                if client_name == 'web_safari' and proto == 'hls' and live_status != 'is_live':
+                if client_name in ('web_safari', 'web_embedded') and proto == 'hls' and live_status != 'is_live':
                     f['source_preference'] -= 1
 
                 if missing_pot:
@@ -3715,11 +3914,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                         sub[STREAMING_DATA_CLIENT_NAME] = client_name
                     subtitles = self._merge_subtitles(subs, subtitles)  # Prioritize HLS subs over DASH
                     for f in formats:
-                        if process_manifest_format(f, 'dash', client_name, f['format_id'], require_po_token and not po_token):
+                        # Save original itag value as format_id because process_manifest_format mutates f
+                        format_id = f['format_id']
+                        if process_manifest_format(f, 'dash', client_name, format_id, require_po_token and not po_token):
                             f['filesize'] = int_or_none(self._search_regex(
                                 r'/clen/(\d+)', f.get('fragment_base_url') or f['url'], 'file size', default=None))
-                            if needs_live_processing:
-                                f['is_from_start'] = True
                             yield f
         yield subtitles
 
@@ -3783,11 +3982,20 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         wait_seconds = 0
 
         for renderer in traverse_obj(player_response, (
-            'adSlots', lambda _, v: v['adSlotRenderer']['adSlotMetadata']['triggerEvent'] == 'SLOT_TRIGGER_EVENT_BEFORE_CONTENT',
-            'adSlotRenderer', 'fulfillmentContent', 'fulfilledLayout', 'playerBytesAdLayoutRenderer', 'renderingContent', (
-                None,
-                ('playerBytesSequentialLayoutRenderer', 'sequentialLayouts', ..., 'playerBytesAdLayoutRenderer', 'renderingContent'),
-            ), 'instreamVideoAdRenderer', {dict},
+            (
+                (
+                    'adPlacements', lambda _, v: v['adPlacementRenderer']['config']['adPlacementConfig']['kind'] == 'AD_PLACEMENT_KIND_START',
+                    'adPlacementRenderer', 'renderer',
+                ),
+                (
+                    'adSlots', lambda _, v: v['adSlotRenderer']['adSlotMetadata']['triggerEvent'] == 'SLOT_TRIGGER_EVENT_BEFORE_CONTENT',
+                    'adSlotRenderer', 'fulfillmentContent', 'fulfilledLayout', 'playerBytesAdLayoutRenderer', 'renderingContent', (
+                        None,
+                        ('playerBytesSequentialLayoutRenderer', 'sequentialLayouts', ..., 'playerBytesAdLayoutRenderer', 'renderingContent'),
+                    ),
+                ),
+            ),
+            'instreamVideoAdRenderer', {dict},
         )):
             duration = traverse_obj(renderer, ('playerVars', {urllib.parse.parse_qs}, 'length_seconds', -1, {int_or_none}))
             ad = 'an ad' if duration is None else f'a {duration}s ad'
@@ -3808,7 +4016,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         return int(now)
 
-    def _list_formats(self, video_id, microformats, video_details, player_responses, player_url, duration=None):
+    def _list_formats(self, video_id, microformats, video_details, player_responses, player_url_map, duration=None):
         live_broadcast_details = traverse_obj(microformats, (..., 'liveBroadcastDetails'))
         is_live = get_first(video_details, 'isLive')
         if is_live is None:
@@ -3822,7 +4030,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                        else 'was_live' if live_content
                        else 'not_live' if False in (is_live, live_content)
                        else None)
-        *formats, subtitles = self._extract_formats_and_subtitles(video_id, player_responses, player_url, live_status, duration)
+        *formats, subtitles = self._extract_formats_and_subtitles(video_id, player_responses, player_url_map, live_status, duration)
         if all(f.get('has_drm') for f in formats):
             # If there are no formats that definitely don't have DRM, all have DRM
             for f in formats:
@@ -3868,11 +4076,11 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         if is_premium_subscriber:
             self.write_debug('Detected YouTube Premium subscription')
 
-        player_responses, player_url = self._extract_player_responses(
+        player_responses, player_url_map = self._extract_player_responses(
             self._get_requested_clients(url, smuggled_data, is_premium_subscriber),
             video_id, webpage, webpage_client, webpage_ytcfg, is_premium_subscriber)
 
-        return webpage, webpage_ytcfg, initial_data, is_premium_subscriber, player_responses, player_url
+        return webpage, webpage_ytcfg, initial_data, is_premium_subscriber, player_responses, player_url_map
 
     def _real_extract(self, url):
         url, smuggled_data = unsmuggle_url(url, {})
@@ -3880,10 +4088,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         base_url = self.http_scheme() + '//www.youtube.com/'
         webpage_url = base_url + 'watch?v=' + video_id
-        webpage_client = 'web'
 
-        webpage, webpage_ytcfg, initial_data, is_premium_subscriber, player_responses, player_url = self._initial_extract(
-            url, smuggled_data, webpage_url, webpage_client, video_id)
+        webpage, webpage_ytcfg, initial_data, is_premium_subscriber, player_responses, player_url_map = self._initial_extract(
+            url, smuggled_data, webpage_url, self._webpage_client, video_id)
 
         playability_statuses = traverse_obj(
             player_responses, (..., 'playabilityStatus'), expected_type=dict)
@@ -3989,10 +4196,13 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     or parse_duration(search_meta('duration')) or None)
 
         live_broadcast_details, live_status, formats, automatic_captions = \
-            self._list_formats(video_id, microformats, video_details, player_responses, player_url, duration)
+            self._list_formats(video_id, microformats, video_details, player_responses, player_url_map, duration)
         streaming_data = traverse_obj(player_responses, (..., 'streamingData'))
         if live_status == 'post_live':
-            self.write_debug(f'{video_id}: Video is in Post-Live Manifestless mode')
+            self.to_screen(
+                f'{video_id}: Video is in Post-Live Manifestless mode\n'
+                'Livestream has ended and is being processed by YouTube (live_status=post_live). '
+                'Some formats may not be available until processing is complete')
 
         if not formats:
             if not self.get_param('allow_unplayable_formats') and traverse_obj(streaming_data, (..., 'licenseInfos')):
@@ -4000,8 +4210,15 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             pemr = get_first(
                 playability_statuses,
                 ('errorScreen', 'playerErrorMessageRenderer'), expected_type=dict) or {}
-            reason = self._get_text(pemr, 'reason') or get_first(playability_statuses, 'reason')
-            subreason = clean_html(self._get_text(pemr, 'subreason') or '')
+            ivm = get_first(
+                playability_statuses,
+                ('errorScreen', 'playerInterstitialRenderer', 'content', 'interstitialViewModel', {dict})) or {}
+            reason = (
+                self._get_text(pemr, 'reason')
+                or get_first(playability_statuses, 'reason')
+                or traverse_obj(ivm, ('title', 'content', {str}))
+                or '')
+            subreason = clean_html(self._get_text(pemr, 'subreason')) or traverse_obj(ivm, ('description', 'content', {clean_html}))
             if subreason:
                 if subreason.startswith('The uploader has not made this video available in your country'):
                     countries = get_first(microformats, 'availableCountries')
@@ -4009,7 +4226,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                         regions_allowed = search_meta('regionsAllowed')
                         countries = regions_allowed.split(',') if regions_allowed else None
                     self.raise_geo_restricted(subreason, countries, metadata_available=True)
-                reason += f'. {subreason}'
+                if subreason != reason:
+                    reason += f'. {subreason}'
             if reason:
                 if 'sign in' in reason.lower():
                     reason = remove_end(reason, 'This helps protect our community. Learn more')
@@ -4083,7 +4301,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         if not duration and live_end_time and live_start_time:
             duration = live_end_time - live_start_time
 
-        needs_live_processing = self._needs_live_processing(live_status, duration)
+        needs_live_processing = self._needs_live_processing(live_status)
 
         def adjust_incomplete_format(fmt, note_suffix='(Last 2 hours)', pref_adjustment=-10):
             fmt['preference'] = (fmt.get('preference') or -1) + pref_adjustment
@@ -4092,26 +4310,19 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         # Adjust preference and format note for incomplete live/post-live formats
         if live_status in ('is_live', 'post_live'):
             for fmt in formats:
-                protocol = fmt.get('protocol')
-                # Currently, protocol isn't set for adaptive https formats, but this could change
-                is_adaptive = protocol in (None, 'http', 'https')
-                if live_status == 'post_live' and is_adaptive:
-                    # Post-live adaptive formats cause HttpFD to raise "Did not get any data blocks"
-                    # These formats are *only* useful to external applications, so we can hide them
-                    # Set their preference <= -1000 so that FormatSorter flags them as 'hidden'
-                    adjust_incomplete_format(fmt, note_suffix='(ended)', pref_adjustment=-5000)
-                # Is it live with --live-from-start? Or is it post-live and its duration is >2hrs?
-                elif needs_live_processing:
+                # Is it live with --live-from-start or post-live?
+                if needs_live_processing:
                     if not fmt.get('is_from_start'):
-                        # Post-live m3u8 formats for >2hr streams
+                        # Post-live DASH and m3u8 manifests only have the last ~2 hours
                         adjust_incomplete_format(fmt)
                 elif live_status == 'is_live':
-                    if protocol == 'http_dash_segments':
-                        # Live DASH formats without --live-from-start
-                        adjust_incomplete_format(fmt)
-                    elif is_adaptive:
-                        # Incomplete live adaptive https formats
+                    protocol = fmt.get('protocol')
+                    # Currently, protocol isn't set for incomplete (non-generated) live adaptive formats
+                    if protocol in (None, 'http', 'https'):
                         adjust_incomplete_format(fmt, note_suffix='(incomplete)', pref_adjustment=-20)
+                    # Live DASH formats (no longer properly supported)
+                    elif protocol == 'http_dash_segments':
+                        adjust_incomplete_format(fmt)
 
         if needs_live_processing:
             self._prepare_live_from_start_formats(
@@ -4328,7 +4539,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     if not release_year:
                         release_year = release_date[:4]
                 info.update({
-                    'album': mobj.group('album'.strip()),
+                    'album': mobj.group('album').strip(),
                     'artists': ([a] if (a := mobj.group('clean_artist'))
                                 else [a.strip() for a in mobj.group('artist').split(' · ')]),
                     'track': mobj.group('track').strip(),
@@ -4429,13 +4640,16 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         vsir = get_first(contents, 'videoSecondaryInfoRenderer')
         if vsir:
             vor = traverse_obj(vsir, ('owner', 'videoOwnerRenderer'))
-            collaborators = traverse_obj(vor, (
+            collab_view_models = traverse_obj(vor, (
                 'attributedTitle', 'commandRuns', ..., 'onTap', 'innertubeCommand', 'showDialogCommand',
                 'panelLoadingStrategy', 'inlineContent', 'dialogViewModel', 'customContent', 'listViewModel',
-                'listItems', ..., 'listItemViewModel', 'title', 'content', {str}))
+                'listItems', ..., 'listItemViewModel', {dict}))
+            collaborators = traverse_obj(collab_view_models, (..., 'title', 'content', {str}))
             info.update({
                 'channel': self._get_text(vor, 'title') or (collaborators[0] if collaborators else None),
-                'channel_follower_count': self._get_count(vor, 'subscriberCountText'),
+                'channel_follower_count': (
+                    self._get_count(vor, 'subscriberCountText')
+                    or traverse_obj(collab_view_models, (0, 'rendererContext', 'accessibilityContext', 'label', {parse_count}))),
                 'creators': collaborators if collaborators else None,
             })
 
@@ -4488,7 +4702,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             or parse_iso8601(search_meta('uploadDate'), timezone=NO_DEFAULT)
         )
         upload_date = (
-            dt.datetime.fromtimestamp(timestamp, dt.timezone.utc).strftime('%Y%m%d') if timestamp else
+            dt.datetime.fromtimestamp(timestamp, dt.UTC).strftime('%Y%m%d') if timestamp else
             (
                 unified_strdate(get_first(microformats, 'uploadDate'))
                 or unified_strdate(search_meta('uploadDate'))
@@ -4508,7 +4722,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
 
         if upload_date and live_status not in ('is_live', 'post_live', 'is_upcoming'):
             # Newly uploaded videos' HLS formats are potentially problematic and need to be checked
-            upload_datetime = datetime_from_str(upload_date).replace(tzinfo=dt.timezone.utc)
+            upload_datetime = datetime_from_str(upload_date).replace(tzinfo=dt.UTC)
             if upload_datetime >= datetime_from_str('today-2days'):
                 for fmt in info['formats']:
                     if fmt.get('protocol') == 'm3u8_native':

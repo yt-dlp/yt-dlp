@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import contextlib
 import datetime as dt
+import email.message
 import io
 import itertools
 import json
@@ -20,16 +21,14 @@ import unittest.mock
 import warnings
 import xml.etree.ElementTree
 
-from yt_dlp.compat import (
-    compat_etree_fromstring,
-    compat_HTMLParseError,
-)
+from yt_dlp.compat import compat_HTMLParseError
 from yt_dlp.utils import (
     Config,
     DateRange,
     ExtractorError,
     InAdvancePagedList,
     LazyList,
+    LenientJSONDecoder,
     NO_DEFAULT,
     OnDemandPagedList,
     Popen,
@@ -48,8 +47,8 @@ from yt_dlp.utils import (
     determine_ext,
     determine_file_encoding,
     dfxp2srt,
+    disposition_filename,
     encode_base_n,
-    encode_compat_str,
     expand_path,
     extract_attributes,
     extract_basic_auth,
@@ -107,6 +106,7 @@ from yt_dlp.utils import (
     sanitize_filename,
     sanitize_path,
     sanitize_url,
+    setproctitle,
     shell_quote,
     strftime_or_none,
     smuggle_url,
@@ -125,6 +125,7 @@ from yt_dlp.utils import (
     url_basename,
     url_or_none,
     urlencode_postdata,
+    urlhandle_detect_ext,
     urljoin,
     urshift,
     variadic,
@@ -134,7 +135,10 @@ from yt_dlp.utils import (
     xpath_text,
     xpath_with_ns,
 )
-from yt_dlp.utils._utils import _UnsafeExtensionError
+from yt_dlp.utils._utils import (
+    _UnsafeExtensionError,
+    _desktop_entry_localestring,
+)
 from yt_dlp.utils.networking import (
     HTTPHeaderDict,
     escape_rfc3986,
@@ -327,6 +331,12 @@ class TestUtil(unittest.TestCase):
             with self.assertRaises(_UnsafeExtensionError):
                 prepend_extension('abc.unexpected_ext', ext, 'ext')
 
+        # Test allow-unsafe-ext compat option
+        _UnsafeExtensionError._enabled = False
+        self.assertEqual(prepend_extension('abc.ext', 'un/safe'), 'abc.un/safe.ext')
+        # Re-enable sanitization for other tests
+        _UnsafeExtensionError._enabled = True
+
     def test_replace_extension(self):
         self.assertEqual(replace_extension('abc.ext', 'temp'), 'abc.temp')
         self.assertEqual(replace_extension('abc.ext', 'temp', 'ext'), 'abc.temp')
@@ -344,6 +354,12 @@ class TestUtil(unittest.TestCase):
                 replace_extension('abc.ext', ext, 'ext')
             with self.assertRaises(_UnsafeExtensionError):
                 replace_extension('abc.unexpected_ext', ext, 'ext')
+
+        # Test allow-unsafe-ext compat option
+        _UnsafeExtensionError._enabled = False
+        self.assertEqual(replace_extension('abc.ext', 'bin'), 'abc.bin')
+        # Re-enable sanitization for other tests
+        _UnsafeExtensionError._enabled = True
 
     def test_subtitles_filename(self):
         self.assertEqual(subtitles_filename('abc.ext', 'en', 'vtt'), 'abc.en.vtt')
@@ -407,15 +423,15 @@ class TestUtil(unittest.TestCase):
 
     def test_datetime_round(self):
         self.assertEqual(datetime_round(dt.datetime.strptime('1820-05-12T01:23:45Z', '%Y-%m-%dT%H:%M:%SZ')),
-                         dt.datetime(1820, 5, 12, tzinfo=dt.timezone.utc))
+                         dt.datetime(1820, 5, 12, tzinfo=dt.UTC))
         self.assertEqual(datetime_round(dt.datetime.strptime('1969-12-31T23:34:45Z', '%Y-%m-%dT%H:%M:%SZ'), 'hour'),
-                         dt.datetime(1970, 1, 1, 0, tzinfo=dt.timezone.utc))
+                         dt.datetime(1970, 1, 1, 0, tzinfo=dt.UTC))
         self.assertEqual(datetime_round(dt.datetime.strptime('2024-12-25T01:23:45Z', '%Y-%m-%dT%H:%M:%SZ'), 'minute'),
-                         dt.datetime(2024, 12, 25, 1, 24, tzinfo=dt.timezone.utc))
+                         dt.datetime(2024, 12, 25, 1, 24, tzinfo=dt.UTC))
         self.assertEqual(datetime_round(dt.datetime.strptime('2024-12-25T01:23:45.123Z', '%Y-%m-%dT%H:%M:%S.%fZ'), 'second'),
-                         dt.datetime(2024, 12, 25, 1, 23, 45, tzinfo=dt.timezone.utc))
+                         dt.datetime(2024, 12, 25, 1, 23, 45, tzinfo=dt.UTC))
         self.assertEqual(datetime_round(dt.datetime.strptime('2024-12-25T01:23:45.678Z', '%Y-%m-%dT%H:%M:%S.%fZ'), 'second'),
-                         dt.datetime(2024, 12, 25, 1, 23, 46, tzinfo=dt.timezone.utc))
+                         dt.datetime(2024, 12, 25, 1, 23, 46, tzinfo=dt.UTC))
 
     def test_strftime_or_none(self):
         self.assertEqual(strftime_or_none(-4722192000), '18200512')
@@ -468,7 +484,7 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(unified_timestamp('28/01/2014 21:00:00 +0100'), 1390939200)
         self.assertEqual(
             unified_timestamp('11/26/2014 11:30:00 AM PST', day_first=False),
-            1417001400)
+            1417030200)
         self.assertEqual(
             unified_timestamp('2/2/2015 6:47:40 PM', day_first=False),
             1422902860)
@@ -483,7 +499,16 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(unified_timestamp('December 15, 2017 at 7:49 am'), 1513324140)
         self.assertEqual(unified_timestamp('2018-03-14T08:32:43.1493874+00:00'), 1521016363)
         self.assertEqual(unified_timestamp('Sunday, 26 Nov 2006, 19:00'), 1164567600)
-        self.assertEqual(unified_timestamp('wed, aug 16, 2008, 12:00pm'), 1218931200)
+        self.assertEqual(unified_timestamp('wed, aug 16, 2008, 12:00pm'), 1218888000)
+
+        for am_pm, timestamp in (('AM', 1767219300), ('PM', 1767262500)):
+            for date_str in (
+                f'2026-01-01 12:15 {am_pm} +0200',
+                f'Jan 1, 2026 12:15 {am_pm} +0200',
+                f'Jan 1st 2026 12:15{am_pm} +0200',
+            ):
+                with self.subTest(date_str=date_str):
+                    self.assertEqual(unified_timestamp(date_str), timestamp)
 
         self.assertEqual(unified_timestamp('December 31 1969 20:00:01 EDT'), 1)
         self.assertEqual(unified_timestamp('Wednesday 31 December 1969 18:01:26 MDT'), 86)
@@ -492,6 +517,15 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(unified_timestamp('2026-01-01 00:00:00', tz_offset=0), 1767225600)
         self.assertEqual(unified_timestamp('2026-01-01 00:00:00', tz_offset=8), 1767196800)
         self.assertEqual(unified_timestamp('2026-01-01 00:00:00 +0800', tz_offset=-5), 1767196800)
+        self.assertEqual(unified_timestamp('2026-01-01T12:00:00Z', tz_offset=2), 1767268800)
+        self.assertEqual(unified_timestamp('2026.01.01.Z', tz_offset=2), 1767225600)
+        self.assertEqual(unified_timestamp(' 2026-01-01 12:00PM pst '), 1767297600)
+        self.assertEqual(unified_timestamp('12:00 PM 01-Jan-2026 PST'), 1767297600)
+        for timezone in ('AMT', 'XYZ'):
+            with self.subTest(timezone=timezone):
+                self.assertEqual(unified_timestamp(f'2026-01-01 12:00 {timezone}', tz_offset=2), 1767261600)
+        self.assertEqual(unified_timestamp('2026-01-01 1:00 PMT', tz_offset=2), 1767222000)
+        self.assertEqual(unified_timestamp('2026-01-01 12:00 Z_'), None)
 
     def test_determine_ext(self):
         self.assertEqual(determine_ext('http://example.com/foo/bar.mp4/?download'), 'mp4')
@@ -508,8 +542,9 @@ class TestUtil(unittest.TestCase):
             <node x="a" y="c" />
             <node x="b" y="d" />
             <node x="" />
+            <node x="a'b&quot;c" y="1" />
         </root>'''
-        doc = compat_etree_fromstring(testxml)
+        doc = xml.etree.ElementTree.fromstring(testxml)
 
         self.assertEqual(find_xpath_attr(doc, './/fourohfour', 'n'), None)
         self.assertEqual(find_xpath_attr(doc, './/fourohfour', 'n', 'v'), None)
@@ -522,6 +557,8 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(find_xpath_attr(doc, './/node', 'y', 'c'), doc[2])
         self.assertEqual(find_xpath_attr(doc, './/node', 'y', 'd'), doc[3])
         self.assertEqual(find_xpath_attr(doc, './/node', 'x', ''), doc[4])
+        self.assertEqual(find_xpath_attr(doc, './/node', 'x', 'a\'b"c'), doc[5])
+        self.assertEqual(find_xpath_attr(doc, './/node', 'y', 1), doc[5])
 
     def test_xpath_with_ns(self):
         testxml = '''<root xmlns:media="http://example.com/">
@@ -530,7 +567,7 @@ class TestUtil(unittest.TestCase):
                 <url>http://server.com/download.mp3</url>
             </media:song>
         </root>'''
-        doc = compat_etree_fromstring(testxml)
+        doc = xml.etree.ElementTree.fromstring(testxml)
         find = lambda p: doc.find(xpath_with_ns(p, {'media': 'http://example.com/'}))
         self.assertTrue(find('media:song') is not None)
         self.assertEqual(find('media:song/media:author').text, 'The Author')
@@ -546,12 +583,16 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(xpath_element(doc, ['div/bar', 'div/p']), p)
         self.assertEqual(xpath_element(doc, 'div/bar', default='default'), 'default')
         self.assertEqual(xpath_element(doc, ['div/bar'], default='default'), 'default')
+        self.assertEqual(xpath_element(doc, [], default='default'), 'default')
+        self.assertEqual(xpath_element(doc, [], fatal=True, default='default'), 'default')
         self.assertTrue(xpath_element(doc, 'div/bar') is None)
         self.assertTrue(xpath_element(doc, ['div/bar']) is None)
         self.assertTrue(xpath_element(doc, ['div/bar'], 'div/baz') is None)
+        self.assertTrue(xpath_element(doc, []) is None)
         self.assertRaises(ExtractorError, xpath_element, doc, 'div/bar', fatal=True)
         self.assertRaises(ExtractorError, xpath_element, doc, ['div/bar'], fatal=True)
         self.assertRaises(ExtractorError, xpath_element, doc, ['div/bar', 'div/baz'], fatal=True)
+        self.assertRaises(ExtractorError, xpath_element, doc, [], fatal=True)
 
     def test_xpath_text(self):
         testxml = '''<root>
@@ -559,7 +600,7 @@ class TestUtil(unittest.TestCase):
                 <p>Foo</p>
             </div>
         </root>'''
-        doc = compat_etree_fromstring(testxml)
+        doc = xml.etree.ElementTree.fromstring(testxml)
         self.assertEqual(xpath_text(doc, 'div/p'), 'Foo')
         self.assertEqual(xpath_text(doc, 'div/bar', default='default'), 'default')
         self.assertTrue(xpath_text(doc, 'div/bar') is None)
@@ -571,7 +612,7 @@ class TestUtil(unittest.TestCase):
                 <p x="a">Foo</p>
             </div>
         </root>'''
-        doc = compat_etree_fromstring(testxml)
+        doc = xml.etree.ElementTree.fromstring(testxml)
         self.assertEqual(xpath_attr(doc, 'div/p', 'x'), 'a')
         self.assertEqual(xpath_attr(doc, 'div/bar', 'x'), None)
         self.assertEqual(xpath_attr(doc, 'div/p', 'y'), None)
@@ -592,11 +633,21 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(res_url, url)
         self.assertEqual(res_data, None)
 
-        smug_url = smuggle_url(url, {'a': 'b'})
-        smug_smug_url = smuggle_url(smug_url, {'c': 'd'})
+        smug_url = smuggle_url(url, {'a': 'b', 'c': 'old'})
+        data = {'c': 'd'}
+        smug_smug_url = smuggle_url(smug_url, data)
+        self.assertEqual(data, {'c': 'd'})
         res_url, res_data = unsmuggle_url(smug_smug_url)
         self.assertEqual(res_url, url)
         self.assertEqual(res_data, {'a': 'b', 'c': 'd'})
+
+    @unittest.mock.patch('ctypes.cdll.LoadLibrary')
+    def test_setproctitle(self, load_library):
+        for title in ('yt-dlp', 'café'):
+            with self.subTest(title=title):
+                setproctitle(title)
+                buf = load_library.return_value.prctl.call_args.args[1]
+                self.assertEqual(bytes(buf), title.encode() + b'\0')
 
     def test_shell_quote(self):
         args = ['ffmpeg', '-i', 'ñ€ß\'.mp4']
@@ -611,6 +662,7 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(float_or_none(None), None)
         self.assertEqual(float_or_none([]), None)
         self.assertEqual(float_or_none(set()), None)
+        self.assertEqual(float_or_none(sys.float_info.radix ** sys.float_info.max_exp), None)
 
     def test_int_or_none(self):
         self.assertEqual(int_or_none('42'), 42)
@@ -677,8 +729,6 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(url_or_none('//foo.de'), '//foo.de')
         self.assertEqual(url_or_none('s3://foo.de'), None)
         self.assertEqual(url_or_none('rtmpte://foo.de'), 'rtmpte://foo.de')
-        self.assertEqual(url_or_none('mms://foo.de'), 'mms://foo.de')
-        self.assertEqual(url_or_none('rtspu://foo.de'), 'rtspu://foo.de')
         self.assertEqual(url_or_none('ftps://foo.de'), 'ftps://foo.de')
         self.assertEqual(url_or_none('ws://foo.de'), 'ws://foo.de')
         self.assertEqual(url_or_none('wss://foo.de'), 'wss://foo.de')
@@ -749,6 +799,9 @@ class TestUtil(unittest.TestCase):
             '&amp;&apos;&gt;&lt;&quot;')
         self.assertEqual(
             fix_xml_ampersands('&#1234;&#x1abC;'), '&#1234;&#x1abC;')
+        self.assertEqual(
+            fix_xml_ampersands('&#128512;&#x1F600;'), '&#128512;&#x1F600;')
+        self.assertEqual(fix_xml_ampersands('&#;&#x;'), '&amp;#;&amp;#x;')
         self.assertEqual(fix_xml_ampersands('&#&#'), '&amp;#&amp;#')
 
     def test_paged_list(self):
@@ -773,6 +826,8 @@ class TestUtil(unittest.TestCase):
         testPL(5, 2, (0, 3), [0, 1, 2])
         testPL(5, 2, (1, 4), [1, 2, 3])
         testPL(5, 2, (2, 99), [2, 3, 4])
+        testPL(5, 2, (0, 0), [])
+        testPL(5, 2, (2, 1), [])
         testPL(5, 2, (20, 99), [])
 
     def test_read_batch_urls(self):
@@ -819,6 +874,11 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(parse_qs(update_url_query(
             'http://example.com/path', {'test': '第二行тест'})),
             parse_qs('http://example.com/path?test=%E7%AC%AC%E4%BA%8C%E8%A1%8C%D1%82%D0%B5%D1%81%D1%82'))
+        self.assertEqual(update_url_query(
+            'http://example.com/path', {'filter': 'type(image/png)'}, safe='()'),
+            'http://example.com/path?filter=type(image%2Fpng)')
+        self.assertRaises(
+            AssertionError, update_url_query, 'http://example.com/path', {}, safe='()')
 
     def test_multipart_encode(self):
         self.assertEqual(
@@ -841,10 +901,6 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(merge_dicts({'a': ''}, {'a': 'abc'}), {'a': 'abc'})
         self.assertEqual(merge_dicts({'a': None}, {'a': ''}, {'a': 'abc'}), {'a': 'abc'})
 
-    def test_encode_compat_str(self):
-        self.assertEqual(encode_compat_str(b'\xd1\x82\xd0\xb5\xd1\x81\xd1\x82', 'utf-8'), 'тест')
-        self.assertEqual(encode_compat_str('тест', 'utf-8'), 'тест')
-
     def test_parse_iso8601(self):
         self.assertEqual(parse_iso8601('2014-03-23T23:04:26+0100'), 1395612266)
         self.assertEqual(parse_iso8601('2014-03-23T23:04:26-07:00'), 1395641066)
@@ -854,9 +910,31 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(parse_iso8601('2014-03-23T23:04:26-07:00', timezone=dt.timedelta(hours=-10)), 1395641066)
         self.assertEqual(parse_iso8601('2014-03-23T22:04:26+0000'), 1395612266)
         self.assertEqual(parse_iso8601('2014-03-23T22:04:26Z'), 1395612266)
+        self.assertEqual(parse_iso8601('2014-03-23T22:04:26 UTC', timezone=dt.timedelta(hours=-7)), 1395612266)
+        self.assertEqual(parse_iso8601('2014-03-23T22:04:26Z', timezone=NO_DEFAULT), 1395612266)
+        self.assertEqual(parse_iso8601('2014-03-23T22:04:26Z_'), None)
         self.assertEqual(parse_iso8601('2014-03-23T22:04:26.1234Z'), 1395612266)
         self.assertEqual(parse_iso8601('2015-09-29T08:27:31.727'), 1443515251)
         self.assertEqual(parse_iso8601('2015-09-29T08-27-31.727'), None)
+
+    def test_LenientJSONDecoder(self):
+        self.assertEqual(LenientJSONDecoder().decode('{"a": 1}'), {'a': 1})
+        self.assertEqual(LenientJSONDecoder(close_objects=1).decode('{"a": 1'), {'a': 1})
+        self.assertEqual(LenientJSONDecoder(close_objects=2).decode('[{"a": 1'), [{'a': 1}])
+        self.assertEqual(LenientJSONDecoder(ignore_extra=True).decode('  {} trailing'), {})
+
+        for source, kwargs, doc, pos, context in (
+            ('{bad', {'close_objects': 1}, '{bad', 1, '{bad'),
+            ('{bad: "a long value"}', {}, '{bad: "a long value"}', 1, '{bad: "a lo'),
+            (' \n{bad', {'ignore_extra': True}, '{bad', 1, '{bad'),
+            ('[{"a": 1', {'close_objects': 1}, '[{"a": 1}', 9, '[{"a": 1}'),
+        ):
+            with self.subTest(source=source, kwargs=kwargs):
+                with self.assertRaises(json.JSONDecodeError) as cm:
+                    LenientJSONDecoder(**kwargs).decode(source)
+                self.assertEqual(cm.exception.doc, doc)
+                self.assertEqual(cm.exception.pos, pos)
+                self.assertTrue(cm.exception.msg.endswith(f' in {context!r}'))
 
     def test_strip_jsonp(self):
         stripped = strip_jsonp('cb ([ {"id":"532cb",\n\n\n"x":\n3}\n]\n);')
@@ -909,6 +987,11 @@ class TestUtil(unittest.TestCase):
         self.assertTrue(
             limit_length('foo bar baz asd', 12).startswith('foo bar'))
         self.assertTrue('...' in limit_length('foo bar baz asd', 12))
+        self.assertEqual(limit_length('123456789', 9), '123456789')
+        self.assertEqual(limit_length('123456789', 8), '12345...')
+        self.assertEqual(limit_length('123456789', 4), '1...')
+        for length, expected in enumerate(('', '', '.', '..', '...'), start=-1):
+            self.assertEqual(limit_length('1234', length), expected)
 
     def test_mimetype2ext(self):
         self.assertEqual(mimetype2ext(None), None)
@@ -1027,6 +1110,8 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(normalize_url('http://vimeo.com/56015672#at=0'), 'http://vimeo.com/56015672#at=0')
 
         self.assertEqual(normalize_url('http://www.example.com/../a/b/../c/./d.html'), 'http://www.example.com/a/c/d.html')
+        self.assertEqual(normalize_url('file:///..//dir/media/video.mp4'), 'file:///dir/media/video.mp4')
+        self.assertEqual(normalize_url('file:////server/share/dir/../video.mp4'), 'file:////server/share/video.mp4')
 
     def test_remove_dot_segments(self):
         self.assertEqual(remove_dot_segments('/a/b/c/./../../g'), '/a/g')
@@ -1034,6 +1119,8 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(remove_dot_segments('/ad/../cd'), '/cd')
         self.assertEqual(remove_dot_segments('/ad/../cd/'), '/cd/')
         self.assertEqual(remove_dot_segments('/..'), '/')
+        self.assertEqual(remove_dot_segments('/../'), '/')
+        self.assertEqual(remove_dot_segments('/..//a'), '//a')
         self.assertEqual(remove_dot_segments('/./'), '/')
         self.assertEqual(remove_dot_segments('/./a'), '/a')
         self.assertEqual(remove_dot_segments('/abc/./.././d/././e/.././f/./../../ghi'), '/ghi')
@@ -1043,6 +1130,8 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(remove_dot_segments(''), '')
         self.assertEqual(remove_dot_segments('/../a/b/c'), '/a/b/c')
         self.assertEqual(remove_dot_segments('../a'), 'a')
+        self.assertEqual(remove_dot_segments('a/..'), '/')
+        self.assertEqual(remove_dot_segments('a/../b'), '/b')
         self.assertEqual(remove_dot_segments('./a'), 'a')
         self.assertEqual(remove_dot_segments('.'), '')
         self.assertEqual(remove_dot_segments('////'), '////')
@@ -1215,6 +1304,11 @@ class TestUtil(unittest.TestCase):
         on = js_to_json('[//comment\n"abc" //comment\n,//comment\n"def",//comment\n]')
         self.assertEqual(json.loads(on), ['abc', 'def'])
 
+        self.assertEqual(json.loads(js_to_json('[1]//comment')), [1])
+        for newline in ('\n', '\r\n', '\r', '\u2028', '\u2029'):
+            with self.subTest(newline=newline):
+                self.assertEqual(json.loads(js_to_json(f'[1,//comment{newline}2,\n3]')), [1, 2, 3])
+
         on = js_to_json('{"abc": "def",}')
         self.assertEqual(json.loads(on), {'abc': 'def'})
 
@@ -1333,15 +1427,8 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(extract_attributes('<e _:funny-name1=1>'), {'_:funny-name1': '1'})
         self.assertEqual(extract_attributes('<e x="Fáilte 世界 \U0001f600">'), {'x': 'Fáilte 世界 \U0001f600'})
         self.assertEqual(extract_attributes('<e x="décompose&#769;">'), {'x': 'décompose\u0301'})
-        # "Narrow" Python builds don't support unicode code points outside BMP.
-        try:
-            chr(0x10000)
-            supports_outside_bmp = True
-        except ValueError:
-            supports_outside_bmp = False
-        if supports_outside_bmp:
-            self.assertEqual(extract_attributes('<e x="Smile &#128512;!">'), {'x': 'Smile \U0001f600!'})
-        # Malformed HTML should not break attributes extraction on older Python
+        self.assertEqual(extract_attributes('<e x="Smile &#128512;!">'), {'x': 'Smile \U0001f600!'})
+        # Malformed HTML should not break attribute extraction
         self.assertEqual(extract_attributes('<mal"formed/>'), {})
 
     def test_clean_html(self):
@@ -1393,7 +1480,11 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(parse_resolution('1920×1080 '), {'width': 1920, 'height': 1080})
         self.assertEqual(parse_resolution('1920 x 1080'), {'width': 1920, 'height': 1080})
         self.assertEqual(parse_resolution('720p'), {'height': 720})
+        self.assertEqual(parse_resolution('1080p60'), {'height': 1080})
+        self.assertEqual(parse_resolution('1080p120', parse_fps=True), {'height': 1080, 'fps': 120})
         self.assertEqual(parse_resolution('4k'), {'height': 2160})
+        self.assertEqual(parse_resolution('4K60'), {'height': 2160})
+        self.assertEqual(parse_resolution('4K120', parse_fps=True), {'height': 2160, 'fps': 120})
         self.assertEqual(parse_resolution('8K'), {'height': 4320})
         self.assertEqual(parse_resolution('pre_1920x1080_post'), {'width': 1920, 'height': 1080})
         self.assertEqual(parse_resolution('ep1x2'), {})
@@ -1934,6 +2025,27 @@ Line 1
         self.assertEqual(
             iri_to_uri('http://导航.中国/'),
             'http://xn--fet810g.xn--fiqs8s/')
+        self.assertEqual(
+            iri_to_uri('file://example.org/run.exe', allowed_schemes=('file',)),
+            'file://example.org/run.exe')
+        self.assertRaises(ValueError, iri_to_uri, 'file://example.org/run.exe')
+
+    def test_desktop_entry_localestring(self):
+        self.assertEqual(
+            _desktop_entry_localestring('A B'),
+            'A\\sB')
+        self.assertEqual(
+            _desktop_entry_localestring('A\nB'),
+            'A\\nB')
+        self.assertEqual(
+            _desktop_entry_localestring('A\tB'),
+            'A\\tB')
+        self.assertEqual(
+            _desktop_entry_localestring('A\rB'),
+            'A\\rB')
+        self.assertEqual(
+            _desktop_entry_localestring('A\\B'),
+            'A\\\\B')
 
     def test_clean_podcast_url(self):
         self.assertEqual(clean_podcast_url('https://www.podtrac.com/pts/redirect.mp3/chtbl.com/track/5899E/traffic.megaphone.fm/HSW7835899191.mp3'), 'https://traffic.megaphone.fm/HSW7835899191.mp3')
@@ -2082,6 +2194,32 @@ Line 1
         self.assertEqual(get_compatible_ext(
             vcodecs=['av1'], acodecs=['mp4a'], vexts=['webm'], aexts=['m4a'], preferences=('webm', 'mkv')), 'mkv')
 
+    def test_disposition_filename(self):
+        test_cases = (
+            (None, None),
+            ('attachment', None),
+            ('attachment; filename="video.mp4"', 'video.mp4'),
+            ('attachment; FILENAME="video.mp4"', 'video.mp4'),
+            ('inline; filename=video.mp4', 'video.mp4'),
+            ('attachment; filename=" video.mp4 "', 'video.mp4'),
+            ("attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.mp4", 'résumé.mp4'),
+            ("attachment; filename=fallback.mp4; filename*=UTF-8''actual.webm", 'actual.webm'),
+            ("attachment; filename*=UTF-8''actual.webm; filename=fallback.mp4", 'actual.webm'),
+        )
+
+        for content_disposition, expected in test_cases:
+            headers = email.message.Message()
+            if content_disposition is not None:
+                headers['Content-Disposition'] = content_disposition
+            with self.subTest(content_disposition=content_disposition):
+                self.assertEqual(disposition_filename(headers), expected)
+
+    def test_urlhandle_detect_ext(self):
+        headers = email.message.Message()
+        headers['Content-Disposition'] = "attachment; filename=fallback.mp4; filename*=UTF-8''actual.webm"
+        headers['Content-Type'] = 'video/mp4'
+        self.assertEqual(urlhandle_detect_ext(unittest.mock.Mock(headers=headers)), 'webm')
+
     def test_try_call(self):
         def total(*x, **kwargs):
             return sum(x) + sum(kwargs.values())
@@ -2107,8 +2245,7 @@ Line 1
         self.assertEqual(variadic(None), (None, ))
         self.assertEqual(variadic('spam'), ('spam', ))
         self.assertEqual(variadic('spam', allowed_types=dict), 'spam')
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore')
+        with warnings.catch_warnings(action='ignore'):
             self.assertEqual(variadic('spam', allowed_types=[dict]), 'spam')
 
     def test_http_header_dict(self):
@@ -2159,6 +2296,10 @@ Line 1
         # test if picklable
         headers6 = HTTPHeaderDict(a=1, b=2)
         self.assertEqual(pickle.loads(pickle.dumps(headers6)), headers6)
+
+        headers7 = HTTPHeaderDict()
+        headers7 |= {'X-dlp': 'data'}
+        self.assertEqual(headers7.sensitive(), {'X-dlp': 'data'})
 
     def test_extract_basic_auth(self):
         assert extract_basic_auth('http://:foo.bar') == ('http://:foo.bar', None)

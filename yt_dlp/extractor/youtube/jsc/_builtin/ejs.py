@@ -199,9 +199,18 @@ class EJSBaseJCP(JsChallengeProvider):
         }
         return f'''\
         {self._lib_script.code}
-        Object.assign(globalThis, lib);
+        function require(name) {{
+          const result = (lib?.lib ?? lib)[name];
+          if (!result) {{
+            throw `Missing library: ${{name}}`;
+          }}
+          return result;
+        }}
+        if (typeof structuredClone !== "function") {{
+          function structuredClone(x) {{ return JSON.parse(JSON.stringify(x)); }}
+        }}
         {self._core_script.code}
-        console.log(JSON.stringify(jsc({json.dumps(data)})));
+        console.log(JSON.stringify(jsc.default({json.dumps(data)})));
         '''
 
     # region: challenge solver script
@@ -233,8 +242,8 @@ class EJSBaseJCP(JsChallengeProvider):
                         self.logger.debug('Clearing outdated cached script')
                         self.ie.cache.store(self._CACHE_SECTION, script_type.value, None)
                     continue
-                script_hashes = self._ALLOWED_HASHES[script.type].get(script.variant, [])
-                if script_hashes and script.hash not in script_hashes:
+                expected_hash = self._ALLOWED_HASHES[script.type].get(script.variant)
+                if expected_hash and script.hash != expected_hash:
                     self.logger.warning(
                         f'Hash mismatch on challenge solver {script.type.value} script '
                         f'(source: {script.source.value}, variant: {script.variant}, hash: {script.hash})!{provider_bug_report_message(self)}')

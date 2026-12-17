@@ -2,7 +2,7 @@ import random
 import urllib.parse
 
 from .common import InfoExtractor
-from ..utils import ExtractorError, str_or_none, try_get
+from ..utils import ExtractorError, str_or_none, try_get, url_or_none
 
 
 class AudiusBaseIE(InfoExtractor):
@@ -62,7 +62,7 @@ class AudiusBaseIE(InfoExtractor):
             if 'Failed to parse JSON' in str(exc):
                 raise ExtractorError('An error occurred while receiving data. Try again',
                                      expected=True)
-            raise exc
+            raise
         return self._get_response_data(response)
 
     def _resolve_url(self, url, item_id):
@@ -143,6 +143,8 @@ class AudiusIE(AudiusBaseIE):
         thumbnails = []
         if isinstance(artworks_data, dict):
             for quality_key, thumbnail_url in artworks_data.items():
+                if not url_or_none(thumbnail_url):
+                    continue
                 thumbnail = {
                     'url': thumbnail_url,
                 }

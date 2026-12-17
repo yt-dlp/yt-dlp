@@ -3,9 +3,7 @@ import collections
 import contextlib
 import functools
 import getpass
-import http.client
 import http.cookiejar
-import http.cookies
 import inspect
 import itertools
 import json
@@ -22,11 +20,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree
 
-from ..compat import (
-    compat_etree_fromstring,
-    compat_expanduser,
-    urllib_req_to_req,
-)
+from ..compat import compat_expanduser, urllib_req_to_req
 from ..cookies import LenientSimpleCookie
 from ..downloader.f4m import get_base_url, remove_encrypted_media
 from ..downloader.hls import HlsFD
@@ -184,7 +178,6 @@ class InfoExtractor:
                     * container  Name of the container format
                     * filesize   The number of bytes, if known in advance
                     * filesize_approx  An estimate for the number of bytes
-                    * player_url SWF Player URL (used for rtmpdump).
                     * protocol   The protocol that will be used for the actual
                                  download, lower-case. One of "http", "https" or
                                  one of the protocols defined in downloader.PROTOCOL_MAP
@@ -274,14 +267,22 @@ class InfoExtractor:
                                  * max_quality     (NiconicoLiveFD only) Max stream quality string
                     * is_dash_periods  Whether the format is a result of merging
                                  multiple DASH periods.
-                    RTMP formats can also have the additional fields: page_url,
-                    app, play_path, tc_url, flash_version, rtmp_live, rtmp_conn,
-                    rtmp_protocol, rtmp_real_time
+
+                    RTMP formats can also have these additional fields (i.e. rtmpdump parameters):
+                                 * player_url       SWF player URL.
+                                 * page_url         URL of the embedding webpage.
+                                 * app              Name of app to connect to on the RTMP server.
+                                 * play_path        Overrides the playpath parsed from the format URL.
+                                 * tc_url           URL of the target stream (if different from format URL).
+                                 * flash_version    Version of the Flash plugin used to run the SWF player.
+                                 * rtmp_live        True means the format URL is for a livestream. Boolean.
+                                 * rtmp_conn        Use to append arbitrary AMF data to the Connect message.
+                                 * rtmp_protocol    Overrides the protocol in the format URL.
+                                 * rtmp_real_time   Disable "BUFX hack" and download in ~realtime. Boolean.
 
     url:            Final video URL.
     ext:            Video filename extension.
     format:         The video format, defaults to ext (used for --get-format)
-    player_url:     SWF Player URL (used for rtmpdump).
 
     The following fields are optional:
 
@@ -377,6 +378,8 @@ class InfoExtractor:
                                            favorite by the video uploader
                         * "is_pinned" - Whether the comment is pinned to
                                         the top of the comments
+                        * "start_time" - Start time (in seconds) for displaying the comment
+                        * "end_time" - End time (in seconds) for displaying the comment
     age_limit:      Age restriction for the video, as an integer (years)
     webpage_url:    The URL to the video webpage, if given to yt-dlp it
                     should allow to get the same result again. (It will be set
@@ -432,29 +435,28 @@ class InfoExtractor:
 
     chapter:        Name or title of the chapter the video belongs to.
     chapter_number: Number of the chapter the video belongs to, as an integer.
-    chapter_id:     Id of the chapter the video belongs to, as a unicode string.
+    chapter_id:     Id of the chapter the video belongs to.
 
     The following fields should only be used when the video is an episode of some
     series, programme or podcast:
 
     series:         Title of the series or programme the video episode belongs to.
-    series_id:      Id of the series or programme the video episode belongs to, as a unicode string.
+    series_id:      Id of the series or programme the video episode belongs to.
     season:         Title of the season the video episode belongs to.
     season_number:  Number of the season the video episode belongs to, as an integer.
-    season_id:      Id of the season the video episode belongs to, as a unicode string.
+    season_id:      Id of the season the video episode belongs to.
     episode:        Title of the video episode. Unlike mandatory video title field,
                     this field should denote the exact title of the video episode
                     without any kind of decoration.
     episode_number: Number of the video episode within a season, as an integer.
-    episode_id:     Id of the video episode, as a unicode string.
+    episode_id:     Id of the video episode.
 
     The following fields should only be used when the media is a track or a part of
     a music album:
 
     track:          Title of the track.
     track_number:   Number of the track within an album or a disc, as an integer.
-    track_id:       Id of the track (useful in case of custom indexing, e.g. 6.iii),
-                    as a unicode string.
+    track_id:       Id of the track (useful for custom indexing, e.g. 6.iii).
     artists:        List of artists of the track.
     composers:      List of composers of the piece.
     genres:         List of genres of the track.
@@ -487,7 +489,7 @@ class InfoExtractor:
     creator:        Use "creators" instead.
                     The creator of the video.
 
-    Unless mentioned otherwise, the fields should be Unicode strings.
+    Unless mentioned otherwise, the fields should be strings.
 
     Unless mentioned otherwise, None is equivalent to absence of information.
 
@@ -781,7 +783,7 @@ class InfoExtractor:
         except ExtractorError as e:
             e.video_id = e.video_id or self.get_temp_id(url)
             e.ie = e.ie or self.IE_NAME
-            e.traceback = e.traceback or sys.exc_info()[2]
+            e.traceback = e.traceback or e.__traceback__
             raise
         except IncompleteRead as e:
             raise ExtractorError('A network error has occurred.', cause=e, expected=True, video_id=self.get_temp_id(url))
@@ -877,13 +879,8 @@ class InfoExtractor:
         else:
             self._downloader._first_webpage_request = False
 
-        if note is None:
-            self.report_download_webpage(video_id)
-        elif note is not False:
-            if video_id is None:
-                self.to_screen(str(note))
-            else:
-                self.to_screen(f'{video_id}: {note}')
+        if note is not False:
+            self.report_download_webpage(video_id, note=note)
 
         # Some sites check X-Forwarded-For HTTP header in order to figure out
         # the origin of the client behind proxy. This allows bypassing geo
@@ -922,9 +919,9 @@ class InfoExtractor:
 
             errmsg = f'{errnote}: {err}'
             if fatal:
-                raise ExtractorError(errmsg, cause=err)
+                raise ExtractorError(errmsg, cause=err, video_id=video_id)
             else:
-                self.report_warning(errmsg)
+                self.report_warning(errmsg, video_id=video_id)
                 return False
 
     def _download_webpage_handle(self, url_or_request, video_id, note=None, errnote=None, fatal=True,
@@ -1073,15 +1070,15 @@ class InfoExtractor:
 
     def __print_error(self, errnote, fatal, video_id, err):
         if fatal:
-            raise ExtractorError(f'{video_id}: {errnote}', cause=err)
+            raise ExtractorError(f'{errnote}', cause=err, video_id=video_id)
         elif errnote:
-            self.report_warning(f'{video_id}: {errnote}: {err}')
+            self.report_warning(f'{errnote}: {err}', video_id=video_id)
 
     def _parse_xml(self, xml_string, video_id, transform_source=None, fatal=True, errnote=None):
         if transform_source:
             xml_string = transform_source(xml_string)
         try:
-            return compat_etree_fromstring(xml_string.encode())
+            return xml.etree.ElementTree.fromstring(xml_string)
         except xml.etree.ElementTree.ParseError as ve:
             self.__print_error('Failed to parse XML' if errnote is None else errnote, fatal, video_id, ve)
 
@@ -1200,10 +1197,10 @@ class InfoExtractor:
         while True:
             try:
                 return self.__download_webpage(url_or_request, video_id, note, errnote, None, fatal, *args, **kwargs)
-            except IncompleteRead as e:
+            except IncompleteRead:
                 try_count += 1
                 if try_count >= tries:
-                    raise e
+                    raise
                 self._sleep(timeout, video_id)
 
     def report_warning(self, msg, video_id=None, *args, only_once=False, **kwargs):
@@ -1236,9 +1233,9 @@ class InfoExtractor:
         """Report information extraction."""
         self.to_screen(f'{id_or_name}: Extracting information')
 
-    def report_download_webpage(self, video_id):
+    def report_download_webpage(self, video_id, *, note=None):
         """Report webpage download."""
-        self.to_screen(f'{video_id}: Downloading webpage')
+        self.to_screen(join_nonempty(video_id, note or 'Downloading webpage', delim=': '))
 
     def report_age_confirmation(self):
         """Report attempt to confirm age."""
@@ -1282,6 +1279,9 @@ class InfoExtractor:
         """Returns a URL that points to a page that should be processed"""
         if ie is not None:
             kwargs['ie_key'] = ie if isinstance(ie, str) else ie.ie_key()
+        # Silence fallback warning if this is an intentional generic result
+        if kwargs.get('ie_key') == 'Generic':
+            url = smuggle_url(url, {'to_generic': True})
         if video_id is not None:
             kwargs['id'] = video_id
         if video_title is not None:
@@ -1314,7 +1314,7 @@ class InfoExtractor:
             'entries': entries,
         }
 
-    def _search_regex(self, pattern, string, name, default=NO_DEFAULT, fatal=True, flags=0, group=None):
+    def _search_regex(self, pattern, string, name, default=NO_DEFAULT, fatal=True, flags=re.NOFLAG, group=None):
         """
         Perform a regex search on the given string, using a single or a list of
         patterns returning the first matching group.
@@ -1376,7 +1376,7 @@ class InfoExtractor:
                     f'Unable to extract {_name} - Failed to parse JSON: {e}', video_id=video_id)
         return default
 
-    def _html_search_regex(self, pattern, string, name, default=NO_DEFAULT, fatal=True, flags=0, group=None):
+    def _html_search_regex(self, pattern, string, name, default=NO_DEFAULT, fatal=True, flags=re.NOFLAG, group=None):
         """
         Like _search_regex, but strips HTML tags and unescapes entities.
         """
@@ -1415,12 +1415,6 @@ class InfoExtractor:
             return None, None
 
         self.write_debug(f'Using netrc for {netrc_machine} authentication')
-
-        # compat: <=py3.10: netrc cannot parse tokens as empty strings, will return `""` instead
-        # Ref: https://github.com/yt-dlp/yt-dlp/issues/11413
-        #      https://github.com/python/cpython/commit/15409c720be0503131713e3d3abc1acd0da07378
-        if sys.version_info < (3, 11):
-            return tuple(x if x != '""' else '' for x in info[::2])
 
         return info[0], info[2]
 
@@ -1890,6 +1884,7 @@ class InfoExtractor:
             'ShallowReactive': indirect_reviver,
             'Ref': indirect_reviver,
             'Reactive': indirect_reviver,
+            'skipHydrate': indirect_reviver,
         })
 
         while True:
@@ -1967,13 +1962,14 @@ class InfoExtractor:
             formats[:] = filter(
                 lambda f: self._is_valid_url(
                     f['url'], video_id,
-                    item='{} video format'.format(f.get('format_id')) if f.get('format_id') else 'video'),
+                    item='{} video format'.format(f.get('format_id')) if f.get('format_id') else 'video',
+                    headers=f.get('http_headers')),
                 formats)
 
     @staticmethod
     def _remove_duplicate_formats(formats):
         seen_urls = set()
-        seen_fragment_urls = set()
+        seen_fragment_keys = set()
         unique_formats = []
         for f in formats:
             fragments = f.get('fragments')
@@ -1981,11 +1977,16 @@ class InfoExtractor:
                 unique_formats.append(f)
 
             elif fragments:
-                fragment_urls = frozenset(
-                    fragment.get('url') or urljoin(f['fragment_base_url'], fragment['path'])
-                    for fragment in fragments)
-                if fragment_urls not in seen_fragment_urls:
-                    seen_fragment_urls.add(fragment_urls)
+                fragment_key = set()
+                for fragment in fragments:
+                    byte_range = fragment.get('byte_range')
+                    fragment_key.add((
+                        fragment.get('url') or urljoin(f['fragment_base_url'], fragment['path']),
+                        (byte_range['start'], byte_range['end']) if byte_range else None,
+                    ))
+                fragment_key = frozenset(fragment_key)
+                if fragment_key not in seen_fragment_keys:
+                    seen_fragment_keys.add(fragment_key)
                     unique_formats.append(f)
 
             elif f['url'] not in seen_urls:
@@ -2971,6 +2972,8 @@ class InfoExtractor:
                     content_type = representation_attrib.get('contentType', mime_type.split('/')[0])
 
                     codec_str = representation_attrib.get('codecs', '')
+                    supplemental_codecs = representation_attrib.get(
+                        '{urn:scte:dash:scte214-extensions}supplementalCodecs')
                     # Some kind of binary subtitle found in some youtube livestreams
                     if mime_type == 'application/x-rawcc':
                         codecs = {'scodec': codec_str}
@@ -3026,11 +3029,18 @@ class InfoExtractor:
                             'asr': int_or_none(representation_attrib.get('audioSamplingRate')),
                             'fps': int_or_none(representation_attrib.get('frameRate')),
                             'language': lang if lang not in ('mul', 'und', 'zxx', 'mis') else None,
-                            'format_note': f'DASH {content_type}',
+                            'format_note': join_nonempty(f'DASH {content_type}', supplemental_codecs, delim=', '),
                             'filesize': filesize,
                             'container': mimetype2ext(mime_type) + '_dash',
                             **codecs,
                         }
+                        if content_type == 'video' and (f['width'] or 0) > 0 and (f['height'] or 0) > 0:
+                            with contextlib.suppress(ValueError, ZeroDivisionError, OverflowError):
+                                f['aspect_ratio'] = round(f['width'] / f['height'], 2)
+                                if sar := re.fullmatch(r'([0-9]+):([0-9]+)', representation_attrib.get('sar') or ''):
+                                    aspect_ratio = f['width'] * int(sar[1]) / (f['height'] * int(sar[2]))
+                                    if aspect_ratio > 0:
+                                        f['aspect_ratio'] = round(aspect_ratio, 2)
                     elif content_type == 'text':
                         f = {
                             'ext': mimetype2ext(mime_type),
@@ -3072,8 +3082,8 @@ class InfoExtractor:
                         # %(...) counterparts to be used with % operator
                         t = re.sub(r'\$({})\$'.format('|'.join(identifiers)), r'%(\1)d', t)
                         t = re.sub(r'\$({})%([^$]+)\$'.format('|'.join(identifiers)), r'%(\1)\2', t)
-                        t.replace('$$', '$')
-                        return t
+
+                        return t.replace('$$', '$')
 
                     # @initialization is a regular template like @media one
                     # so it should be handled just the same way (see
@@ -3252,6 +3262,7 @@ class InfoExtractor:
                 continue
             url_pattern = stream.attrib['Url']
             stream_timescale = int_or_none(stream.get('TimeScale')) or timescale
+            stream_duration = duration * stream_timescale // timescale
             stream_name = stream.get('Name')
             # IsmFD expects ISO 639 Set 2 language codes (3-character length)
             # See: https://github.com/yt-dlp/yt-dlp/issues/11356
@@ -3287,10 +3298,10 @@ class InfoExtractor:
                     fragment_ctx['duration'] = int_or_none(stream_fragment.get('d'))
                     if not fragment_ctx['duration']:
                         try:
-                            next_fragment_time = int(stream_fragment[stream_fragment_index + 1].attrib['t'])
+                            next_fragment_time = int(stream_fragments[stream_fragment_index + 1].attrib['t'])
                         except IndexError:
-                            next_fragment_time = duration
-                        fragment_ctx['duration'] = (next_fragment_time - fragment_ctx['time']) / fragment_repeat
+                            next_fragment_time = stream_duration
+                        fragment_ctx['duration'] = (next_fragment_time - fragment_ctx['time']) // fragment_repeat
                     for _ in range(fragment_repeat):
                         fragments.append({
                             'url': re.sub(r'{start[ _]time}', str(fragment_ctx['time']), track_url_pattern),
@@ -3307,7 +3318,7 @@ class InfoExtractor:
                         'fragments': fragments,
                         '_download_params': {
                             'stream_type': stream_type,
-                            'duration': duration,
+                            'duration': stream_duration,
                             'timescale': stream_timescale,
                             'fourcc': fourcc,
                             'language': stream_language,
@@ -3333,7 +3344,7 @@ class InfoExtractor:
                         'audio_channels': int_or_none(track.get('Channels')),
                         '_download_params': {
                             'stream_type': stream_type,
-                            'duration': duration,
+                            'duration': stream_duration,
                             'timescale': stream_timescale,
                             'width': width or 0,
                             'height': height or 0,
@@ -3544,7 +3555,7 @@ class InfoExtractor:
         query = urllib.parse.urlparse(url).query
         url = re.sub(r'/(?:manifest|playlist|jwplayer)\.(?:m3u8|f4m|mpd|smil)', '', url)
         mobj = re.search(
-            r'(?:(?:http|rtmp|rtsp)(?P<s>s)?:)?(?P<url>//[^?]+)', url)
+            r'(?:(?:http|rtmp)(?P<s>s)?:)?(?P<url>//[^?]+)', url)
         url_base = mobj.group('url')
         http_base_url = '{}{}:{}'.format('http', mobj.group('s') or '', url_base)
         formats = []
@@ -3569,28 +3580,16 @@ class InfoExtractor:
                 video_id, mpd_id='dash', fatal=False))
         if re.search(r'(?:/smil:|\.smil)', url_base):
             if 'smil' not in skip_protocols:
-                rtmp_formats = self._extract_smil_formats(
+                formats.extend(self._extract_smil_formats(
                     manifest_url('jwplayer.smil'),
-                    video_id, fatal=False)
-                for rtmp_format in rtmp_formats:
-                    rtsp_format = rtmp_format.copy()
-                    rtsp_format['url'] = '{}/{}'.format(rtmp_format['url'], rtmp_format['play_path'])
-                    del rtsp_format['play_path']
-                    del rtsp_format['ext']
-                    rtsp_format.update({
-                        'url': rtsp_format['url'].replace('rtmp://', 'rtsp://'),
-                        'format_id': rtmp_format['format_id'].replace('rtmp', 'rtsp'),
-                        'protocol': 'rtsp',
-                    })
-                    formats.extend([rtmp_format, rtsp_format])
+                    video_id, fatal=False))
         else:
-            for protocol in ('rtmp', 'rtsp'):
-                if protocol not in skip_protocols:
-                    formats.append({
-                        'url': f'{protocol}:{url_base}',
-                        'format_id': protocol,
-                        'protocol': protocol,
-                    })
+            if 'rtmp' not in skip_protocols:
+                formats.append({
+                    'url': f'rtmp:{url_base}',
+                    'format_id': 'rtmp',
+                    'protocol': 'rtmp',
+                })
         return formats
 
     def _find_jwplayer_data(self, webpage, video_id=None, transform_source=js_to_json):
@@ -3973,6 +3972,19 @@ class InfoExtractor:
         if geo_verification_proxy:
             headers['Ytdl-request-proxy'] = geo_verification_proxy
         return headers
+
+    @staticmethod
+    def _generate_blockbuster_headers(*, min_headers=2, max_headers=8):
+        """Randomize our HTTP header fingerprint in an attempt to bust HTTP Error 403 blockage"""
+
+        def random_letters(minimum, maximum):
+            # Omit vowels so we don't generate valid header names like 'authorization', etc
+            return ''.join(random.choices('bcdfghjklmnpqrstvwxz', k=random.randint(minimum, maximum)))
+
+        return {
+            random_letters(8, 24): random_letters(16, 32)
+            for _ in range(random.randint(min_headers, max_headers))
+        }
 
     @staticmethod
     def _generic_id(url):
