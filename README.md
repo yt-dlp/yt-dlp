@@ -1474,7 +1474,7 @@ The current default template is `%(title)s [%(id)s].%(ext)s`.
 
 In some cases, you don't want special characters such as 中, spaces, or &, such as when transferring the downloaded filename to a Windows system or the filename through an 8bit-unsafe channel. In these cases, add the `--restrict-filenames` flag to get a shorter title.
 
-**Deprecation warning**: Usage of a non-empty template that does not end with `.%(ext)s` is not supported for the general output template as well as the `chapter`, `subtitle`, `thumbnail`, `link`, `pl_video`, and `pl_thumbnail` output templates. (The only exception is usage of `-` in the general output template for stdout.) This is because an output template that doesn't end in `.%(ext)s` will bypass important security checks and lead to inconsistent behavior. In future versions, `.%(ext)s` may be automatically suffixed to any such output template where it is missing. To silence the deprecation warning, you can use `--compat-options allow-unsafe-outtmpl-without-ext`
+Usage of a non-empty template that does not end with `.%(ext)s` is not supported for the general output template as well as the `chapter`, `subtitle`, `thumbnail`, `link`, `pl_video`, and `pl_thumbnail` output templates. (The only exception is usage of `-` in the general output template for stdout.) An output template that doesn't end in `.%(ext)s` will bypass important security checks and lead to inconsistent behavior, so `.%(ext)s` will be automatically suffixed to any such output template missing an extension.
 
 #### Output template examples
 
@@ -2377,6 +2377,9 @@ The following compat options restore vulnerable behavior from before security pa
 
     > :warning: **This option can enable remote code execution!** Consider using `%()q` conversions in your exec command templates for any string values.
 
+* `--compat-options allow-unsafe-outtmpl-without-ext`: With the exception of `-` as the general output template, a non-empty output template that doesn't end in `.%(ext)s` will be automatically suffixed with `.%(ext)s`. yt-dlp versions from 2021.04.11 to 2026.12.22 (inclusive) did not automatically append this suffix. This option restores the old unsafe behavior
+
+    > :warning: **This option can enable remote code execution!**
 
 ### Deprecated options
 
