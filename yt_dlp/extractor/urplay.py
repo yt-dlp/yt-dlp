@@ -15,7 +15,7 @@ class URPlayIE(InfoExtractor):
         'info_dict': {
             'id': '203704',
             'ext': 'mp4',
-            # Title may use md5 self._search_json_ld return value due to special characters
+            # Title uses md5 value due to special characters
             'title': 'md5:43a2f1df83b8b597b26a5f3d46d540e1',
             'description': 'md5:5344508a52aa78c1ced6c1b8b9e44e9a',
             'duration': 2269,
@@ -86,3 +86,68 @@ class URPlayIE(InfoExtractor):
             'subtitles': subtitles,
             **metadata,
         }
+
+
+class URPlaySerieIE(InfoExtractor):
+    _VALID_URL = r'https?://(?:www\.)?urplay\.se/serie/(?P<id>[0-9]+)'
+    _GEO_COUNTRIES = ['SE']
+    _GEO_BYPASS = False
+    _TESTS = [
+        # No Seasons
+        {
+            'url': 'https://urplay.se/serie/214842-ur-samtiden-vem-ar-du',
+            'playlist_mincount': 4,
+            'info_dict': {
+                'id': '214842',
+                'title': 'UR Samtiden - Vem är du?',
+                'description': 'md5:75cf4fe23fb57ad8494ed58d24f5dcbb',
+            },
+        },
+        # No Seasons
+        {
+            'url': 'https://urplay.se/serie/203714-ur-samtiden-livet-universum-och-rymdens-markliga-musik',
+            'playlist_mincount': 2,
+            'info_dict': {
+                'id': '203714',
+                'title': 'UR Samtiden - Livet, universum och rymdens märkliga musik',
+                'description': 'md5:3124b3528e3b8319442a0a40d4ed745b',
+            },
+        },
+        # Seasons
+        {
+            'url': 'https://urplay.se/serie/234383-studio-65',
+            'playlist_mincount': 133,
+            'info_dict': {
+                'id': '234383',
+                'title': 'Studio 65',
+                'description': 'md5:3f56ee4bcac00a7530876737280f615c',
+            },
+        }]
+
+    def _real_extract(self, url):
+        serie_id = self._match_id(url)
+        webpage = self._download_webpage(url, serie_id, fatal=False) or ''
+        serie = self._download_json(
+            f'https://metadata.ur.se/products/{serie_id}.json', serie_id)
+
+        _entries = []
+
+        def _episodes(episodes):
+            for episode in episodes:
+                _entries.append(self.url_result(
+                    # Python 3.11 doesn't allow same quotes inside f-string
+                    f'https://urplay.se{episode["link"]}', URPlayIE, str(episode['id'])))
+
+        if 'packagesuperseries' in serie['relations']:
+            for season_id in serie['relations']['packagesuperseries'][0]['product']['relation_haspart']:
+                _episodes(self._download_json(
+                    f'https://urplay.se/api/v1/season_episodes?seriesId={season_id}', serie_id)['accessibleEpisodes'])
+        else:
+            _episodes(self._download_json(
+                f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes'])
+
+        return self.playlist_result(
+            _entries,
+            serie_id,
+            self._og_search_title(webpage),
+            self._og_search_description(webpage))

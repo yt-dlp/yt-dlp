@@ -2132,7 +2132,10 @@ from .uplynk import (
     UplynkPreplayIE,
 )
 from .urort import UrortIE
-from .urplay import URPlayIE
+from .urplay import (
+    URPlayIE,
+    URPlaySerieIE,
+)
 from .usanetwork import USANetworkIE
 from .usatoday import USATodayIE
 from .ustream import (
