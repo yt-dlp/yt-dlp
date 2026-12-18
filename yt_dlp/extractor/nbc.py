@@ -331,7 +331,7 @@ class NBCSportsIE(NBCUniversalBaseIE):
     _REGIONAL_NETWORKS = ['bayarea', 'boston', 'philadelphia']
     _VALID_URL = rf'''(?x)
         https?://(?:www\.)?nbcsports(?:{"|".join(map(re.escape, _REGIONAL_NETWORKS))})?\.com/
-        (?:[^/]+/)+(?P<id>(?!\d+(?:/|$))[0-9a-z-]+)(?:/\d+)?/?(?:[?#]|$)
+        (?:[^/?#]+/)+(?P<id>(?!\d+(?:[/?#]|$))[0-9a-z-]+)(?:/\d+)?/?(?:[?#]|$)
     '''
     _TESTS = [{
         'url': 'https://www.nbcsports.com/watch/nfl/profootballtalk/pft-pm/unpacking-addisons-reckless-driving-citation',
@@ -348,6 +348,7 @@ class NBCSportsIE(NBCUniversalBaseIE):
             'timestamp': 1689960112,
             'upload_date': '20230721',
             'uploader': 'NBCU-SPORTS',
+            '_old_archive_ids': ['theplatform _5VvAd4hk2Vg'],
         },
     }, {
         'url': 'https://www.nbcsportsboston.com/video/nfl/new-england-patriots/report-card-pats-secondary-is-no-match-for-josh-allen/211779/',
@@ -364,6 +365,24 @@ class NBCSportsIE(NBCUniversalBaseIE):
             'timestamp': 1609224514,
             'upload_date': '20201229',
             'uploader': 'NBCU-MPAT-OTS',
+            '_old_archive_ids': ['theplatform OdxClzBpdrs0'],
+        },
+    }, {
+        'url': 'https://www.nbcsportsbayarea.com/video/nba/golden-state-warriors/dubs-talk-warriors-grades-watch/1984719/',
+        'info_dict': {
+            'id': 'gpnUIrSpvUTR',
+            'ext': 'mp4',
+            'title': 'Dubs Talk: Grading the first 20 games of the Warriors’ 2026-27 NBA season',
+            'creators': ['Lovina Pavel'],
+            'description': 'md5:2deccebdbbbd127dfcf7c7000501a14a',
+            'display_id': 'dubs-talk-warriors-grades-watch',
+            'duration': 141.642,
+            'episode': 'Dubs Talk: Grading the first 20 games of the Warriors’ 2026-27 NBA season',
+            'thumbnail': r're:https?://.+',
+            'timestamp': 1796158796,
+            'upload_date': '20261201',
+            'uploader': 'NBCU-MPAT-OTS',
+            '_old_archive_ids': ['theplatform gpnUIrSpvUTR'],
         },
     }, {
         'url': 'https://www.nbcsportsphiladelphia.com/mlb/bruce-bochy-on-hector-neris-hes-an-idiot/383698/',
@@ -380,6 +399,7 @@ class NBCSportsIE(NBCUniversalBaseIE):
             'timestamp': 1503363885,
             'upload_date': '20170822',
             'uploader': 'NBCU-MPAT-OTS',
+            '_old_archive_ids': ['theplatform 2gv5rriGMbK3'],
         },
     }]
 
@@ -394,7 +414,7 @@ class NBCSportsIE(NBCUniversalBaseIE):
                 ('data-hls', 'data-mp4'), {url_or_none}, {update_url(query=None)},
                 {trim_str(start=f'{self._TP_BASE}/')}, any, {require('thePlatform path')}))
             media_id = tp_path.split('/')[-1]
-        elif netloc == 'nbcsportsboston.com':
+        elif netloc in ('nbcsportsbayarea.com', 'nbcsportsboston.com'):
             account_id = traverse_obj(webpage, (
                 {find_element(cls='single-video__video', html=True)},
                 {extract_attributes}, 'data-account-id', {str_or_none}, {require('account ID')}))
@@ -407,8 +427,8 @@ class NBCSportsIE(NBCUniversalBaseIE):
         else:
             video_flyout = traverse_obj(webpage, ({find_element(cls='video-flyout')}))
             data_props = self._search_json(
-                r'data-props\s*=\s*(["\'])', video_flyout, 'data-props',
-                display_id, end_pattern=r'\1', default={}, transform_source=unescapeHTML)
+                r'data-props\s*=\s*["\']', video_flyout, 'data-props',
+                display_id, default={}, transform_source=unescapeHTML)
             account_id = traverse_obj(data_props, (
                 'accountId', {str_or_none}, {require('account ID')}))
             media_id = traverse_obj(data_props, (
@@ -416,21 +436,24 @@ class NBCSportsIE(NBCUniversalBaseIE):
             tp_path = f'{account_id}/media/{media_id}'
 
         formats, subtitles = self._extract_nbcu_formats_and_subtitles(tp_path, display_id)
+        tp_metadata = self._extract_theplatform_metadata(tp_path, media_id)
+        self._merge_subtitles(tp_metadata['subtitles'], target=subtitles)
 
         return {
+            **tp_metadata,
             'id': media_id,
             'display_id': display_id,
             'formats': formats,
             'subtitles': subtitles,
-            **self._extract_theplatform_metadata(tp_path, media_id),
+            '_old_archive_ids': [make_archive_id('ThePlatform', media_id)],
         }
 
 
 class NBCNewsIE(NBCUniversalBaseIE):
     IE_NAME = 'nbc:news'
 
-    _VALID_URL = r'https?://(?:www\.)?(?:ms\.now|(?:nbcnews|today)\.com)/([^/?#]+/)+(?P<id>[^/?#]+)'
-    _EMBED_REGEX = [r'<iframe\b[^>]+\bsrc=(["\'])(?P<url>(?:https?:)?//(?:www\.)?nbcnews\.com/([^/?#]+/)embedded-video/[^"\']+)\1']
+    _VALID_URL = r'https?://(?:www\.)?(?:ms\.now|(?:nbcnews|today)\.com)/(?:[^/?#]+/)+(?P<id>[^/?#]+)'
+    _EMBED_REGEX = [r'<iframe\b[^>]+\bsrc=(["\'])(?P<url>(?:https?:)?//(?:www\.)?nbcnews\.com/(?:[^/?#]+/)?embedded-video/[^"\']+)\1']
     _TESTS = [{
         'url': 'https://www.nbcnews.com/video/how-twitter-reacted-to-the-snowden-interview-269389891880',
         'info_dict': {
@@ -442,12 +465,10 @@ class NBCNewsIE(NBCUniversalBaseIE):
             'duration': 46,
             'modified_date': '20240624',
             'modified_timestamp': 1719190835,
-            'release_date': '20140529',
-            'release_timestamp': 1401363060,
             'series': 'NBCNews.com',
             'thumbnail': r're:https?://.+',
-            'timestamp': 1542422556,
-            'upload_date': '20181117',
+            'timestamp': 1401363060,
+            'upload_date': '20140529',
             'uploader_id': 'nbcnews',
             '_old_archive_ids': ['nbcnews 269389891880'],
         },
@@ -462,12 +483,10 @@ class NBCNewsIE(NBCUniversalBaseIE):
             'duration': 1236,
             'modified_date': '20231010',
             'modified_timestamp': 1696956468,
-            'release_date': '20150205',
-            'release_timestamp': 1423104900,
             'series': 'Nightly News Netcast',
             'thumbnail': r're:https?://.+',
-            'timestamp': 1542424633,
-            'upload_date': '20181117',
+            'timestamp': 1423104900,
+            'upload_date': '20150205',
             'uploader_id': 'nbcnews',
             '_old_archive_ids': ['nbcnews 394064451844'],
         },
@@ -482,12 +501,10 @@ class NBCNewsIE(NBCUniversalBaseIE):
             'duration': 37,
             'modified_date': '20231010',
             'modified_timestamp': 1696967654,
-            'release_date': '20150922',
-            'release_timestamp': 1442917800,
             'series': 'NBC News',
             'thumbnail': r're:https?://.+',
-            'timestamp': 1542426443,
-            'upload_date': '20181117',
+            'timestamp': 1442917800,
+            'upload_date': '20150922',
             'uploader_id': 'nbcnews',
             '_old_archive_ids': ['nbcnews n431456'],
         },
@@ -502,8 +519,6 @@ class NBCNewsIE(NBCUniversalBaseIE):
             'duration': 26,
             'modified_date': '20250925',
             'modified_timestamp': 1758800673,
-            'release_date': '20250925',
-            'release_timestamp': 1758800614,
             'series': 'TODAY',
             'thumbnail': r're:https?://.+',
             'timestamp': 1758800614,
@@ -543,12 +558,10 @@ class NBCNewsIE(NBCUniversalBaseIE):
             'duration': 61,
             'modified_date': '20231010',
             'modified_timestamp': 1696963052,
-            'release_date': '20160608',
-            'release_timestamp': 1465425637,
             'series': 'Dateline Digital',
             'thumbnail': r're:https?://.+',
-            'timestamp': 1542425580,
-            'upload_date': '20181117',
+            'timestamp': 1465425637,
+            'upload_date': '20160608',
             'uploader_id': 'nbcnews',
             '_old_archive_ids': ['nbcnews 701714499682'],
         },
@@ -593,11 +606,11 @@ class NBCNewsIE(NBCUniversalBaseIE):
         video_data = traverse_obj(nextjs_data, ('props', 'initialState', (
             ('video', 'current'),
             ('article', 'content', ..., 'primaryMedia', 'video'),
-        ), {dict}, any))
+        ), {dict}, any, {require('video data', expected=True)}))
 
         if 'embedded-video' in url:
             canonical_url = traverse_obj(video_data, ('url', 'canonical', {url_or_none}))
-            if canonical_url not in url:
+            if canonical_url and canonical_url != url:
                 return self.url_result(canonical_url, self)
 
         formats, subtitles = [], {}
@@ -613,7 +626,7 @@ class NBCNewsIE(NBCUniversalBaseIE):
                 tbr = traverse_obj(asset, ('bitrate', {int_or_none(scale=1000)}))
                 formats.append({
                     'ext': 'mp4',
-                    'format_id': join_nonempty(format_id.lower(), tbr),
+                    'format_id': join_nonempty((format_id or '').lower(), tbr),
                     'tbr': tbr,
                     'url': public_url,
                     **traverse_obj(asset, {
@@ -642,8 +655,7 @@ class NBCNewsIE(NBCUniversalBaseIE):
             }),
             **traverse_obj(video_data, ('date', {
                 'modified_timestamp': ('modifiedAt', {parse_iso8601}),
-                'release_timestamp': ('publishedAt', {parse_iso8601}),
-                'timestamp': ('createdAt', {parse_iso8601}),
+                'timestamp': ('publishedAt', {parse_iso8601}),
             })),
         }
 
@@ -668,6 +680,7 @@ class NBCOlympicsIE(NBCUniversalBaseIE):
             'timestamp': 1723346984,
             'upload_date': '20240811',
             'uploader': 'NBCU-SPORTS',
+            '_old_archive_ids': ['theplatform SAwGfPlQ1q01'],
         },
         'params': {'skip_download': 'm3u8'},
     }, {
@@ -686,6 +699,7 @@ class NBCOlympicsIE(NBCUniversalBaseIE):
             'timestamp': 1771691104,
             'upload_date': '20260221',
             'uploader': 'NBCU-SPORTS',
+            '_old_archive_ids': ['theplatform UQjkM_RSJAgj'],
         },
         'params': {'skip_download': 'm3u8'},
     }]
@@ -706,19 +720,22 @@ class NBCOlympicsIE(NBCUniversalBaseIE):
 
         tp_path = f'{tp_path_base}{media_id}'
         formats, subtitles = self._extract_nbcu_formats_and_subtitles(tp_path, display_id)
+        tp_metadata = self._extract_theplatform_metadata(tp_path, media_id)
+        self._merge_subtitles(tp_metadata['subtitles'], target=subtitles)
 
         return {
+            **tp_metadata,
             'id': media_id,
             'display_id': display_id,
             'formats': formats,
             'subtitles': subtitles,
-            **self._extract_theplatform_metadata(tp_path, media_id),
+            '_old_archive_ids': [make_archive_id('ThePlatform', media_id)],
             **traverse_obj(data_settings, {
                 'title': ('title', {clean_html}, filter),
                 'alt_title': ('alt', {clean_html}, filter),
                 'description': ('description', {clean_html}, filter),
                 'duration': ('duration', {int_or_none}),
-                'tags': ('tags', ..., 'label', {clean_html}, filter),
+                'tags': ('tags', ..., 'label', {clean_html}, filter, all, filter),
                 'thumbnail': ('thumbnail', {url_or_none}),
                 'timestamp': ('field_sfv_available_date', {parse_iso8601}),
             }),

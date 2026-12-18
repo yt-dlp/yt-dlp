@@ -73,8 +73,8 @@ class KnownDRMIE(UnsupportedInfoExtractor):
         r'www\.web\.nhk',
         r'fod\.fujitv\.co\.jp',
         r'zee5\.com',
-        r'nbc\.com/live',
-        r'nbcnews\.com/watch(?:#|$)',
+        r'nbc\.com/live/?(?:[?#]|$)',
+        r'nbcnews\.com/watch/?(?:[?#]|$)',
     )
 
     _TESTS = [{
