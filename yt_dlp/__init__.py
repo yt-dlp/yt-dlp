@@ -682,7 +682,7 @@ def get_postprocessors(opts):
             opts.writesubtitles = True
 
     # ModifyChapters must run before FFmpegMetadataPP
-    if opts.remove_chapters or sponsorblock_query:
+    if opts.remove_chapters or opts.remove_ranges or sponsorblock_query:
         yield {
             'key': 'ModifyChapters',
             'remove_chapters_patterns': opts.remove_chapters,

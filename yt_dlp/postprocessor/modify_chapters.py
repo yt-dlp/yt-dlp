@@ -17,7 +17,7 @@ class ModifyChaptersPP(FFmpegPostProcessor):
         FFmpegPostProcessor.__init__(self, downloader)
         self._remove_chapters_patterns = set(remove_chapters_patterns or [])
         self._remove_sponsor_segments = set(remove_sponsor_segments or []) - set(SponsorBlockPP.NON_SKIPPABLE_CATEGORIES.keys())
-        self._ranges_to_remove = set(remove_ranges or [])
+        self._ranges_to_remove = {(start, end) for start, end in (remove_ranges or [])}
         self._sponsorblock_chapter_title = sponsorblock_chapter_title
         self._force_keyframes = force_keyframes
 

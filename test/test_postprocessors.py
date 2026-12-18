@@ -679,6 +679,18 @@ outpoint 10.000000
             r"'special '\'' characters '\'' galore'\'\'\'",
             self._pp._quote_for_ffmpeg("special ' characters ' galore'''"))
 
+    def test_remove_marked_arrange_sponsors_TreatedRangesAreSet(self):
+        # Regression: ranges passed as [[start, end], ...] must be hashable for the
+        # set, and each must produce a chapter marked for removal.
+        pp = ModifyChaptersPP(YoutubeDL(), remove_ranges=[[0, 2], [3, 5]])
+        chapters, sponsor_chapters = pp._mark_chapters_to_remove(
+            self._chapters([10], ['c1']), [])
+        self.assertEqual(
+            sorted((c['start_time'], c['end_time']) for c in sponsor_chapters),
+            [(0, 2), (3, 5)])
+        self.assertTrue(all(c['remove'] for c in sponsor_chapters))
+        self.assertEqual(chapters, self._chapters([10], ['c1']))
+
 
 if __name__ == '__main__':
     unittest.main()
