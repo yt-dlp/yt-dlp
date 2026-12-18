@@ -875,14 +875,17 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'playable_in_embed': True,
             'release_date': '20190313',
             'tags': 'count:11',
-            'thumbnail': r're:https?://i\.ytimg\.com/.+',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s0$',
             'timestamp': 1552385807,
             'track': 'Voyeur Girl',
             'upload_date': '20190312',
             'uploader': 'Stephen',
             'view_count': int,
         },
-        'params': {'skip_download': True},
+        'params': {
+            'skip_download': True,
+            'extractor_args': {'youtube': {'ytm_thumb_size': ['0']}},
+        },
     }, {
         'url': 'https://www.youtubekids.com/watch?v=3b8nCWDgZ6Q',
         'only_matching': True,
@@ -4554,6 +4557,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             if yt_music_thumbnail_url:
                 yt_music_thumbnail_url += f'=s{thumbnail_size}'
                 info['thumbnails'].append({'url': yt_music_thumbnail_url, 'preference': 1})
+                info['thumbnail'] = yt_music_thumbnail_url
 
         COMMENTS_SECTION_IDS = ('comment-item-section', 'engagement-panel-comments-section')
         info['comment_count'] = traverse_obj(initial_data, (
