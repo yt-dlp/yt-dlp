@@ -4548,8 +4548,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 })
             yt_music_thumbnail_url = traverse_obj(initial_sdcr, (
                 'items', ..., (('itemSectionRenderer', 'contents', ..., 'cardViewModel',
-                'background', 'heroCardBackgroundViewModel'), ('horizontalCardListRenderer', 'cards',
-                ..., 'videoAttributeViewModel')), 'image', 'sources', ..., 'url', {url_or_none}, any))
+                                'background', 'heroCardBackgroundViewModel'), ('horizontalCardListRenderer', 'cards',
+                                                                               ..., 'videoAttributeViewModel')), 'image', 'sources', ..., 'url', {url_or_none}, any))
             thumbnail_size = int_or_none(self._configuration_arg('ytm_thumb_size', [''])[0], default=720)
             if yt_music_thumbnail_url:
                 yt_music_thumbnail_url += f'=s{thumbnail_size}'
