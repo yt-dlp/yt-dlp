@@ -801,11 +801,6 @@ class GenericIE(InfoExtractor):
         else:
             video_id = self._generic_id(url)
 
-        # Do not impersonate by default; see https://github.com/yt-dlp/yt-dlp/issues/11335
-        impersonate = self._configuration_arg('impersonate', ['false'])
-        if 'false' in impersonate:
-            impersonate = None
-
         # Some webservers may serve compressed content of rather big size (e.g. gzipped flac)
         # making it impossible to download only chunk of the file (yet we need only 512kB to
         # test whether it's HTML or not). According to yt-dlp default Accept-Encoding
@@ -818,7 +813,7 @@ class GenericIE(InfoExtractor):
             full_response = self._request_webpage(url, video_id, headers=filter_dict({
                 'Accept-Encoding': 'identity',
                 'Referer': smuggled_data.get('referer'),
-            }), impersonate=impersonate)
+            }))
         except ExtractorError as e:
             if not isinstance(e.cause, HTTPError) or e.cause.status != 403:
                 raise

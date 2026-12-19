@@ -1861,8 +1861,9 @@ Some extractors accept additional arguments which can be passed using `--extract
 
 Note: In CLI, `ARG` can use `-` instead of `_`; e.g. `youtube:player-client"` becomes `youtube:player_client"`
 
-There is an option supported by all extractors that can be used on a per-extractor basis:
+There are some common options supported by multiple extractors that can be used on a per-extractor basis:
 
+* `impersonate`: Target(s) to try and impersonate with the requests made during extraction; e.g. `generic:impersonate=safari,chrome-110`. Use an empty value (e.g. `--extractor-arg "generic:impersonate"`) to impersonate any available target. Use `false` to disable all impersonation during extraction, even if the extractor natively implements it. The value(s) given by this extractor-arg will supersede any that are hardcoded in the extractor, while the general `--impersonate` option will not. Use `default` to select the default behavior of only using impersonation when it is natively implemented in the extractor, and if so, using the targets specified by the extractor. This option is supported by all extractors
 * `use_phantomjs`: Opt in to using PhantomJS if the given extractor requires it. One of `true` or `false`. An empty value (e.g. `--extractor-args "douyutv:use_phantomjs"`) is the same as `true`. The default is `false` due to security concerns about PhantomJS, which is unmaintained
 
 The following extractors support their own specific options:
@@ -1909,7 +1910,6 @@ The following extractors support their own specific options:
 * `key_query`: Passthrough the master m3u8 URL query to its HLS AES-128 decryption key URI if no value is provided, or else apply the query string given as `key_query=VALUE`. Note that this will have no effect if the key URI is provided via the `hls_key` extractor-arg. Does not apply to ffmpeg
 * `hls_key`: An HLS AES-128 key URI *or* key (as hex), and optionally the IV (as hex), in the form of `(URI|KEY)[,IV]`; e.g. `generic:hls_key=ABCDEF1234567980,0xFEDCBA0987654321`. Passing any of these values will force usage of the native HLS downloader and override the corresponding values found in the m3u8 playlist
 * `is_live`: Bypass live HLS detection and manually set `live_status` - a value of `false` will set `not_live`, any other value (or no value) will set `is_live`
-* `impersonate`: Target(s) to try and impersonate with the initial webpage request; e.g. `generic:impersonate=safari,chrome-110`. Use `generic:impersonate` to impersonate any available target, and use `generic:impersonate=false` to disable impersonation (default)
 
 #### vikichannel
 * `video_types`: Types of videos to download - one or more of `episodes`, `movies`, `clips`, `trailers`
