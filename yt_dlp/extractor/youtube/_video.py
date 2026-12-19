@@ -882,9 +882,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'uploader': 'Stephen',
             'view_count': int,
         },
-        'params': {
-            'skip_download': True,
-        },
+        'params': {'skip_download': True},
     }, {
         # Set square album art size to 0 (maximum size available)
         'url': 'https://music.youtube.com/watch?v=3fhrSyOn7TA',
