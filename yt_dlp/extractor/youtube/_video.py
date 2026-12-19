@@ -4554,8 +4554,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                                 'background', 'heroCardBackgroundViewModel'), ('horizontalCardListRenderer', 'cards',
                                                                                ..., 'videoAttributeViewModel')), 'image', 'sources', ..., 'url', {url_or_none}, any))
             thumbnail_size = int_or_none(self._configuration_arg('ytm_thumb_size', [''])[0], default=720)
+            jpg_quality = int_or_none(self._configuration_arg('ytm_thumb_quality', [''])[0], default=90)
             if yt_music_thumbnail_url:
-                yt_music_thumbnail_url += f'=s{thumbnail_size}'
+                yt_music_thumbnail_url += f'=s{thumbnail_size}-l{jpg_quality}'
                 info['thumbnails'].append({'url': yt_music_thumbnail_url, 'preference': 1})
                 info['thumbnail'] = yt_music_thumbnail_url
 
