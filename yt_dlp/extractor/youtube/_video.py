@@ -919,7 +919,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         },
         'params': {
             'skip_download': True,
-            'extractor_args': {'youtube': {'ytm_thumb_size': ['0']}},
+            'extractor_args': {'youtube': {'album_art_size': ['0']}},
         },
     }, {
         # Set square album art JPEG compression to 100
@@ -958,7 +958,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         },
         'params': {
             'skip_download': True,
-            'extractor_args': {'youtube': {'ytm_thumb_quality': ['100']}},
+            'extractor_args': {'youtube': {'album_art_quality': ['100']}},
         },
     }, {
         'url': 'https://www.youtubekids.com/watch?v=3b8nCWDgZ6Q',
@@ -4627,8 +4627,8 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                 'items', ..., (('itemSectionRenderer', 'contents', ..., 'cardViewModel',
                                 'background', 'heroCardBackgroundViewModel'), ('horizontalCardListRenderer', 'cards',
                                                                                ..., 'videoAttributeViewModel')), 'image', 'sources', ..., 'url', {url_or_none}, any))
-            thumbnail_size = int_or_none(self._configuration_arg('ytm_thumb_size', [''])[0], default=720)
-            jpg_quality = int_or_none(self._configuration_arg('ytm_thumb_quality', [''])[0], default=90)
+            thumbnail_size = int_or_none(self._configuration_arg('album_art_size', [''])[0], default=720)
+            jpg_quality = int_or_none(self._configuration_arg('album_art_quality', [''])[0], default=90)
             if yt_music_thumbnail_url:
                 yt_music_thumbnail_url += f'=s{thumbnail_size}-l{jpg_quality}'
                 info['thumbnails'].append({'url': yt_music_thumbnail_url, 'preference': 1})
