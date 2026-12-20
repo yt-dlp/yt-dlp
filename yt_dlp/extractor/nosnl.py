@@ -16,6 +16,7 @@ class NOSNLArticleIE(InfoExtractor):
                 'duration': 95.0,
                 'thumbnail': 'https://cdn.nos.nl/image/2022/08/12/887149/3840x2160a.jpg',
             },
+            'playlist_count': 1,
         }, {
             # Multiple VideoElement
             'url': 'https://nos.nl/artikel/2440409-vannacht-sliepen-weer-enkele-honderden-asielzoekers-in-ter-apel-buiten',
