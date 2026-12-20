@@ -99,10 +99,37 @@ class NOSNLArticleIE(InfoExtractor):
         webpage = self._download_webpage(url, display_id)
 
         nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']['article']
+
+        def _entries(nextjs_json, display_id):
+            for item in nextjs_json:
+                if item.get('__typename') == 'VideoElement':
+                    formats, subtitle = self._extract_m3u8_formats_and_subtitles(
+                        traverse_obj(item, ('videoAsset', 'formats', 0,
+                        'url', {url_or_none})), display_id, ext='mp4')
+                    yield {
+                        'id': str(item['id']),
+                        'title': item.get('title'),
+                        'description': item.get('description'),
+                        'formats': formats,
+                        'subtitles': subtitle,
+                        'duration': parse_duration(item.get('duration')),
+                        'thumbnails': [{
+                            'url': traverse_obj(image, ('url', ...), get_all=False),
+                            'width': image.get('width'),
+                            'height': image.get('height'),
+                        } for image in traverse_obj(item, ('videoAsset', 'imageAsset', 'Ratio16x9'))],
+                    }
+
+                elif item.get('__typename') == 'AudioElement':
+                    yield {
+                        'id': str(item['id']),
+                        'title': item['title'],
+                        'url': traverse_obj(item, ('media', 'src')),
+                        'ext': 'mp3',
+                    }
+
         return {
             '_type': 'playlist',
-            'entries': self._entries(
-                [nextjs_json['video']] if site_type == 'video' else nextjs_json['items'], display_id),
             'id': str(nextjs_json['id']),
             'title': nextjs_json.get('title') or self._html_search_meta(['title', 'og:title', 'twitter:title'], webpage),
             'description': (nextjs_json.get('description')
@@ -112,4 +139,5 @@ class NOSNLArticleIE(InfoExtractor):
             'thumbnail': nextjs_json.get('shareImageSrc') or self._html_search_meta(['og:image', 'twitter:image'], webpage),
             'timestamp': parse_iso8601(nextjs_json.get('publishedAt')),
             'categories': traverse_obj(nextjs_json, ('categories', ..., 'label')),
+            'entries': _entries(nextjs_json['content'], display_id),
         }
