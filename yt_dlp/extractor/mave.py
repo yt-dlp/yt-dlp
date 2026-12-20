@@ -14,7 +14,7 @@ from ..utils.traversal import require, traverse_obj
 
 class MaveBaseIE(InfoExtractor):
     _API_BASE_URL = 'https://api.mave.digital/v1/website'
-    _API_BASE_STORAGE_URL = 'https://store.cloud.mts.ru/mave/'
+    _API_BASE_STORAGE_URL = 'https://cdn.mave.digital/'
 
     def _load_channel_meta(self, channel_id, display_id):
         return traverse_obj(self._download_json(
@@ -139,7 +139,7 @@ class MaveChannelIE(MaveBaseIE):
         'info_dict': {
             'id': 'budem',
             'title': 'Все там будем',
-            'description': 'md5:f04ae12a42be0f1d765c5e326b41987a',
+            'description': 'md5:6d78acf608f2d010fe84b8dd7c24b6cc',
         },
         'playlist_mincount': 15,
     }, {
@@ -155,7 +155,7 @@ class MaveChannelIE(MaveBaseIE):
         'info_dict': {
             'id': 'geekcity',
             'title': 'Мужчины в трико',
-            'description': 'md5:4164d425d60a0d97abdce9d1f6f8e049',
+            'description': 'md5:452ddc6d80f677f37f1998d650436615',
         },
         'playlist_mincount': 80,
     }]
@@ -182,7 +182,7 @@ class MaveChannelIE(MaveBaseIE):
             'id': channel_id,
             **traverse_obj(channel_meta, {
                 'title': ('title', {str}),
-                'description': ('description', {str}),
+                'description': ('description', {clean_html}),
             }),
             'entries': InAdvancePagedList(
                 functools.partial(self._entries, channel_id, channel_meta),
