@@ -59,7 +59,7 @@ class PornHubBaseIE(InfoExtractor):
             url = (url_or_request.url
                    if isinstance(url_or_request, Request)
                    else url_or_request)
-            phantom = PhantomJSwrapper(self, required_version='2.0')
+            phantom = PhantomJSwrapper(self, required_version='2.0', ie_key='pornhub')
             phantom.get(url, html=webpage)
             webpage, urlh = dl(*args, **kwargs)
 

@@ -7,7 +7,6 @@ import xml.etree.ElementTree
 from .common import InfoExtractor
 from .commonprotocols import RtmpIE
 from .youtube import YoutubeIE
-from ..compat import compat_etree_fromstring
 from ..cookies import LenientSimpleCookie
 from ..networking.exceptions import HTTPError
 from ..networking.impersonate import ImpersonateTarget
@@ -830,8 +829,10 @@ class GenericIE(InfoExtractor):
                 and b'<title>Attention Required! | Cloudflare</title>' not in res.read()
             ):
                 raise
-            cf_cookie_domain = traverse_obj(
-                LenientSimpleCookie(res.get_header('set-cookie')), ('__cf_bm', 'domain'))
+            cookies = LenientSimpleCookie()
+            for header in res.headers.get_all('set-cookie', []):
+                cookies.load(header)
+            cf_cookie_domain = traverse_obj(cookies, ('__cf_bm', 'domain'))
             if cf_cookie_domain:
                 self.write_debug(f'Clearing __cf_bm cookie for {cf_cookie_domain}')
                 self.cookiejar.clear(domain=cf_cookie_domain, path='/', name='__cf_bm')
@@ -923,10 +924,7 @@ class GenericIE(InfoExtractor):
 
         # Is it an RSS feed, a SMIL file, an XSPF playlist or a MPD manifest?
         try:
-            try:
-                doc = compat_etree_fromstring(webpage)
-            except xml.etree.ElementTree.ParseError:
-                doc = compat_etree_fromstring(webpage.encode())
+            doc = xml.etree.ElementTree.fromstring(webpage)
             if doc.tag == 'rss':
                 self.report_detected('RSS feed')
                 return self._extract_rss(url, video_id, doc)
