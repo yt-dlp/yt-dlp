@@ -130,14 +130,7 @@ class NOSNLArticleIE(InfoExtractor):
 
         return {
             '_type': 'playlist',
-            'id': str(nextjs_json['id']),
-            'title': nextjs_json.get('title') or self._html_search_meta(['title', 'og:title', 'twitter:title'], webpage),
-            'description': (nextjs_json.get('description')
-                            or self._html_search_meta(['description', 'twitter:description', 'og:description'], webpage)),
-            'tags': nextjs_json.get('keywords'),
-            'modified_timestamp': parse_iso8601(nextjs_json.get('modifiedAt')),
-            'thumbnail': nextjs_json.get('shareImageSrc') or self._html_search_meta(['og:image', 'twitter:image'], webpage),
-            'timestamp': parse_iso8601(nextjs_json.get('publishedAt')),
-            'categories': traverse_obj(nextjs_json, ('categories', ..., 'label')),
+            'id': display_id,
             'entries': _entries(nextjs_json['content'], display_id),
+            **nextjs_json
         }
