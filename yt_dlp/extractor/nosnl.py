@@ -1,5 +1,5 @@
 from .common import InfoExtractor
-from ..utils import parse_duration, parse_iso8601, traverse_obj
+from ..utils import parse_duration, parse_iso8601, traverse_obj, url_or_none
 
 
 class NOSNLArticleIE(InfoExtractor):
