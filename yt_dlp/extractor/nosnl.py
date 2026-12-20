@@ -67,33 +67,6 @@ class NOSNLArticleIE(InfoExtractor):
         },
     ]
 
-    def _entries(self, nextjs_json, display_id):
-        for item in nextjs_json:
-            if item.get('type') == 'video':
-                formats, subtitle = self._extract_m3u8_formats_and_subtitles(
-                    traverse_obj(item, ('source', 'url')), display_id, ext='mp4')
-                yield {
-                    'id': str(item['id']),
-                    'title': item.get('title'),
-                    'description': item.get('description'),
-                    'formats': formats,
-                    'subtitles': subtitle,
-                    'duration': parse_duration(item.get('duration')),
-                    'thumbnails': [{
-                        'url': traverse_obj(image, ('url', ...), get_all=False),
-                        'width': image.get('width'),
-                        'height': image.get('height'),
-                    } for image in traverse_obj(item, ('imagesByRatio', ...))[0]],
-                }
-
-            elif item.get('type') == 'audio':
-                yield {
-                    'id': str(item['id']),
-                    'title': item.get('title'),
-                    'url': traverse_obj(item, ('media', 'src')),
-                    'ext': 'mp3',
-                }
-
     def _real_extract(self, url):
         site_type, display_id = self._match_valid_url(url).group('type', 'display_id')
         webpage = self._download_webpage(url, display_id)
