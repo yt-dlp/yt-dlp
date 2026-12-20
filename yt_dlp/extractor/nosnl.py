@@ -98,7 +98,7 @@ class NOSNLArticleIE(InfoExtractor):
         site_type, display_id = self._match_valid_url(url).group('type', 'display_id')
         webpage = self._download_webpage(url, display_id)
 
-        nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']['data']
+        nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']['article']
         return {
             '_type': 'playlist',
             'entries': self._entries(
