@@ -6,7 +6,7 @@ class NOSNLArticleIE(InfoExtractor):
     _VALID_URL = r'https?://nos\.nl/(?P<type>video|(\w+/)?\w+)/?\d+-(?P<display_id>[\w-]+)'
     _TESTS = [
         {
-            # only 1 video
+            # VideoElement
             'url': 'https://nos.nl/nieuwsuur/artikel/2440353-verzakking-door-droogte-dreigt-tot-een-miljoen-kwetsbare-huizen',
             'info_dict': {
                 'id': '2440340',
@@ -17,7 +17,7 @@ class NOSNLArticleIE(InfoExtractor):
                 'thumbnail': 'https://cdn.nos.nl/image/2022/08/12/887149/3840x2160a.jpg',
             },
         }, {
-            # more than 1 video
+            # Multiple VideoElement
             'url': 'https://nos.nl/artikel/2440409-vannacht-sliepen-weer-enkele-honderden-asielzoekers-in-ter-apel-buiten',
             'info_dict': {
                 'id': '2440409',
@@ -33,7 +33,7 @@ class NOSNLArticleIE(InfoExtractor):
             },
             'playlist_count': 2,
         }, {
-            # audio + video
+            # VideoElement & Audio Element
             'url': 'https://nos.nl/artikel/2440789-wekdienst-16-8-groningse-acties-tien-jaar-na-zware-aardbeving-femke-bol-in-actie-op-ek-atletiek',
             'info_dict': {
                 'id': '2440789',
