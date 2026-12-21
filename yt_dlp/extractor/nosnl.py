@@ -78,12 +78,13 @@ class NOSNLArticleIE(InfoExtractor):
 
         nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']['article']
 
-        def _entries(nextjs_json, display_id):
+        def _entries(nextjs_json):
             for item in nextjs_json:
                 if item.get('__typename') == 'VideoElement':
                     formats, subtitle = self._extract_m3u8_formats_and_subtitles(
                         traverse_obj(item, ('videoAsset', 'formats', 0,
-                        'url', {url_or_none})), display_id, ext='mp4')
+                        'url', {url_or_none})), str(item['id']), ext='mp4')
+
                     yield {
                         'id': str(item['id']),
                         'title': item.get('title'),
@@ -109,6 +110,6 @@ class NOSNLArticleIE(InfoExtractor):
         return {
             '_type': 'playlist',
             'id': display_id,
-            'entries': _entries(nextjs_json['content'], display_id),
             **nextjs_json
+            'entries': _entries(nextjs_json['content']),
         }
