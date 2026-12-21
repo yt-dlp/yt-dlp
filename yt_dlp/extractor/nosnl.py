@@ -101,10 +101,12 @@ class NOSNLArticleIE(InfoExtractor):
 
                 elif item.get('__typename') == 'AudioElement':
                     yield {
-                        'id': str(item['id']),
-                        'title': item['title'],
-                        'url': traverse_obj(item, ('media', 'src')),
-                        'ext': 'mp3',
+                        **traverse_obj(item, {
+                            'url': ('asset', 'formats', 0, 'url', {url_or_none}),
+                            'description': ('description', {str}),
+                            'title': ('title', {str}),
+                            'id': ('id', {str})
+                        }),
                     }
 
         return {
