@@ -1903,6 +1903,7 @@ from .ted import (
 )
 from .tele5 import Tele5IE
 from .tele13 import Tele13IE
+from .telebaern import TeleBaernIE
 from .telebruxelles import TeleBruxellesIE
 from .telecaribe import TelecaribePlayIE
 from .telecinco import TelecincoIE
