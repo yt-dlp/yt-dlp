@@ -54,7 +54,7 @@ class NOSNLArticleIE(InfoExtractor):
             },
             'playlist_count': 2,
         }, {
-            # video url
+            # Video URL (First Path)
             'url': 'https://nos.nl/video/2452718-xi-en-trudeau-botsen-voor-de-camera-op-g20-top-je-hebt-gelekt',
             'info_dict': {
                 'id': '2452718',
@@ -69,7 +69,23 @@ class NOSNLArticleIE(InfoExtractor):
                 'categories': ['Buitenland'],
             },
             'playlist_mincount': 1,
-        },
+        }, {
+            # Video URL (Second Path)
+            'url': 'https://nos.nl/nieuwsuur/video/2553262-drugscrimineel-bolle-jos-verschijnt-in-video',
+            'info_dict': {
+                'id': '2553262',
+                'title': 'Drugscrimineel \'Bolle Jos\' verschijnt in video',
+                'modified_date': '20250125',
+                'description': 'md5:47ab48ed006d5018db5ffbf75e8afe51',
+                'tags': ['Bolle Jos', 'criminaliteit'],
+                'upload_date': '20250125',
+                'thumbnail': r're:^https?://.*\.webp',
+                'modified_timestamp': 1737838990,
+                'timestamp': 1737838990,
+                'categories': ['Binnenland', 'Buitenland'],
+            },
+            'playlist_mincount': 1,
+        }
     ]
 
     def _real_extract(self, url):
