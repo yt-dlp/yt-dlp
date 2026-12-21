@@ -61,9 +61,9 @@ class NOSNLArticleIE(InfoExtractor):
                 'title': 'Xi en Trudeau botsen voor de camera op G20-top: \'Je hebt gelekt\'',
                 'modified_date': '20221117',
                 'description': 'md5:61907dac576f75c11bf8ffffd4a3cc0f',
-                'tags': ['Xi', 'Trudeau', 'G20', 'indonesié'],
+                'tags': ['Xi', 'Indonesië'],
                 'upload_date': '20221117',
-                'thumbnail': 'https://cdn.nos.nl/image/2022/11/17/916155/1024x576a.jpg',
+                'thumbnail': r're:^https?://.*\.webp',
                 'modified_timestamp': 1668663388,
                 'timestamp': 1668663388,
                 'categories': ['Buitenland'],
@@ -75,21 +75,22 @@ class NOSNLArticleIE(InfoExtractor):
     def _real_extract(self, url):
         site_type, display_id = self._match_valid_url(url).group('type', 'id')
         webpage = self._download_webpage(url, display_id)
-        nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']['article']
+        nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']
+        page_json = nextjs_json['video'] if site_type == 'video' else nextjs_json['article']
 
         def _entries(nextjs_json):
             for item in nextjs_json:
-                if item.get('__typename') == 'VideoElement':
+                if item.get('__typename') in ('VideoElement', 'Video'):
                     formats, subtitle = self._extract_m3u8_formats_and_subtitles(
-                        traverse_obj(item, ('videoAsset', 'formats', 0,
-                        'url', {url_or_none})), str(item['id']), ext='mp4')
+                        traverse_obj(item, (('videoAsset', 'asset'), 'formats', 0,
+                        'url', {url_or_none}), get_all=False), str(item['id']), ext='mp4')
 
                     yield {
                         'formats': formats,
                         'subtitles': subtitle,
                         **traverse_obj(item, {
                             'thumbnails': (
-                                'videoAsset', 'imageAsset', ..., ..., {
+                                ('videoAsset', 'asset'), 'imageAsset', ..., ..., {
                                     'url': ('url', {url_or_none}),
                                     'width': ('width', {int_or_none}),
                                     'height': ('height', {int_or_none}),
@@ -114,9 +115,9 @@ class NOSNLArticleIE(InfoExtractor):
         return {
             '_type': 'playlist',
             'id': display_id,
-            'entries': _entries(nextjs_json['content']),
+            'entries': _entries([page_json] if site_type == 'video' else page_json['content']),
             'thumbnail': self._og_search_thumbnail(webpage),
-            **traverse_obj(nextjs_json, {
+            **traverse_obj(page_json, {
                 'description': ('description', {str}),
                 'title': ('title', {str}),
                 'tags': ('keywords', ..., 'label', {str}),
