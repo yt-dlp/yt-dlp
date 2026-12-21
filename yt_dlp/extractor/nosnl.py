@@ -3,7 +3,7 @@ from ..utils import parse_duration, parse_iso8601, traverse_obj, url_or_none
 
 
 class NOSNLArticleIE(InfoExtractor):
-    _VALID_URL = r'https?://nos\.nl/(?P<type>video|(\w+/)?\w+)/?\d+-(?P<display_id>[\w-]+)'
+    _VALID_URL = r'https?://nos\.nl/(?:[\w-]+/)?(?:(?P<type>video)|[\w-]+)/(?P<id>\d+)-[\w-]+'
     _TESTS = [
         {
             # VideoElement
@@ -69,7 +69,7 @@ class NOSNLArticleIE(InfoExtractor):
     ]
 
     def _real_extract(self, url):
-        site_type, display_id = self._match_valid_url(url).group('type', 'display_id')
+        site_type, display_id = self._match_valid_url(url).group('type', 'id')
         webpage = self._download_webpage(url, display_id)
 
         nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']['article']
