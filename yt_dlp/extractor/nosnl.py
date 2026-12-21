@@ -1,5 +1,5 @@
 from .common import InfoExtractor
-from ..utils import int_or_none, parse_duration, parse_iso8601, traverse_obj, url_or_none
+from ..utils import int_or_none, parse_iso8601, traverse_obj, url_or_none
 
 
 class NOSNLArticleIE(InfoExtractor):
@@ -85,7 +85,7 @@ class NOSNLArticleIE(InfoExtractor):
                 'categories': ['Binnenland', 'Buitenland'],
             },
             'playlist_mincount': 1,
-        }
+        },
     ]
 
     def _real_extract(self, url):
@@ -99,7 +99,7 @@ class NOSNLArticleIE(InfoExtractor):
                 if item['__typename'] in ('VideoElement', 'Video'):
                     formats, subtitle = self._extract_m3u8_formats_and_subtitles(
                         traverse_obj(item, (('videoAsset', 'asset'), 'formats', 0,
-                        'url', {url_or_none}), get_all=False), str(item['id']), ext='mp4')
+                                            'url', {url_or_none}), get_all=False), str(item['id']), ext='mp4')
 
                     yield {
                         'formats': formats,
@@ -114,7 +114,7 @@ class NOSNLArticleIE(InfoExtractor):
                             ),
                             'description': ('description', {str}),
                             'title': ('title', {str}),
-                            'id': ('id', {str})
+                            'id': ('id', {str}),
                         }),
                     }
 
@@ -124,7 +124,7 @@ class NOSNLArticleIE(InfoExtractor):
                             'url': ('asset', 'formats', 0, 'url', {url_or_none}),
                             'description': ('description', {str}),
                             'title': ('title', {str}),
-                            'id': ('id', {str})
+                            'id': ('id', {str}),
                         }),
                     }
 
