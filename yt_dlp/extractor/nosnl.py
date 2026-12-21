@@ -1,5 +1,5 @@
 from .common import InfoExtractor
-from ..utils import parse_duration, parse_iso8601, traverse_obj, url_or_none
+from ..utils import int_or_none, parse_duration, parse_iso8601, traverse_obj, url_or_none
 
 
 class NOSNLArticleIE(InfoExtractor):
@@ -86,17 +86,20 @@ class NOSNLArticleIE(InfoExtractor):
                         'url', {url_or_none})), str(item['id']), ext='mp4')
 
                     yield {
-                        'id': str(item['id']),
-                        'title': item.get('title'),
-                        'description': item.get('description'),
                         'formats': formats,
                         'subtitles': subtitle,
-                        'duration': parse_duration(item.get('duration')),
-                        'thumbnails': [{
-                            'url': traverse_obj(image, ('url', ...), get_all=False),
-                            'width': image.get('width'),
-                            'height': image.get('height'),
-                        } for image in traverse_obj(item, ('videoAsset', 'imageAsset', 'Ratio16x9'))],
+                        **traverse_obj(item, {
+                            'thumbnails': (
+                                'videoAsset', 'imageAsset', ..., ..., {
+                                    'url': ('url', {url_or_none}),
+                                    'width': ('width', {int_or_none}),
+                                    'height': ('height', {int_or_none}),
+                                },
+                            ),
+                            'description': ('description', {str}),
+                            'title': ('title', {str}),
+                            'id': ('id', {str})
+                        }),
                     }
 
                 elif item.get('__typename') == 'AudioElement':
