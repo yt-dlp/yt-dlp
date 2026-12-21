@@ -96,7 +96,7 @@ class NOSNLArticleIE(InfoExtractor):
 
         def _entries(nextjs_json):
             for item in nextjs_json:
-                if item.get('__typename') in ('VideoElement', 'Video'):
+                if item['__typename'] in ('VideoElement', 'Video'):
                     formats, subtitle = self._extract_m3u8_formats_and_subtitles(
                         traverse_obj(item, (('videoAsset', 'asset'), 'formats', 0,
                         'url', {url_or_none}), get_all=False), str(item['id']), ext='mp4')
@@ -118,7 +118,7 @@ class NOSNLArticleIE(InfoExtractor):
                         }),
                     }
 
-                elif item.get('__typename') == 'AudioElement':
+                elif item['__typename'] == 'AudioElement':
                     yield {
                         **traverse_obj(item, {
                             'url': ('asset', 'formats', 0, 'url', {url_or_none}),
