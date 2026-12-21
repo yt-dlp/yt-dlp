@@ -432,7 +432,7 @@ class YoutubeTabBaseInfoExtractor(YoutubeBaseInfoExtractor):
                     'title': ((
                         ('overlayMetadata', 'primaryText', 'content', {str}),
                         ('accessibilityText', {lambda x: re.fullmatch(r'(.+), (?:[\d,.]+(?:[KM]| million)?|No) views? - play Short', x)}, 1)), any),
-                    'view_count': ('overlayMetadata', 'secondaryText', 'content', {parse_count}),
+                    'view_count': ('overlayMetadata', 'secondRow', 'metadataParts', 0, 'text', 'content', {parse_count}),
                 }),
                 thumbnails=self._extract_thumbnails(
                     renderer, ('thumbnailViewModel', 'thumbnailViewModel', 'image'), final_key='sources'))
