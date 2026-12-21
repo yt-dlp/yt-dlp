@@ -3730,9 +3730,12 @@ class YoutubeDL:
         """Download a given list of URLs."""
         url_list = variadic(url_list)  # Passing a single URL is a common mistake
         outtmpl = self.params['outtmpl']['default']
+        expansion_count = outtmpl.count('%(')
+        if outtmpl.endswith('.%(ext)s'):
+            expansion_count -= 1
         if (len(url_list) > 1
                 and outtmpl != '-'
-                and '%' not in outtmpl
+                and expansion_count < 1
                 and self.params.get('max_downloads') != 1):
             raise SameFileError(outtmpl)
 
