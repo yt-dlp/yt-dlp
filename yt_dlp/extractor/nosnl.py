@@ -38,7 +38,7 @@ class NOSNLArticleIE(InfoExtractor):
             },
             'playlist_count': 2,
         }, {
-            # VideoElement & Audio Element
+            # VideoElement & AudioElement
             'url': 'https://nos.nl/artikel/2440789-wekdienst-16-8-groningse-acties-tien-jaar-na-zware-aardbeving-femke-bol-in-actie-op-ek-atletiek',
             'info_dict': {
                 'id': '2440789',
