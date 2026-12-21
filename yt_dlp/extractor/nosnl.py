@@ -110,6 +110,14 @@ class NOSNLArticleIE(InfoExtractor):
         return {
             '_type': 'playlist',
             'id': display_id,
-            **nextjs_json
             'entries': _entries(nextjs_json['content']),
+            'thumbnail': self._og_search_thumbnail(webpage),
+            **traverse_obj(nextjs_json, {
+                'description': ('description', {str}),
+                'title': ('title', {str}),
+                'tags': ('keywords', ..., 'label', {str}),
+                'modified_timestamp': ('modifiedAt', {parse_iso8601}),
+                'timestamp': ('createdAt', {parse_iso8601}),
+                'categories': ('categories', ..., 'label', {str}),
+            }),
         }
