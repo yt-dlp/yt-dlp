@@ -177,8 +177,8 @@ def _get_system_deprecation():
     }.get(variant):
         min_glibc, issue = deprecation_info
         try:
-            sys_glibc = version_tuple(os.confstr('CS_GNU_LIBC_VERSION').partition(' ')[2])
-        except (AttributeError, OSError, TypeError, ValueError):
+            sys_glibc = version_tuple(platform.libc_ver()[1])
+        except (AttributeError, IndexError, OSError, TypeError, ValueError):
             sys_glibc = ()
         if sys_glibc < min_glibc:
             return (
