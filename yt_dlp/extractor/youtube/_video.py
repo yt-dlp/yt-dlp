@@ -875,7 +875,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'playable_in_embed': True,
             'release_date': '20190313',
             'tags': 'count:11',
-            'thumbnail': r're:https?://i\.ytimg\.com/.+',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s720-l90$',
             'timestamp': 1552385807,
             'track': 'Voyeur Girl',
             'upload_date': '20190312',
@@ -883,6 +883,83 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'view_count': int,
         },
         'params': {'skip_download': True},
+    }, {
+        # Set square album art size to 0 (maximum size available)
+        'url': 'https://music.youtube.com/watch?v=3fhrSyOn7TA',
+        'info_dict': {
+            'id': '3fhrSyOn7TA',
+            'ext': 'mp4',
+            'title': 'Shmoopie',
+            'age_limit': 0,
+            'album': 'Shmoopie',
+            'alt_title': 'Shmoopie',
+            'artists': ['Buddha Trixie'],
+            'availability': 'public',
+            'categories': ['Music'],
+            'channel': 'Buddha Trixie - Topic',
+            'channel_follower_count': int,
+            'channel_id': 'UCY66sbWe61HbXfi4ZgzjFEA',
+            'channel_url': 'https://www.youtube.com/channel/UCY66sbWe61HbXfi4ZgzjFEA',
+            'creators': ['Buddha Trixie'],
+            'description': 'md5:c0cd35b6e3e65b2177459c76042844e5',
+            'duration': 248,
+            'heatmap': 'count:100',
+            'like_count': int,
+            'live_status': 'not_live',
+            'media_type': 'video',
+            'playable_in_embed': True,
+            'release_date': '20220916',
+            'tags': 'count:2',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s0-l90$',
+            'timestamp': 1663236272,
+            'track': 'Shmoopie',
+            'upload_date': '20220915',
+            'uploader': 'Buddha Trixie - Topic',
+            'view_count': int,
+        },
+        'params': {
+            'skip_download': True,
+            'extractor_args': {'youtube': {'album_art_size': ['0']}},
+        },
+    }, {
+        # Set square album art JPEG compression to 100
+        'url': 'https://music.youtube.com/watch?v=--fJOFHfzmY',
+        'info_dict': {
+            'id': '--fJOFHfzmY',
+            'ext': 'mp4',
+            'title': 'Weightless',
+            'age_limit': 0,
+            'album': 'Weightless',
+            'alt_title': 'Weightless',
+            'artists': ['ufo ufo'],
+            'availability': 'public',
+            'categories': ['Music'],
+            'channel': 'ufo ufo',
+            'channel_follower_count': int,
+            'channel_id': 'UCt0k4phLSyP3rOD_Q8vkgAA',
+            'channel_is_verified': True,
+            'channel_url': 'https://www.youtube.com/channel/UCt0k4phLSyP3rOD_Q8vkgAA',
+            'comment_count': int,
+            'creators': ['ufo ufo'],
+            'description': 'md5:c410a9fe4decf5eee37ea2bf89e078c3',
+            'duration': 249,
+            'like_count': int,
+            'live_status': 'not_live',
+            'media_type': 'video',
+            'playable_in_embed': True,
+            'release_date': '20220923',
+            'tags': 'count:2',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s720-l100$',
+            'timestamp': 1747821890,
+            'track': 'Weightless',
+            'upload_date': '20250521',
+            'uploader': 'ufo ufo',
+            'view_count': int,
+        },
+        'params': {
+            'skip_download': True,
+            'extractor_args': {'youtube': {'album_art_quality': ['100']}},
+        },
     }, {
         'url': 'https://www.youtubekids.com/watch?v=3b8nCWDgZ6Q',
         'only_matching': True,
@@ -1568,7 +1645,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'release_date': '20221202',
             'release_year': 2021,
             'alt_title': 'Back Around',
-            'description': 'md5:bfc0e2b3cc903a608d8a85a13cb50f95',
+            'description': 'md5:22b0d5f337488e511ab1d7e96867b552',
             'media_type': 'video',
             'uploader': 'half•alive',
             'channel': 'half•alive',
@@ -1581,7 +1658,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'like_count': int,
             'age_limit': 0,
             'duration': 223,
-            'thumbnail': 'https://i.ytimg.com/vi_webp/DbCvuSGfR3Y/maxresdefault.webp',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s720-l90$',
             'heatmap': 'count:100',
             'categories': ['Music'],
             'tags': ['half·alive', 'Conditions Of A Punk', 'Back Around'],
@@ -4546,6 +4623,16 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     'release_date': release_date,
                     'release_year': int_or_none(release_year),
                 })
+            yt_music_thumbnail_url = traverse_obj(initial_sdcr, (
+                'items', ..., (('itemSectionRenderer', 'contents', ..., 'cardViewModel',
+                                'background', 'heroCardBackgroundViewModel'), ('horizontalCardListRenderer', 'cards',
+                                                                               ..., 'videoAttributeViewModel')), 'image', 'sources', ..., 'url', {url_or_none}, any))
+            thumbnail_size = int_or_none(self._configuration_arg('album_art_size', [''])[0], default=720)
+            jpg_quality = int_or_none(self._configuration_arg('album_art_quality', [''])[0], default=90)
+            if yt_music_thumbnail_url:
+                yt_music_thumbnail_url += f'=s{thumbnail_size}-l{jpg_quality}'
+                info['thumbnails'].append({'url': yt_music_thumbnail_url, 'preference': 1})
+                info['thumbnail'] = yt_music_thumbnail_url
 
         COMMENTS_SECTION_IDS = ('comment-item-section', 'engagement-panel-comments-section')
         info['comment_count'] = traverse_obj(initial_data, (
