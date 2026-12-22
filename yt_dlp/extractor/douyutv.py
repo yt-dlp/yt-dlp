@@ -43,7 +43,7 @@ class DouyuBaseIE(InfoExtractor):
         b = uuid.uuid4().hex
         c = round(time.time())
         js_script = f'{self._get_cryptojs_md5(video_id)};{sign_func};console.log(ub98484234("{a}","{b}","{c}"))'
-        phantom = PhantomJSwrapper(self)
+        phantom = PhantomJSwrapper(self, ie_key='douyutv')
         result = phantom.execute(js_script, video_id,
                                  note='Executing JS signing script').strip()
         return {i: v[0] for i, v in urllib.parse.parse_qs(result).items()}
