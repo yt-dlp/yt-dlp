@@ -176,11 +176,15 @@ def _get_system_deprecation():
         'linux_armv7l_dir': ((2, 35), '18237'),
     }.get(variant):
         min_glibc, issue = deprecation_info
-        sys_glibc = version_tuple(os.confstr('CS_GNU_LIBC_VERSION').partition(' ')[2])
+        try:
+            sys_glibc = version_tuple(os.confstr('CS_GNU_LIBC_VERSION').partition(' ')[2])
+        except (AttributeError, OSError, TypeError, ValueError):
+            sys_glibc = ()
         if sys_glibc < min_glibc:
             return (
                 f'The minimum required version of system glibc for the {variant} release binary '
                 f'will be raised to {".".join(map(str, min_glibc))} starting May 2027. '
+                f'Your system glibc version is {".".join(map(str, sys_glibc)) or "unknown"}. '
                 f'See  https://github.com/yt-dlp/yt-dlp/issues/{issue}  for details')
 
     MIN_SUPPORTED, MIN_RECOMMENDED = (3, 11), (3, 11)
