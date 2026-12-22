@@ -1858,6 +1858,7 @@ from .sverigesradio import (
 )
 from .svt import (
     SVTPageIE,
+    SVTPageVideoPlaylistIE,
     SVTPlayIE,
     SVTSeriesIE,
 )
