@@ -125,7 +125,7 @@ class VKIE(VKBaseIE):
                             )
                             ext\.php\?(?P<embed_query>.*?\boid=(?P<oid>-?\d+).*?\bid=(?P<id>\d+).*)|
                             (?:
-                                (?:(?:m|new|vksport)\.)?vk(?:(?:video)?\.ru|\.com)/(?:.+?\?.*?z=)?(?:video|clip)|
+                                (?:(?:m|new|vksport)\.)?vk(?:(?:video)?\.ru|\.com)/(?:(?:.+?\?.*?z=)?(?:video|clip)|live-)|
                                 (?:www\.)?daxab\.com/embed/
                             )
                             (?P<videoid>-?\d+_\d+)(?:.*\blist=(?P<list_id>([\da-f]+)|(ln-[\da-zA-Z]+)))?
@@ -387,11 +387,17 @@ class VKIE(VKBaseIE):
             'url': 'https://vksport.vkvideo.ru/video-124096712_456240773',
             'only_matching': True,
         },
+        {
+            'url': 'https://vkvideo.ru/live-30315369_456244956',
+            'only_matching': True,
+        },
     ]
 
     def _real_extract(self, url):
         mobj = self._match_valid_url(url)
         video_id = mobj.group('videoid')
+        if video_id and '/live-' in url:
+            video_id = f'-{video_id}'
 
         mv_data = {}
         if video_id:
