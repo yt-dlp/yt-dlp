@@ -94,8 +94,8 @@ class NOSNLArticleIE(InfoExtractor):
         nextjs_json = self._search_nextjs_data(webpage, display_id)['props']['pageProps']
         page_json = nextjs_json['video'] if site_type == 'video' else nextjs_json['article']
 
-        def _entries(nextjs_json):
-            for item in nextjs_json:
+        def _entries(items):
+            for item in items:
                 if item['__typename'] in ('VideoElement', 'Video'):
                     formats, subtitle = self._extract_m3u8_formats_and_subtitles(
                         traverse_obj(item, (('videoAsset', 'asset'), 'formats', 0,
