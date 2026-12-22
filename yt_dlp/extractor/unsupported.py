@@ -73,6 +73,8 @@ class KnownDRMIE(UnsupportedInfoExtractor):
         r'www\.web\.nhk',
         r'fod\.fujitv\.co\.jp',
         r'zee5\.com',
+        r'nbc\.com/live/?(?:[?#]|$)',
+        r'nbcnews\.com/watch/?(?:[?#]|$)',
     )
 
     _TESTS = [{
@@ -261,6 +263,12 @@ class KnownDRMIE(UnsupportedInfoExtractor):
         'only_matching': True,
     }, {
         'url': 'https://www.zee5.com/',
+        'only_matching': True,
+    }, {
+        'url': 'https://www.nbc.com/live?brand=nbc-news&callsign=NBCNN',
+        'only_matching': True,
+    }, {
+        'url': 'https://www.nbcnews.com/watch#new-york',
         'only_matching': True,
     }]
 
