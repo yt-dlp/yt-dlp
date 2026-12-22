@@ -248,6 +248,7 @@ python = [
 exclude-newer = "7 days"
 
 [tool.uv.exclude-newer-package]
+deno = false
 pip = false
 protobug = false
 pyinstaller = false
