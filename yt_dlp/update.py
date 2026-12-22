@@ -184,7 +184,7 @@ def _get_system_deprecation():
             return (
                 f'The minimum required version of system glibc for the {variant} release binary '
                 f'will be raised to {".".join(map(str, min_glibc))} starting May 2027. '
-                f'Your system glibc version is {".".join(map(str, sys_glibc)) or "unknown"}. '
+                f'Your system glibc is version {".".join(map(str, sys_glibc)) or "unknown"}. '
                 f'See  https://github.com/yt-dlp/yt-dlp/issues/{issue}  for details')
 
     MIN_SUPPORTED, MIN_RECOMMENDED = (3, 11), (3, 11)
