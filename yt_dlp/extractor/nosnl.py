@@ -112,7 +112,6 @@ class NOSNLArticleIE(InfoExtractor):
                                     'height': ('height', {int_or_none}),
                                 },
                             ),
-                            'description': ('description', {str}),
                             'title': ('title', {str}),
                             'id': ('id', {str}),
                         }),
