@@ -76,7 +76,7 @@ pin = [
     "pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'",
     "pycryptodomex==3.24.2",
     "requests==2.34.2",
-    "urllib3==2.8.0",
+    "urllib3==2.8.1",
     "websockets==17.4",
     "yt-dlp-ejs==0.9.0",
 ]
