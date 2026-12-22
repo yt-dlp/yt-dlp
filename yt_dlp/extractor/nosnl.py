@@ -112,6 +112,7 @@ class NOSNLArticleIE(InfoExtractor):
                                     'height': ('height', {int_or_none}),
                                 },
                             ),
+                            'duration': (('videoAsset', 'asset'), 'durationInSeconds', {int}, any),
                             'title': ('title', {str}),
                             'id': ('id', {str}),
                         }),
