@@ -978,9 +978,8 @@ from .lrt import (
     LRTStreamIE,
 )
 from .lsm import (
-    LSMLREmbedIE,
     LSMLTVEmbedIE,
-    LSMReplayIE,
+    LSMTelpaIE,
 )
 from .lumni import LumniIE
 from .maariv import MaarivIE
