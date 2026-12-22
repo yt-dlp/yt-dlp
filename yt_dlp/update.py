@@ -166,10 +166,13 @@ def _get_binary_name():
 
 def _get_system_deprecation():
     # Temporary until 2027.05.XX
+    MANYLINUX_2_28 = ((2, 28), '18236')
     variant = detect_variant()
     if deprecation_info := {
-        'linux_exe': ((2, 28), '18236'),
-        'linux_aarch64_exe': ((2, 28), '18236'),
+        'linux_exe': MANYLINUX_2_28,
+        'linux_dir': MANYLINUX_2_28,
+        'linux_aarch64_exe': MANYLINUX_2_28,
+        'linux_aarch64_dir': MANYLINUX_2_28,
         'linux_armv7l_dir': ((2, 35), '18237'),
     }.get(variant):
         min_glibc, issue = deprecation_info
