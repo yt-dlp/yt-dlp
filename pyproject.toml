@@ -94,7 +94,7 @@ pin-secretstorage = [
     "secretstorage==3.5.0",
 ]
 pin-deno = [
-    "deno==2.9.9",
+    "deno==2.9.10",
 ]
 
 [dependency-groups]
