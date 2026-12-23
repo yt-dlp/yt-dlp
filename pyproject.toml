@@ -76,7 +76,7 @@ pin = [
     "pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'",
     "pycryptodomex==3.24.2",
     "requests==2.34.2",
-    "urllib3==2.8.0",
+    "urllib3==2.8.1",
     "websockets==17.4",
     "yt-dlp-ejs==0.9.0",
 ]
@@ -94,7 +94,7 @@ pin-secretstorage = [
     "secretstorage==3.5.0",
 ]
 pin-deno = [
-    "deno==2.9.9",
+    "deno==2.9.10",
 ]
 
 [dependency-groups]
@@ -248,6 +248,7 @@ python = [
 exclude-newer = "7 days"
 
 [tool.uv.exclude-newer-package]
+deno = false
 pip = false
 protobug = false
 pyinstaller = false
