@@ -123,6 +123,7 @@ class NOSNLArticleIE(InfoExtractor):
                     'info_dict': {
                         'id': '2452718',
                         'ext': 'mp4',
+                        'description': 'md5:61907dac576f75c11bf8ffffd4a3cc0f',
                         'title': 'Xi en Trudeau botsen voor de camera op G20-top: \'Je hebt gelekt\'',
                         'thumbnail': r're:^https?://.*\.webp',
                         'duration': 43,
@@ -150,6 +151,7 @@ class NOSNLArticleIE(InfoExtractor):
                     'info_dict': {
                         'id': '2553262',
                         'ext': 'mp4',
+                        'description': 'md5:47ab48ed006d5018db5ffbf75e8afe51',
                         'title': 'Drugscrimineel \'Bolle Jos\' verschijnt in video',
                         'thumbnail': r're:^https?://.*\.webp',
                         'duration': 375,
@@ -184,6 +186,7 @@ class NOSNLArticleIE(InfoExtractor):
                                 },
                             ),
                             'duration': (('videoAsset', 'asset'), 'durationInSeconds', {int}, any),
+                            'description': ('description', {str}),
                             'title': ('title', {str}),
                             'id': ('id', {str}),
                         }),
