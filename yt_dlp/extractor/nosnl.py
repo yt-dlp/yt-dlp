@@ -42,7 +42,8 @@ class NOSNLArticleIE(InfoExtractor):
             'url': 'https://nos.nl/artikel/2440789-wekdienst-16-8-groningse-acties-tien-jaar-na-zware-aardbeving-femke-bol-in-actie-op-ek-atletiek',
             'info_dict': {
                 'id': '2440789',
-                'title': 'Wekdienst 16/8: Groningse acties tien jaar na zware aardbeving • Femke Bol in actie op EK atletiek ',
+                # Title is md5 due to special characters
+                'title': 'md5:2211b5db3aa090d1abfee95e7e326a92',
                 'description': 'md5:0bd277ed7a44fc15cb12a9d27d8f6641',
                 'tags': ['wekdienst'],
                 'modified_date': '20220816',
