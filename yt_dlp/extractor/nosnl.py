@@ -109,7 +109,7 @@ class NOSNLArticleIE(InfoExtractor):
                 'id': '2452718',
                 'title': 'Xi en Trudeau botsen voor de camera op G20-top: \'Je hebt gelekt\'',
                 'modified_date': '20221117',
-                'description': 'md5:61907dac576f75c11bf8ffffd4a3cc0f',
+                'description': 'md5:b80f86bd789f5defbb1f21c352eca323',
                 'tags': ['Xi', 'Indonesië'],
                 'upload_date': '20221117',
                 'thumbnail': r're:^https?://.*\.webp',
@@ -123,7 +123,7 @@ class NOSNLArticleIE(InfoExtractor):
                     'info_dict': {
                         'id': '2452718',
                         'ext': 'mp4',
-                        'description': 'md5:61907dac576f75c11bf8ffffd4a3cc0f',
+                        'description': 'md5:b80f86bd789f5defbb1f21c352eca323',
                         'title': 'Xi en Trudeau botsen voor de camera op G20-top: \'Je hebt gelekt\'',
                         'thumbnail': r're:^https?://.*\.webp',
                         'duration': 43,
@@ -186,7 +186,7 @@ class NOSNLArticleIE(InfoExtractor):
                                 },
                             ),
                             'duration': (('videoAsset', 'asset'), 'durationInSeconds', {int}, any),
-                            'description': ('description', {str}),
+                            'description': ('description', {str.strip}, filter),
                             'title': ('title', {str}),
                             'id': ('id', {str}),
                         }),
@@ -196,7 +196,7 @@ class NOSNLArticleIE(InfoExtractor):
                     yield {
                         **traverse_obj(item, {
                             'url': ('asset', 'formats', 0, 'url', {url_or_none}),
-                            'description': ('description', {str}),
+                            'description': ('description', {str.strip}, filter),
                             'title': ('title', {str}),
                             'id': ('id', {str}),
                         }),
@@ -208,7 +208,7 @@ class NOSNLArticleIE(InfoExtractor):
             'entries': _entries([page_json] if site_type == 'video' else page_json['content']),
             'thumbnail': self._og_search_thumbnail(webpage),
             **traverse_obj(page_json, {
-                'description': ('description', {str}),
+                'description': ('description', {str.strip}, filter),
                 'title': ('title', {str}),
                 'tags': ('keywords', ..., 'label', {str}),
                 'modified_timestamp': ('modifiedAt', {parse_iso8601}),
