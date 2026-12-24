@@ -21,6 +21,17 @@ class NOSNLArticleIE(InfoExtractor):
                 'upload_date': '20220813',
             },
             'playlist_count': 1,
+            'playlist': [
+                {
+                    'info_dict': {
+                        'id': '55779458',
+                        'ext': 'mp4',
+                        'title': '\'We hebben een huis vol met scheuren\'',
+                        'thumbnail': r're:^https?://.*\.webp',
+                        'duration': 95,
+                    }
+                },
+            ],
         }, {
             # Multiple VideoElement
             'url': 'https://nos.nl/artikel/2440409-vannacht-sliepen-weer-enkele-honderden-asielzoekers-in-ter-apel-buiten',
@@ -37,6 +48,25 @@ class NOSNLArticleIE(InfoExtractor):
                 'categories': ['Binnenland', 'Regionaal nieuws'],
             },
             'playlist_count': 2,
+            'playlist': [
+                {
+                    'info_dict': {
+                        'id': '55756460',
+                        'ext': 'mp4',
+                        'title': 'Honderden asielzoekers sliepen weer buiten in Ter Apel',
+                        'thumbnail': r're:^https?://.*\.webp',
+                        'duration': 32,
+                    }
+                }, {
+                    'info_dict': {
+                        'id': '55756461',
+                        'ext': 'mp4',
+                        'title': 'Waarom het totale chaos is in Ter Apel',
+                        'thumbnail': r're:^https?://.*\.webp',
+                        'duration': 658,
+                    }
+                },
+            ],
         }, {
             # VideoElement & AudioElement
             'url': 'https://nos.nl/artikel/2440789-wekdienst-16-8-groningse-acties-tien-jaar-na-zware-aardbeving-femke-bol-in-actie-op-ek-atletiek',
@@ -54,6 +84,24 @@ class NOSNLArticleIE(InfoExtractor):
                 'categories': ['Binnenland', 'Buitenland'],
             },
             'playlist_count': 2,
+            'playlist': [
+                {
+                    'info_dict': {
+                        'id': '55783441',
+                        'ext': 'mp3',
+                        'description': 'md5:af875903b957e54e4f95c0c08d0f3315',
+                        'title': 'De wekdienst liever luisteren?',
+                    }
+                }, {
+                    'info_dict': {
+                        'id': '55783434',
+                        'ext': 'mp4',
+                        'title': 'Vliegtuigspotten op Skiathos populair onder toeristen',
+                        'thumbnail': r're:^https?://.*\.webp',
+                        'duration': 30,
+                    }
+                },
+            ],
         }, {
             # Video URL (First Path)
             'url': 'https://nos.nl/video/2452718-xi-en-trudeau-botsen-voor-de-camera-op-g20-top-je-hebt-gelekt',
@@ -70,6 +118,17 @@ class NOSNLArticleIE(InfoExtractor):
                 'categories': ['Buitenland'],
             },
             'playlist_count': 1,
+            'playlist': [
+                {
+                    'info_dict': {
+                        'id': '2452718',
+                        'ext': 'mp4',
+                        'title': 'Xi en Trudeau botsen voor de camera op G20-top: \'Je hebt gelekt\'',
+                        'thumbnail': r're:^https?://.*\.webp',
+                        'duration': 43,
+                    }
+                },
+            ],
         }, {
             # Video URL (Second Path)
             'url': 'https://nos.nl/nieuwsuur/video/2553262-drugscrimineel-bolle-jos-verschijnt-in-video',
@@ -86,6 +145,17 @@ class NOSNLArticleIE(InfoExtractor):
                 'categories': ['Binnenland', 'Buitenland'],
             },
             'playlist_count': 1,
+            'playlist': [
+                {
+                    'info_dict': {
+                        'id': '2553262',
+                        'ext': 'mp4',
+                        'title': 'Drugscrimineel \'Bolle Jos\' verschijnt in video',
+                        'thumbnail': r're:^https?://.*\.webp',
+                        'duration': 375,
+                    }
+                },
+            ],
         },
     ]
 
