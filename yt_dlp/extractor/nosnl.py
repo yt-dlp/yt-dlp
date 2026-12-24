@@ -69,7 +69,7 @@ class NOSNLArticleIE(InfoExtractor):
                 'timestamp': 1668663388,
                 'categories': ['Buitenland'],
             },
-            'playlist_mincount': 1,
+            'playlist_count': 1,
         }, {
             # Video URL (Second Path)
             'url': 'https://nos.nl/nieuwsuur/video/2553262-drugscrimineel-bolle-jos-verschijnt-in-video',
@@ -85,7 +85,7 @@ class NOSNLArticleIE(InfoExtractor):
                 'timestamp': 1737838990,
                 'categories': ['Binnenland', 'Buitenland'],
             },
-            'playlist_mincount': 1,
+            'playlist_count': 1,
         },
     ]
 
