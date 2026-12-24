@@ -29,7 +29,7 @@ class NOSNLArticleIE(InfoExtractor):
                         'title': '\'We hebben een huis vol met scheuren\'',
                         'thumbnail': r're:https?://.+\.webp(?:$|[?#])',
                         'duration': 95,
-                    }
+                    },
                 },
             ],
         }, {
@@ -56,7 +56,7 @@ class NOSNLArticleIE(InfoExtractor):
                         'title': 'Honderden asielzoekers sliepen weer buiten in Ter Apel',
                         'thumbnail': r're:https?://.+\.webp(?:$|[?#])',
                         'duration': 32,
-                    }
+                    },
                 }, {
                     'info_dict': {
                         'id': '55756461',
@@ -64,7 +64,7 @@ class NOSNLArticleIE(InfoExtractor):
                         'title': 'Waarom het totale chaos is in Ter Apel',
                         'thumbnail': r're:https?://.+\.webp(?:$|[?#])',
                         'duration': 658,
-                    }
+                    },
                 },
             ],
         }, {
@@ -91,7 +91,7 @@ class NOSNLArticleIE(InfoExtractor):
                         'ext': 'mp3',
                         'description': 'md5:af875903b957e54e4f95c0c08d0f3315',
                         'title': 'De wekdienst liever luisteren?',
-                    }
+                    },
                 }, {
                     'info_dict': {
                         'id': '55783434',
@@ -99,7 +99,7 @@ class NOSNLArticleIE(InfoExtractor):
                         'title': 'Vliegtuigspotten op Skiathos populair onder toeristen',
                         'thumbnail': r're:https?://.+\.webp(?:$|[?#])',
                         'duration': 30,
-                    }
+                    },
                 },
             ],
         }, {
@@ -127,7 +127,7 @@ class NOSNLArticleIE(InfoExtractor):
                         'title': 'Xi en Trudeau botsen voor de camera op G20-top: \'Je hebt gelekt\'',
                         'thumbnail': r're:https?://.+\.webp(?:$|[?#])',
                         'duration': 43,
-                    }
+                    },
                 },
             ],
         }, {
@@ -155,7 +155,7 @@ class NOSNLArticleIE(InfoExtractor):
                         'title': 'Drugscrimineel \'Bolle Jos\' verschijnt in video',
                         'thumbnail': r're:https?://.+\.webp(?:$|[?#])',
                         'duration': 375,
-                    }
+                    },
                 },
             ],
         },
