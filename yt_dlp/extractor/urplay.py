@@ -126,7 +126,6 @@ class URPlaySerieIE(InfoExtractor):
 
     def _real_extract(self, url):
         serie_id = self._match_id(url)
-        webpage = self._download_webpage(url, serie_id, fatal=False) or ''
         serie = self._download_json(
             f'https://metadata.ur.se/products/{serie_id}.json', serie_id)
 
@@ -146,8 +145,11 @@ class URPlaySerieIE(InfoExtractor):
             _episodes(self._download_json(
                 f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes'])
 
-        return self.playlist_result(
-            _entries,
-            serie_id,
-            self._og_search_title(webpage),
-            self._og_search_description(webpage))
+        return self.playlist_result(_entries, serie_id,
+                                    **traverse_obj(serie['product'], {
+                                        'thumbnail': ('image', {url_or_none}),
+                                        'description': ('description', 'sv', {str.strip}, filter),
+                                        'title': ('title', 'sv', {str}),
+                                        'timestamp': ('created', {unified_timestamp}),
+                                        'modified_timestamp': ('modified', {unified_timestamp}),
+                                    }))
