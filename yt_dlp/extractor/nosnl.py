@@ -1,5 +1,5 @@
 from .common import InfoExtractor
-from ..utils import parse_iso8601, traverse_obj, url_or_none
+from ..utils import int_or_none, parse_iso8601, traverse_obj, url_or_none
 
 
 class NOSNLArticleIE(InfoExtractor):
@@ -181,8 +181,8 @@ class NOSNLArticleIE(InfoExtractor):
                             'thumbnails': (
                                 ('videoAsset', 'asset'), 'imageAsset', ..., ..., {
                                     'url': ('url', {url_or_none}),
-                                    'width': ('width', {int}),
-                                    'height': ('height', {int}),
+                                    'width': ('width', {int_or_none}),
+                                    'height': ('height', {int_or_none}),
                                 },
                             ),
                             'duration': (('videoAsset', 'asset'), 'durationInSeconds', {int}, any),
