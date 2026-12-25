@@ -101,6 +101,11 @@ class URPlaySerieIE(InfoExtractor):
                 'id': '214842',
                 'title': 'UR Samtiden - Vem är du?',
                 'description': 'md5:75cf4fe23fb57ad8494ed58d24f5dcbb',
+                'thumbnail': r're:https?://.+\.jpg(?:$|[?#])',
+                'timestamp': 1573470061,
+                'upload_date': '20191111',
+                'modified_timestamp': 1667562023,
+                'modified_date': '20221104',
             },
         },
         # No Seasons
@@ -111,6 +116,11 @@ class URPlaySerieIE(InfoExtractor):
                 'id': '203714',
                 'title': 'UR Samtiden - Livet, universum och rymdens märkliga musik',
                 'description': 'md5:3124b3528e3b8319442a0a40d4ed745b',
+                'thumbnail': r're:https?://.+\.jpg(?:$|[?#])',
+                'timestamp': 1511446465,
+                'upload_date': '20171123',
+                'modified_timestamp': 1541171056,
+                'modified_date': '20181102',
             },
         },
         # Seasons
@@ -121,6 +131,11 @@ class URPlaySerieIE(InfoExtractor):
                 'id': '234383',
                 'title': 'Studio 65',
                 'description': 'md5:3f56ee4bcac00a7530876737280f615c',
+                'thumbnail': r're:https?://.+\.jpg(?:$|[?#])',
+                'timestamp': 1694783468,
+                'upload_date': '20230915',
+                'modified_timestamp': 1723044344,
+                'modified_date': '20240807',
             },
         }]
 
