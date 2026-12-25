@@ -1,9 +1,9 @@
 import json
 import re
 import urllib.parse
+import xml.etree.ElementTree
 
 from .common import InfoExtractor
-from ..compat import compat_etree_fromstring
 from ..networking.exceptions import HTTPError
 from ..utils import (
     ExtractorError,
@@ -32,6 +32,11 @@ from ..utils import (
 
 
 class FacebookBaseIE(InfoExtractor):
+    @property
+    def _is_logged_in(self):
+        cookies = self._get_cookies('https://www.facebook.com/')
+        return all((cookies.get('c_user'), cookies.get('xs')))
+
     @staticmethod
     def _parse_all_data_sjs(webpage):
         return traverse_obj(
@@ -488,7 +493,11 @@ class FacebookIE(FacebookBaseIE):
             media = traverse_obj(post, (..., 'attachments', ..., lambda k, v: (
                 k == 'media' and str(v['id']) == video_id and v['__typename'] == 'Video')), expected_type=dict)
             title = get_first(media, ('title', 'text'))
-            description = get_first(media, ('creation_story', 'comet_sections', 'message', 'story', 'message', 'text'))
+            description = (
+                get_first(media, ('creation_story', 'comet_sections', 'message', 'story', 'message', 'text'))
+                or traverse_obj(post, (
+                    lambda _, v: video_id in traverse_obj(v, ('attachments', ..., 'media', 'id', {str_or_none})),
+                    'message', 'text', {str.strip}, filter, any)))
             page_title = title or self._html_search_regex((
                 r'<h2\s+[^>]*class="uiHeaderTitle"[^>]*>(?P<content>[^<]*)</h2>',
                 r'(?s)<span class="fbPhotosPhotoCaption".*?id="fbPhotoPageCaption"><span class="hasCaption">(?P<content>.*?)</span>',
@@ -569,7 +578,7 @@ class FacebookIE(FacebookBaseIE):
                 vid_data, 'dash_manifest', 'playlist', 'dash_manifest_xml_string', 'manifest_xml', expected_type=str)
             if dash_manifest:
                 formats.extend(self._parse_mpd_formats(
-                    compat_etree_fromstring(urllib.parse.unquote_plus(dash_manifest)),
+                    xml.etree.ElementTree.fromstring(urllib.parse.unquote_plus(dash_manifest)),
                     mpd_url=url_or_none(vid_data.get('dash_manifest_url')) or mpd_url))
 
         def process_formats(info):
@@ -810,7 +819,11 @@ class FacebookIE(FacebookBaseIE):
 
         if not video_data:
             # Video info not in first request, do a secondary request using
-            # tahoe player specific URL
+            # tahoe player specific URL. Logged-in users tend to need this
+            # fallback, and this endpoint is often only accessible
+            # to logged-in users. For reasons that aren't totally clear,
+            # using the chrome-99 impersonate target makes this succeed,
+            # while newer impersonate targets fail.
             tahoe_data = self._download_webpage(
                 self._VIDEO_PAGE_TAHOE_TEMPLATE % video_id, video_id,
                 data=urlencode_postdata({
@@ -827,7 +840,7 @@ class FacebookIE(FacebookBaseIE):
                 }),
                 headers={
                     'Content-Type': 'application/x-www-form-urlencoded',
-                })
+                }, impersonate='chrome-99', require_impersonation=self._is_logged_in)
             tahoe_js_data = self._parse_json(
                 self._search_regex(
                     r'for\s+\(\s*;\s*;\s*\)\s*;(.+)', tahoe_data,
@@ -836,14 +849,15 @@ class FacebookIE(FacebookBaseIE):
             video_data = extract_from_jsmods_instances(tahoe_js_data)
 
         if not video_data:
+            if self._is_logged_in:
+                raise ExtractorError('No video found')
+
             if get_first(self._parse_all_data_sjs(webpage), (
                 'require', ..., ..., ..., '__bbox', 'require', ..., ...,
                 ..., 'initialRouteInfo', 'route', 'rootView', 'props', 'is_age_gated', {bool},
             )):
                 self.raise_login_required('This video is age-restricted and requires authentication')
-            cookies = self._get_cookies('https://www.facebook.com/')
-            if cookies.get('c_user') and cookies.get('xs'):
-                raise ExtractorError('No video found')
+
             raise ExtractorError(
                 'No video found. Check if this post is accessible in your '
                 f'browser without being logged-in. If it is not, then u{self._login_hint()[1:]}. '
@@ -982,18 +996,21 @@ class FacebookReelIE(InfoExtractor):
     _VALID_URL = r'https?://(?:[\w-]+\.)?facebook\.com/reel/(?P<id>\d+)'
     IE_NAME = 'facebook:reel'
     _TESTS = [{
+        # TODO: fix comment_count and repost_count extraction
         'url': 'https://www.facebook.com/reel/1195289147628387',
-        'md5': 'aeb0153ecb2eaacdf2dc2bf88f593fef',
+        'md5': '9882da548b31f8e9ba0c1d6acb239f24',
         'info_dict': {
             'id': '1195289147628387',
             'ext': 'mp4',
-            'title': '9.7K views · 352 reactions | When your trying to help your partner out with an arrest and #FAAFO games begin. Let the “Slapathon” commence!! 👊👋 | Beast Camp Training',
-            'description': 'md5:5a767dc7e78718667b150a7facc4a34f',
-            'uploader': '9.7K views &#xb7; 352 reactions | When your trying to help your partner out with an arrest and #FAAFO games begin. Let the &#x201c;Slapathon&#x201d; commence!! &#x1f44a;&#x1f44b; | Beast Camp Training',
+            'title': r're:.+ views · .+ reactions \| When your trying to help your partner .+ \| Beast Camp Training',
+            'description': r're:When your trying to help your partner out with an arrest and #FAAFO games begin\. Let .+',
+            'uploader': 'Beast Camp Training',
             'uploader_id': '100040874179269',
+            'view_count': int,
+            'concurrent_view_count': int,
             'duration': 9.579,
-            'thumbnail': r're:https?://scontent\.fitm\d-1\.fna\.fbcdn\.net/.+',
-            'timestamp': 1637502609,
+            'thumbnail': r're:https://[\w.-]+\.fbcdn\.net/.+_n\.jpg',
+            'timestamp': 1637502604,
             'upload_date': '20211121',
             'comment_count': int,
             'repost_count': int,
