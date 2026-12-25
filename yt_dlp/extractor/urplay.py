@@ -141,7 +141,7 @@ class URPlaySerieIE(InfoExtractor):
         if 'packagesuperseries' in serie['relations']:
             for season_id in serie['relations']['packagesuperseries'][0]['product']['relation_haspart']:
                 _episodes(self._download_json(
-                    f'https://urplay.se/api/v1/season_episodes?seriesId={season_id}', serie_id)['accessibleEpisodes'])
+                    f'https://urplay.se/api/v1/season_episodes?seriesId={season_id}', season_id)['accessibleEpisodes'])
         else:
             _episodes(self._download_json(
                 f'https://urplay.se/api/v1/season_episodes?seriesId={serie_id}', serie_id)['accessibleEpisodes'])
