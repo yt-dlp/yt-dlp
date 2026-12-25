@@ -14,6 +14,7 @@ from yt_dlp.globals import all_plugins_loaded
 import contextlib
 import copy
 import json
+import tempfile
 
 from test.helper import FakeYDL, try_rm
 from yt_dlp import YoutubeDL
@@ -1455,6 +1456,32 @@ class TestYoutubeDL(unittest.TestCase):
         ydl.close()
         self.assertTrue(close_hook_called, 'Close hook was not called')
         self.assertTrue(close_hook_two_called, 'Close hook two was not called')
+
+    def test_write_link_respects_overwrites(self):
+        for params, should_overwrite in (({}, True), ({'overwrites': True}, True), ({'overwrites': False}, False)):
+            with self.subTest(params=params), tempfile.TemporaryDirectory() as tmpdir:
+                linkfn = os.path.join(tmpdir, 'video.url')
+                with open(linkfn, 'w', encoding='utf-8') as f:
+                    f.write('old')
+
+                ydl = FakeYDL({
+                    **params,
+                    'writeurllink': True,
+                    'skip_download': True,
+                    'outtmpl': os.path.join(tmpdir, 'video.%(ext)s'),
+                })
+                ydl.process_info({
+                    'id': 'testid',
+                    'title': 'testtitle',
+                    'ext': 'mp4',
+                    'url': TEST_URL,
+                    'webpage_url': TEST_URL,
+                    'extractor': 'testex',
+                    'extractor_key': 'TestEx',
+                })
+
+                with open(linkfn, encoding='utf-8') as f:
+                    self.assertEqual(TEST_URL in f.read(), should_overwrite)
 
 
 if __name__ == '__main__':
