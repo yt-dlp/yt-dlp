@@ -2,8 +2,7 @@ import json
 
 from .common import InfoExtractor
 from ..networking.exceptions import HTTPError
-from ..utils import ExtractorError
-from ..utils.traversal import traverse_obj
+from ..utils import ExtractorError, traverse_obj, unified_timestamp, url_or_none
 
 
 class URPlayIE(InfoExtractor):
