@@ -179,6 +179,16 @@ BROWSER_TARGETS: dict[tuple[int, ...], dict[str, ImpersonateTarget]] = {
         'chrome150': ImpersonateTarget('chrome', '150', 'macos', '26'),
     },
     (0, 17): {
+        'safari270': ImpersonateTarget('safari', '27.0', 'macos', '27'),
+        'safari270_ios': ImpersonateTarget('safari', '27.0', 'ios', '27.0'),
+    },
+    (0, 17, 1): {
+        # The following targets were added in 0.17.0, but their headers were wrong until 0.17.1:
+        # chrome151, chrome151_macos, chrome152, chrome152_macos, firefox153, firefox154, firefox155
+        # Ref: https://github.com/lexiforest/curl-chrome/pull/35
+        # https://github.com/lexiforest/curl-chrome/commit/8c3b39f7641726535344dcd20d76a441b03cb96f
+        # https://github.com/lexiforest/curl-impersonate/commit/050900aaeb01946c27362033f9b65033a7e03499
+        # https://github.com/lexiforest/curl_cffi/commit/3e352811f2a08190ba00c1dfdbcc3d76e26da8e1
         'chrome151': ImpersonateTarget('chrome', '151', 'windows', '10'),
         'chrome151_macos': ImpersonateTarget('chrome', '151', 'macos', '26'),
         'chrome152': ImpersonateTarget('chrome', '152', 'windows', '10'),
@@ -186,8 +196,9 @@ BROWSER_TARGETS: dict[tuple[int, ...], dict[str, ImpersonateTarget]] = {
         'firefox153': ImpersonateTarget('firefox', '153', 'windows', '10'),
         'firefox154': ImpersonateTarget('firefox', '154', 'windows', '10'),
         'firefox155': ImpersonateTarget('firefox', '155', 'windows', '10'),
-        'safari270': ImpersonateTarget('safari', '27.0', 'macos', '27'),
-        'safari270_ios': ImpersonateTarget('safari', '27.0', 'ios', '27.0'),
+        # New targets added in 0.17.1
+        'chrome154': ImpersonateTarget('chrome', '154', 'macos', '26'),
+        'firefox160': ImpersonateTarget('firefox', '160', 'windows', '10'),
     },
 }
 
