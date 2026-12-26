@@ -55,7 +55,7 @@ class KamTapeVideoIE(InfoExtractor):
             'id': video_id,
             'ext': video_ext,
             'url': url_or_none(video_url),
-            'description': self._html_search_meta('description', webpage),
+            'description': self._html_search_meta('description', webpage, default=''),
             'title': self._html_search_meta('title', webpage),
             'tags': [self._html_search_meta('og:video:tag', webpage)],
             'duration': int_or_none(self._html_search_meta('og:video:duration', webpage)),
