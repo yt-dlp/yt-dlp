@@ -687,11 +687,13 @@ class TestYoutubeDL(unittest.TestCase):
         RESTRICTED_DEFAULT_OUTTMPL = {k: v.replace(' - ', ' ').replace(' ', '-') for k, v in DEFAULT_OUTTMPL.items()}
         PROPER_TMPL = '%(title)s - %(id)s %(format_id)s.%(ext)s'
         EXTLESS_TMPL = '%(id)s.%(format_id)s'
+        FIXED_EXTLESS_TMPL = '%(id)s.%(format_id)s.%(ext)s'
         ALLOWED_EXT_TMPL = '%(id)s.mp4'
         DISALLOWED_EXT_TMPL = '%(id)s.exe'
+        FIXED_DISALLOWED_EXT_TMPL = '%(id)s.exe.%(ext)s'
+        COMPAT_OPT = {'compat_opts': {'allow-unsafe-outtmpl-without-ext'}}
 
         ydl = YoutubeDL()
-        ydl.deprecated_feature = lambda _: None
 
         def test(params, expected):
             ydl.params['outtmpl'].clear()
@@ -725,21 +727,32 @@ class TestYoutubeDL(unittest.TestCase):
             for type_ in static_ext_outtmpl_types:
                 test({'outtmpl': {type_: tmpl}}, {type_: tmpl})
 
-        # TODO: the test cases below need to be changed when deprecation period ends for outtmpl w/o ext
-        test({'outtmpl': EXTLESS_TMPL}, {'default': EXTLESS_TMPL})
-        test({'outtmpl': {'default': EXTLESS_TMPL}}, {'default': EXTLESS_TMPL})
-        test({'outtmpl': DISALLOWED_EXT_TMPL}, {'default': DISALLOWED_EXT_TMPL})
-        test({'outtmpl': {'default': DISALLOWED_EXT_TMPL}}, {'default': DISALLOWED_EXT_TMPL})
-        test({'outtmpl': {'thumbnail': '-'}}, {'thumbnail': '-'})
+        # problematic extension-less cases that are fixed up
+        test({'outtmpl': EXTLESS_TMPL}, {'default': FIXED_EXTLESS_TMPL})
+        test({'outtmpl': {'default': EXTLESS_TMPL}}, {'default': FIXED_EXTLESS_TMPL})
+        test({'outtmpl': DISALLOWED_EXT_TMPL}, {'default': FIXED_DISALLOWED_EXT_TMPL})
+        test({'outtmpl': {'default': DISALLOWED_EXT_TMPL}}, {'default': FIXED_DISALLOWED_EXT_TMPL})
+        test({'outtmpl': {'thumbnail': '-'}}, {'thumbnail': '-.%(ext)s'})
+        dynamic_ext_outtmpl_types = {k: v for k, v in OUTTMPL_TYPES.items() if v is None}
+        for tmpl, fixed_tmpl in ((EXTLESS_TMPL, FIXED_EXTLESS_TMPL), (DISALLOWED_EXT_TMPL, FIXED_DISALLOWED_EXT_TMPL)):
+            for type_ in dynamic_ext_outtmpl_types:
+                test({'outtmpl': {type_: tmpl}}, {type_: fixed_tmpl})
+
+        # problematic extension-less cases with --compat-option 'allow-unsafe-outtmpl-without-ext'
+        test({**COMPAT_OPT, 'outtmpl': EXTLESS_TMPL}, {'default': EXTLESS_TMPL})
+        test({**COMPAT_OPT, 'outtmpl': {'default': EXTLESS_TMPL}}, {'default': EXTLESS_TMPL})
+        test({**COMPAT_OPT, 'outtmpl': DISALLOWED_EXT_TMPL}, {'default': DISALLOWED_EXT_TMPL})
+        test({**COMPAT_OPT, 'outtmpl': {'default': DISALLOWED_EXT_TMPL}}, {'default': DISALLOWED_EXT_TMPL})
+        test({**COMPAT_OPT, 'outtmpl': {'thumbnail': '-'}}, {'thumbnail': '-'})
         dynamic_ext_outtmpl_types = {k: v for k, v in OUTTMPL_TYPES.items() if v is None}
         for tmpl in (EXTLESS_TMPL, DISALLOWED_EXT_TMPL):
             for type_ in dynamic_ext_outtmpl_types:
-                test({'outtmpl': {type_: tmpl}}, {type_: tmpl})
-        # TODO: add test cases with 'allow-unsafe-outtmpl-without-ext' compat opt after breaking change
+                test({**COMPAT_OPT, 'outtmpl': {type_: tmpl}}, {type_: tmpl})
 
     def test_prepare_outtmpl_and_filename(self):
         def test(tmpl, expected, *, info=None, **params):
             params['outtmpl'] = tmpl
+            params['compat_opts'] = {'allow-unsafe-outtmpl-without-ext'}
             ydl = FakeYDL(params)
             ydl._num_downloads = 1
             self.assertEqual(ydl.validate_outtmpl(tmpl), None)

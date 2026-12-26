@@ -1210,8 +1210,9 @@ class YoutubeDL:
         if not isinstance(outtmpl, dict):
             self.params['outtmpl'] = outtmpl = {'default': outtmpl}
 
+        fixes = {}
         for type_, template in outtmpl.items():
-            # Silence deprecation warning if user passed the future compat opt
+            # Do not perform any fixups if the compat option was passed
             if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
                 break
             # Preserve intended behavior of `-o "thumbnail:"`, etc
@@ -1229,12 +1230,9 @@ class YoutubeDL:
             # Finally, for backwards compat check if the template ends w/ an allowed hardcoded ext
             _, sep, hardcoded_ext = template.rpartition('.')
             if not sep or hardcoded_ext not in _UnsafeExtensionError.ALLOWED_EXTENSIONS:
-                type_desc = 'general' if type_ == 'default' else f'non-empty {type_}'
-                self.deprecated_feature(
-                    f'Usage of a {type_desc} output template that does not end with .%(ext)s is '
-                    'not supported because it will bypass important security checks and lead to '
-                    'inconsistent behavior. In future versions, .%(ext)s may be automatically '
-                    'suffixed to any such output template where it is missing')
+                fixes[type_] = f'{template}.%(ext)s'
+
+        outtmpl.update(fixes)
 
         sanitize = IDENTITY
         if self.params.get('restrictfilenames'):  # Remove spaces in the default template
@@ -3732,9 +3730,12 @@ class YoutubeDL:
         """Download a given list of URLs."""
         url_list = variadic(url_list)  # Passing a single URL is a common mistake
         outtmpl = self.params['outtmpl']['default']
+        expansion_count = outtmpl.count('%(')
+        if outtmpl.endswith('.%(ext)s'):
+            expansion_count -= 1
         if (len(url_list) > 1
                 and outtmpl != '-'
-                and '%' not in outtmpl
+                and expansion_count < 1
                 and self.params.get('max_downloads') != 1):
             raise SameFileError(outtmpl)
 
