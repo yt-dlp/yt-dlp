@@ -893,6 +893,12 @@ class InfoExtractor:
 
         extensions = {}
 
+        user_impersonate = self._configuration_arg('impersonate', ['default'])
+        if 'false' in user_impersonate:
+            impersonate = None
+        elif 'default' not in user_impersonate:
+            impersonate = [True if t == 'true' else t for t in user_impersonate]
+
         available_target, requested_targets = self._downloader._parse_impersonate_targets(impersonate)
         if available_target:
             extensions['impersonate'] = available_target
