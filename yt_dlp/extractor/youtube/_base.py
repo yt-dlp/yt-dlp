@@ -403,6 +403,7 @@ INNERTUBE_CLIENTS = {
         'SUPPORTS_COOKIES': True,
         # If our INNERTUBE_CONTEXT is updated w/ the fetched config's, clientVersion will be bumped
         'DISCARD_FETCHED_CONFIG': True,
+        'SHORT_CLIENT_NAME': 'TV-Sa',
     },
     'tv_simply': {
         'INNERTUBE_CONTEXT': {
@@ -428,6 +429,7 @@ INNERTUBE_CLIENTS = {
         'INNERTUBE_CONTEXT_CLIENT_NAME': 75,
         # XXX: Re-evaluate FORCE_STS_SUFFIX on any changes to this client's INNERTUBE_CONTEXT
         'FORCE_STS_SUFFIX': '001',
+        'SHORT_CLIENT_NAME': 'TV-Si',
     },
 }
 
@@ -441,6 +443,9 @@ def _split_innertube_client(client_name):
 
 
 def short_client_name(client_name):
+    client_info = INNERTUBE_CLIENTS.get(client_name) or {}
+    if hardcoded := client_info.get('SHORT_CLIENT_NAME'):
+        return hardcoded
     main, *parts = _split_innertube_client(client_name)[0].split('_')
     return join_nonempty(main[:4], ''.join(x[0] for x in parts)).upper()
 
