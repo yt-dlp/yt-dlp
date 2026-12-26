@@ -53,6 +53,8 @@ class FlickrIE(InfoExtractor):
             'method': f'flickr.{method}',
             'api_key': api_key,
             'format': 'json',
+            'hermes': 1,
+            'hermesClient': 1,
             'nojsoncallback': 1,
         }
         if secret:
@@ -66,8 +68,7 @@ class FlickrIE(InfoExtractor):
         video_id = self._match_id(url)
 
         api_key = self._download_json(
-            'https://www.flickr.com/hermes_error_beacon.gne', video_id,
-            'Downloading api key')['site_key']
+            'https://www.flickr.com/hermes_error_beacon.gne?hermes=1&hermesClient=1', video_id, 'Downloading api key', impersonate=True)['site_key']
 
         video_info = self._call_api(
             'photos.getInfo', video_id, api_key, 'Downloading video info')['photo']
