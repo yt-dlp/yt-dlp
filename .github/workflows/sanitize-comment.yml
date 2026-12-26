@@ -15,4 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Sanitize comment
+        env:
+          ALLOW_EXEMPTIONS: true
+          REPLY_TO_ISSUE: true
         uses: yt-dlp/sanitize-comment@d8158de5f42d5ca63bee0f914b2e0a83ebd77c45  # v1.1.0
