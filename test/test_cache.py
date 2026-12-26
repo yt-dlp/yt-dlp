@@ -52,6 +52,19 @@ class TestCache(unittest.TestCase):
         self.assertFalse(os.path.exists(self.test_dir))
         self.assertEqual(c.load('test_cache', 'k.'), None)
 
+    def test_empty_xdg_cache_home(self):
+        old = os.environ.get('XDG_CACHE_HOME')
+        os.environ['XDG_CACHE_HOME'] = ''
+        try:
+            c = Cache(FakeYDL({}))
+            expected = os.path.join(os.path.expanduser('~/.cache'), 'yt-dlp')
+            self.assertEqual(c._get_root_dir(), expected)
+        finally:
+            if old is None:
+                os.environ.pop('XDG_CACHE_HOME', None)
+            else:
+                os.environ['XDG_CACHE_HOME'] = old
+
 
 if __name__ == '__main__':
     unittest.main()

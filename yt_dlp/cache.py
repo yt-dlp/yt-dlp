@@ -17,7 +17,7 @@ class Cache:
     def _get_root_dir(self):
         res = self._ydl.params.get('cachedir')
         if res is None:
-            cache_root = os.getenv('XDG_CACHE_HOME', '~/.cache')
+            cache_root = os.getenv('XDG_CACHE_HOME') or '~/.cache'
             res = os.path.join(cache_root, 'yt-dlp')
         return expand_path(res)
 

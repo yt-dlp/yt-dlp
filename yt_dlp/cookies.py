@@ -1106,7 +1106,7 @@ def _decrypt_windows_dpapi(ciphertext, logger):
 
 
 def _config_home():
-    return os.environ.get('XDG_CONFIG_HOME', os.path.expanduser('~/.config'))
+    return os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
 
 
 def _open_database_copy(database_path, tmpdir):
