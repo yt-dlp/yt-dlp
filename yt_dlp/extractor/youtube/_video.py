@@ -826,6 +826,9 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         'url': 'sJL6WA-aGkQ',
         'only_matching': True,
     }, {
+        'url': 'https://inv.nadeko.net/watch?v=b-MVZQAdhwE',
+        'only_matching': True,
+    }, {
         'url': 'https://invidio.us/watch?v=YE7VzlLtp-4',
         'only_matching': True,
     }, {
