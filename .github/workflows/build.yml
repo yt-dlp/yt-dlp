@@ -323,13 +323,13 @@ jobs:
         with:
           persist-credentials: false
 
-      # NB: Building universal2 does not work with python from actions/setup-python
-
+      # NB: Building universal2 does not work with the Python installed by actions/setup-python
+      # We also need to uninstall all Homebrew Python versions since they are not fat binaries
       - name: Install Requirements
         run: |
-          brew install coreutils
-          # We need to use system Python in order to roll our own universal2 curl_cffi wheel
-          brew uninstall --ignore-dependencies python3
+          while read -r package; do
+            brew uninstall --ignore-dependencies "${package}"
+          done <<< "$(brew list -1 --formula | grep '^python@')"
           python3 -m venv ~/yt-dlp-build-venv
           source ~/yt-dlp-build-venv/bin/activate
           python3 -m pip install -U --require-hashes -r "bundle/requirements/pip.txt"

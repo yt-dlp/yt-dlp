@@ -2,6 +2,7 @@ from .common import InfoExtractor
 from ..utils import (
     ExtractorError,
     clean_html,
+    determine_ext,
     float_or_none,
     format_field,
     int_or_none,
@@ -80,10 +81,21 @@ class ServusIE(InfoExtractor):
         video = self._download_json(
             'https://api-player.redbull.com/tv', video_id, 'Downloading video JSON',
             query={'videoId': video_id, 'tenant': 'stv', 'locale': 'de'})
-        if not video.get('videoUrl'):
+
+        video_url = traverse_obj(video, ('videoUrl', {url_or_none}))
+        if not video_url:
             self._report_errors(video)
-        formats, subtitles = self._extract_m3u8_formats_and_subtitles(
-            video['videoUrl'], video_id, 'mp4', m3u8_id='hls')
+
+        ext = determine_ext(video_url)
+        if ext == 'm3u8':
+            formats, subtitles = self._extract_m3u8_formats_and_subtitles(
+                video_url, video_id, 'mp4', m3u8_id='hls')
+        elif ext == 'mpd':
+            formats, subtitles = self._extract_mpd_formats_and_subtitles(
+                video_url, video_id, mpd_id='dash')
+        else:
+            self.raise_no_formats(f'Unsupported video URL extension "{ext}"', video_id=video_id)
+            formats, subtitles = [], {}
 
         season = video.get('season')
         season_number = int_or_none(self._search_regex(
