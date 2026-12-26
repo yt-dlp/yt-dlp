@@ -8,13 +8,14 @@
     - [Are you using the latest version?](#are-you-using-the-latest-version)
     - [Is the issue already documented?](#is-the-issue-already-documented)
     - [Why are existing options not enough?](#why-are-existing-options-not-enough)
-    - [Have you read and understood the changes, between youtube-dl and yt-dlp](#have-you-read-and-understood-the-changes-between-youtube-dl-and-yt-dlp)
+    - [Are you aware of the differences between youtube-dl and yt-dlp?](#are-you-aware-of-the-differences-between-youtube-dl-and-yt-dlp)
     - [Is there enough context in your bug report?](#is-there-enough-context-in-your-bug-report)
     - [Does the issue involve one problem, and one problem only?](#does-the-issue-involve-one-problem-and-one-problem-only)
     - [Is anyone going to need the feature?](#is-anyone-going-to-need-the-feature)
     - [Is your question about yt-dlp?](#is-your-question-about-yt-dlp)
     - [Are you willing to share account details if needed?](#are-you-willing-to-share-account-details-if-needed)
-    - [Is the website primarily used for piracy](#is-the-website-primarily-used-for-piracy)
+    - [Is the website primarily used for piracy?](#is-the-website-primarily-used-for-piracy)
+    - [Is the feature abusive?](#is-the-feature-abusive)
 - [DEVELOPER INSTRUCTIONS](#developer-instructions)
     - [Adding new feature or making overarching changes](#adding-new-feature-or-making-overarching-changes)
     - [Adding support for a new site](#adding-support-for-a-new-site)
@@ -141,7 +142,7 @@ Additionally, it is also helpful to see if the issue has already been documented
 
 Before requesting a new feature, please have a quick peek at [the list of supported options](README.md#usage-and-options). Many feature requests are for features that actually exist already! Please, absolutely do show off your work in the issue report and detail how the existing similar options do *not* solve your problem.
 
-###  Have you read and understood the changes, between youtube-dl and yt-dlp
+###  Are you aware of the differences between youtube-dl and yt-dlp?
 
 There are many changes between youtube-dl and yt-dlp [(changes to default behavior)](README.md#differences-in-default-behavior), and some of the options available have a different behaviour in yt-dlp, or have been removed all together [(list of changes to options)](README.md#deprecated-options). Make sure you have read and understand the differences in the options and how this may impact your downloads before opening an issue.
 
@@ -182,6 +183,10 @@ While these steps won't necessarily ensure that no misuse of the account takes p
 ### Is the website primarily used for piracy?
 
 We follow [youtube-dl's policy](https://github.com/ytdl-org/youtube-dl#can-you-add-support-for-this-anime-video-site-or-site-which-shows-current-movies-for-free) to not support services that is primarily used for infringing copyright. Additionally, it has been decided to not to support porn sites that specialize in fakes. We also cannot support any service that serves only [DRM protected content](https://en.wikipedia.org/wiki/Digital_rights_management).
+
+###  Is the feature abusive?
+
+yt-dlp does **not** support bypassing paywalls or unauthorized access of data. It can only be expected to access what you already have access to in your web browser. Furthermore, yt-dlp does **not** support downloads or decryption of any [DRM protected content](https://en.wikipedia.org/wiki/Digital_rights_management). Any instructions, links, or pull requests for breaking DRM will be removed immediately, and the submitter will be permanently blocked from the organization's repositories.
 
 
 # DEVELOPER INSTRUCTIONS

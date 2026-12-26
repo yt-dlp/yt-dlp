@@ -63,6 +63,16 @@ Classes of weaknesses that are **in scope** include (but are not limited to):
 
 Some additional considerations:
 
+- yt-dlp's `--add-headers` option allows the user to pass arbitrary HTTP headers to be included
+  with HTTP requests made during the extraction and download stages. yt-dlp typically makes
+  several requests during the extraction stage, and the option is designed and documented to
+  add the user-provided headers to every one of those requests. The program warns against passing
+  a `Cookie` header and will scope cookie headers to the domain(s) of the input URL(s), but other
+  headers will be deliberately sent with requests to all domains. Any extractor designed to work
+  with a user-provided `Authorization` header or OAuth token will do so by accepting it as an
+  `--extractor-arg` or a `--password` argument. Because of this, passing an `Authorization` header
+  or any other sensitive header as an `--add-headers` argument is always considered user error.
+
 - yt-dlp's `--exec` option allows the user to run shell commands while yt-dlp is mid-operation.
   If the reproducer for your issue involves a user-provided shell command that would also be
   dangerous/harmful if used directly in the user's shell, then it's not a security vulnerability.
