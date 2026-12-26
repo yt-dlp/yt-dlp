@@ -869,7 +869,9 @@ class GenericIE(InfoExtractor):
                 formats, subtitles = self._extract_m3u8_formats_and_subtitles(url, video_id, 'mp4', headers=headers)
             elif format_id == 'f4m' or ext == 'f4m':
                 formats = self._extract_f4m_formats(url, video_id, headers=headers)
-            # Don't check for DASH/mpd here, do it later w/ first_bytes. Same number of requests either way
+            elif format_id.endswith(('mpd', 'dash+xml')) or ext == 'mpd':
+                # Don't extract DASH formats here, do it later w/ first_bytes
+                pass
             else:
                 formats = [{
                     'format_id': format_id,
