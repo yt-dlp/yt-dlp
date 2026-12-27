@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+if [ -z "${PYTHON_VERSION:-}" ]; then
+    PYTHON_VERSION="3.15"
+    echo "Defaulting to using Python ${PYTHON_VERSION}"
+fi
+
 if [ -n "${SKIP_ONEFILE_BUILD:-}" ]; then
     if [ -n "${SKIP_ONEDIR_BUILD:-}" ]; then
         echo "All executable builds were skipped"
@@ -9,8 +14,8 @@ if [ -n "${SKIP_ONEFILE_BUILD:-}" ]; then
     echo "Extracting zip to verify onedir build"
     if command -v python3 >/dev/null 2>&1; then
         python3 -m zipfile -e "/build/${EXE_NAME}.zip" ./
-    elif command -v py3.14 >/dev/null 2>&1; then
-        py3.14 -m zipfile -e "/build/${EXE_NAME}.zip" ./
+    elif command -v py"${PYTHON_VERSION}" >/dev/null 2>&1; then
+        py"${PYTHON_VERSION}" -m zipfile -e "/build/${EXE_NAME}.zip" ./
     else
         echo "Attempting to install unzip"
         if command -v dnf >/dev/null 2>&1; then

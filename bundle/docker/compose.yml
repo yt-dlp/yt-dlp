@@ -31,6 +31,7 @@ services:
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
+      PYTHON_VERSION:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
@@ -67,6 +68,7 @@ services:
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
+      PYTHON_VERSION:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
@@ -103,6 +105,7 @@ services:
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
+      PYTHON_VERSION:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
@@ -139,6 +142,7 @@ services:
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
+      PYTHON_VERSION:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
@@ -175,6 +179,7 @@ services:
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
+      PYTHON_VERSION:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
