@@ -1,11 +1,12 @@
-import json
 import re
+import urllib.parse
 
 from .common import InfoExtractor
 from ..utils import (
     determine_ext,
     dict_get,
     int_or_none,
+    make_archive_id,
     try_get,
     unified_timestamp,
 )
@@ -14,9 +15,191 @@ from ..utils.traversal import (
 )
 
 
-class SVTBaseIE(InfoExtractor):
+class SVTPlayIE(InfoExtractor):
+    IE_NAME = 'svt:play'
+    IE_DESC = 'SVT Play and SVT Barn'
+    _VALID_URL = r'''(?x)
+                    (?:
+                        (?P<is_svt_proto>svt:)|
+                        https?://(?:www\.)?svtbarn\.se/(?:[^/?#&]+/){2}|
+                        https?://(?:www\.)?svtplay\.se/(?:video|klipp|(?P<is_channel>kanaler))/
+                    )
+                    (?P<id>[^/?#&]+)
+                    '''
     _GEO_COUNTRIES = ['SE']
     _GEO_BYPASS = False
+    _TESTS = [{
+        # Video, full url
+        'url': 'https://www.svtplay.se/video/86dbVEq/anders-hansen-moter-1/anders-tegnell',
+        'info_dict': {
+            'id': '86dbVEq',
+            'ext': 'mp4',
+            'title': 'Anders Tegnell',
+            'description': 'md5:05431a9636c9058f16385142611dcf75',
+            'age_limit': 0,
+            'duration': 1080,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55037207/1790262963?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Anders Hansen möter',
+            'episode': 'Anders Tegnell',
+            'timestamp': 1791244800,
+            'upload_date': '20261006',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }, {
+        # Video, short url
+        'url': 'https://www.svtplay.se/video/86dbVEq',
+        'info_dict': {
+            'id': '86dbVEq',
+            'ext': 'mp4',
+            'title': 'Anders Tegnell',
+            'description': 'md5:05431a9636c9058f16385142611dcf75',
+            'age_limit': 0,
+            'duration': 1080,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55037207/1790262963?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Anders Hansen möter',
+            'episode': 'Anders Tegnell',
+            'timestamp': 1791244800,
+            'upload_date': '20261006',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }, {
+        # Video, protocol url
+        'url': 'svt:86dbVEq',
+        'info_dict': {
+            'id': '86dbVEq',
+            'ext': 'mp4',
+            'title': 'Anders Tegnell',
+            'description': 'md5:05431a9636c9058f16385142611dcf75',
+            'age_limit': 0,
+            'duration': 1080,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55037207/1790262963?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Anders Hansen möter',
+            'episode': 'Anders Tegnell',
+            'timestamp': 1791244800,
+            'upload_date': '20261006',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }, {
+        # Clip, full url
+        'url': 'https://www.svtplay.se/klipp/KkAkXGY/trailer-for-arets-julkalender-den-ofrivillige-tomten',
+        'info_dict': {
+            'id': 'KkAkXGY',
+            'ext': 'mp4',
+            'title': 'Trailer för årets julkalender: Den ofrivillige tomten',
+            'description': 'md5:678f0734f9b14a09c21c4cba2c89b9b5',
+            'age_limit': 0,
+            'duration': 127,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55440067/1795010547?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Julkalendern: Den ofrivillige tomten',
+            'episode': 'Trailer för årets julkalender: Den ofrivillige tomten',
+            'timestamp': 1794841200,
+            'upload_date': '20261116',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }, {
+        # Clip, short url
+        'url': 'https://www.svtplay.se/klipp/KkAkXGY',
+        'info_dict': {
+            'id': 'KkAkXGY',
+            'ext': 'mp4',
+            'title': 'Trailer för årets julkalender: Den ofrivillige tomten',
+            'description': 'md5:678f0734f9b14a09c21c4cba2c89b9b5',
+            'age_limit': 0,
+            'duration': 127,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55440067/1795010547?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Julkalendern: Den ofrivillige tomten',
+            'episode': 'Trailer för årets julkalender: Den ofrivillige tomten',
+            'timestamp': 1794841200,
+            'upload_date': '20261116',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }, {
+        # Clip, protocol url
+        'url': 'svt:KkAkXGY',
+        'info_dict': {
+            'id': 'KkAkXGY',
+            'ext': 'mp4',
+            'title': 'Trailer för årets julkalender: Den ofrivillige tomten',
+            'description': 'md5:678f0734f9b14a09c21c4cba2c89b9b5',
+            'age_limit': 0,
+            'duration': 127,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55440067/1795010547?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Julkalendern: Den ofrivillige tomten',
+            'episode': 'Trailer för årets julkalender: Den ofrivillige tomten',
+            'timestamp': 1794841200,
+            'upload_date': '20261116',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }, {
+        # Age-restricted video
+        'url': 'https://www.svtplay.se/video/8Wv7wXp/gaslight/1-jag-alskar-dig',
+        'info_dict': {
+            'id': '8Wv7wXp',
+            'ext': 'mp4',
+            'title': '1. Jag älskar dig',
+            'description': 'md5:7fb838f3bf43d7e9246c7b14df7a8ab0',
+            'age_limit': 18,
+            'duration': 2222,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/50625252/1693903548?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Gaslight',
+            'episode': '1. Jag älskar dig',
+            'timestamp': 1792368000,
+            'upload_date': '20261019',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }, {
+        # Event live stream (geo-blocked, like all live streams)
+        # Current and schedules line streams can be found via https://www.svtplay.se/kategori/sport?tab=schedule
+        'url': 'https://www.svtplay.se/video/jVwRkGV/innebandy-vm-herrar/final',
+        'info_dict': {
+            'id': 'jVwRkGV',
+            'ext': 'mp4',
+            'title': r're:Final',
+            'description': 'md5:da8893087fc7e0f5ac6384de00a64668',
+            'age_limit': 0,
+            'duration': 9600,
+            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/52182291/1732722364?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
+            'series': 'Innebandy-VM: Herrar',
+            'episode': 'Final',
+            'timestamp': 1797174300,
+            'upload_date': '20261213',
+            'live_status': 'is_live',
+        },
+        'params': {'skip_download': True},
+        'skip': 'Ended live stream, converted to a VOD',
+    }, {
+        # Channel live stream (geo-blocked, like all channels)
+        'url': 'https://www.svtplay.se/kanaler/svt1',
+        'info_dict': {
+            'id': 'ch-svt1',
+            'ext': 'mp4',
+            'title': r're:svt1',
+            'description': 'Alla SVT:s kanaler direktsända i SVT Play, med hela tv-tablån inom räckhåll.',
+            'age_limit': 0,
+            'thumbnail': 'https://australis.svtplay.se/bucket/play7/_next/static/media/fb_share.fcf35390.jpg',
+            'series': 'Kanaler',
+            'episode': 'svt1',
+            'live_status': 'is_live',
+        },
+        'params': {'skip_download': True},
+    }, {
+        # SVT Barn video
+        'url': 'https://www.svtbarn.se/lilla-aktuellt-och-lilla-aktuellt-skola/de-far-ny-hockeyserie/eakgJ6A',
+        'info_dict': {
+            'id': 'eakgJ6A',
+            'ext': 'mp4',
+            'title': 'De får ny hockeyserie',
+            'description': 'md5:96615a5a46d737518095bd02d1e070b8',
+            'age_limit': 0,
+            'duration': 80,
+            'thumbnail': 'https://www.svtstatic.se/image/wide/800/55624324/1796998104?quality=99&format=auto',
+            'series': 'Lilla Aktuellt & Lilla Aktuellt skola',
+            'episode': 'De får ny hockeyserie',
+            'timestamp': 1797152404,
+            'upload_date': '20261213',
+        },
+        'params': {'skip_download': 'dash fragment too small'},
+    }]
 
     def _extract_video(self, video_info, video_id):
         is_live = dict_get(video_info, ('live', 'simulcast'), default=False)
@@ -109,192 +292,6 @@ class SVTBaseIE(InfoExtractor):
                 fixed_subtitles.setdefault(fixed_lang, []).append(sub)
         return fixed_subtitles
 
-
-class SVTPlayIE(SVTBaseIE):
-    IE_NAME = 'svt:play'
-    IE_DESC = 'SVT Play and Öppet arkiv'
-    _VALID_URL = r'''(?x)
-                    (?:
-                        (?P<is_svt_proto>svt:)|
-                        https?://(?:www\.)?svtbarn\.se/(?:[^/?#&]+/){2}|
-                        https?://(?:www\.)?svtplay\.se/(?:video|klipp|(?P<is_channel>kanaler))/
-                    )
-                    (?P<id>[^/?#&]+)
-                    '''
-    _TESTS = [{
-        # Video, full url
-        'url': 'https://www.svtplay.se/video/86dbVEq/anders-hansen-moter-1/anders-tegnell',
-        'info_dict': {
-            'id': '86dbVEq',
-            'ext': 'mp4',
-            'title': 'Anders Tegnell',
-            'description': 'md5:05431a9636c9058f16385142611dcf75',
-            'age_limit': 0,
-            'duration': 1080,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55037207/1790262963?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Anders Hansen möter',
-            'episode': 'Anders Tegnell',
-            'timestamp': 1791244800,
-            'upload_date': '20261006',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Video, short url
-        'url': 'https://www.svtplay.se/video/86dbVEq',
-        'info_dict': {
-            'id': '86dbVEq',
-            'ext': 'mp4',
-            'title': 'Anders Tegnell',
-            'description': 'md5:05431a9636c9058f16385142611dcf75',
-            'age_limit': 0,
-            'duration': 1080,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55037207/1790262963?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Anders Hansen möter',
-            'episode': 'Anders Tegnell',
-            'timestamp': 1791244800,
-            'upload_date': '20261006',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Video, protocol url
-        'url': 'svt:86dbVEq',
-        'info_dict': {
-            'id': '86dbVEq',
-            'ext': 'mp4',
-            'title': 'Anders Tegnell',
-            'description': 'md5:05431a9636c9058f16385142611dcf75',
-            'age_limit': 0,
-            'duration': 1080,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55037207/1790262963?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Anders Hansen möter',
-            'episode': 'Anders Tegnell',
-            'timestamp': 1791244800,
-            'upload_date': '20261006',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Clip, full url
-        'url': 'https://www.svtplay.se/klipp/KkAkXGY/trailer-for-arets-julkalender-den-ofrivillige-tomten',
-        'info_dict': {
-            'id': 'KkAkXGY',
-            'ext': 'mp4',
-            'title': 'Trailer för årets julkalender: Den ofrivillige tomten',
-            'description': 'md5:678f0734f9b14a09c21c4cba2c89b9b5',
-            'age_limit': 0,
-            'duration': 127,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55440067/1795010547?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Julkalendern: Den ofrivillige tomten',
-            'episode': 'Trailer för årets julkalender: Den ofrivillige tomten',
-            'timestamp': 1794841200,
-            'upload_date': '20261116',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Clip, short url
-        'url': 'https://www.svtplay.se/klipp/KkAkXGY',
-        'info_dict': {
-            'id': 'KkAkXGY',
-            'ext': 'mp4',
-            'title': 'Trailer för årets julkalender: Den ofrivillige tomten',
-            'description': 'md5:678f0734f9b14a09c21c4cba2c89b9b5',
-            'age_limit': 0,
-            'duration': 127,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55440067/1795010547?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Julkalendern: Den ofrivillige tomten',
-            'episode': 'Trailer för årets julkalender: Den ofrivillige tomten',
-            'timestamp': 1794841200,
-            'upload_date': '20261116',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Clip, short url
-        'url': 'svt:KkAkXGY',
-        'info_dict': {
-            'id': 'KkAkXGY',
-            'ext': 'mp4',
-            'title': 'Trailer för årets julkalender: Den ofrivillige tomten',
-            'description': 'md5:678f0734f9b14a09c21c4cba2c89b9b5',
-            'age_limit': 0,
-            'duration': 127,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/55440067/1795010547?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Julkalendern: Den ofrivillige tomten',
-            'episode': 'Trailer för årets julkalender: Den ofrivillige tomten',
-            'timestamp': 1794841200,
-            'upload_date': '20261116',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Age-restricted video
-        'url': 'https://www.svtplay.se/video/8Wv7wXp/gaslight/1-jag-alskar-dig',
-        'info_dict': {
-            'id': '8Wv7wXp',
-            'ext': 'mp4',
-            'title': '1. Jag älskar dig',
-            'description': 'md5:7fb838f3bf43d7e9246c7b14df7a8ab0',
-            'age_limit': 18,
-            'duration': 2222,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/50625252/1693903548?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Gaslight',
-            'episode': '1. Jag älskar dig',
-            'timestamp': 1792368000,
-            'upload_date': '20261019',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }, {
-        # Event live stream (geo-blocked, like all live streams)
-        # Current and schedules line streams can be found via https://www.svtplay.se/kategori/sport?tab=schedule
-        'url': 'https://www.svtplay.se/video/jVwRkGV/innebandy-vm-herrar/final',
-        'info_dict': {
-            'id': 'jVwRkGV',
-            'ext': 'mp4',
-            'title': r're:Final',
-            'description': 'md5:da8893087fc7e0f5ac6384de00a64668',
-            'age_limit': 0,
-            'duration': 9600,
-            'thumbnail': 'https://www.svtstatic.se/image/custom/1144/52182291/1732722364?format=auto&chromaSubSampling=false&enableAvif=true&quality=85',
-            'series': 'Innebandy-VM: Herrar',
-            'episode': 'Final',
-            'timestamp': 1797174300,
-            'upload_date': '20261213',
-            'live_status': 'is_live',
-        },
-        'params': {'skip_download': True},
-        'skip': 'Ended live stream, converted to a VOD',
-    }, {
-        # Channel live stream (geo-blocked, like all channels)
-        'url': 'https://www.svtplay.se/kanaler/svt1',
-        'info_dict': {
-            'id': 'ch-svt1',
-            'ext': 'mp4',
-            'title': r're:svt1',
-            'description': 'Alla SVT:s kanaler direktsända i SVT Play, med hela tv-tablån inom räckhåll.',
-            'age_limit': 0,
-            'thumbnail': 'https://australis.svtplay.se/bucket/play7/_next/static/media/fb_share.fcf35390.jpg',
-            'series': 'Kanaler',
-            'episode': 'svt1',
-            'live_status': 'is_live',
-        },
-        'params': {'skip_download': True},
-    }, {
-        # SVT Barn video
-        'url': 'https://www.svtbarn.se/lilla-aktuellt-och-lilla-aktuellt-skola/de-far-ny-hockeyserie/eakgJ6A',
-        'md5': 'asdf',
-        'info_dict': {
-            'id': 'eakgJ6A',
-            'ext': 'mp4',
-            'title': 'De får ny hockeyserie',
-            'description': 'md5:96615a5a46d737518095bd02d1e070b8',
-            'age_limit': 0,
-            'duration': 80,
-            'thumbnail': 'https://www.svtstatic.se/image/wide/800/55624324/1796998104?quality=99&format=auto',
-            'series': 'Lilla Aktuellt & Lilla Aktuellt skola',
-            'episode': 'De får ny hockeyserie',
-            'timestamp': 1797152404,
-            'upload_date': '20261213',
-        },
-        'params': {'skip_download': 'dash fragment too small'},
-    }]
-
     def _extract_by_video_id(self, video_id):
         data = self._download_json(
             f'https://api.svt.se/videoplayer-api/video/{video_id}',
@@ -325,7 +322,7 @@ class SVTPlayIE(SVTBaseIE):
         return info_dict
 
 
-class SVTSeriesIE(SVTBaseIE):
+class SVTSeriesIE(InfoExtractor):
     IE_NAME = 'svt:play:series'
     _VALID_URL = r'https?://(?:www\.)?svtplay\.se/(?P<id>[^/?&#]+)(?:.+?\btab=(?P<season_slug>[^&#]+))?'
     _TESTS = [{
@@ -411,104 +408,121 @@ class SVTSeriesIE(SVTBaseIE):
             dict_get(series, ('longDescription', 'shortDescription')))
 
 
-class SVTPageIE(SVTBaseIE):
+class SVTPageIE(InfoExtractor):
     IE_NAME = 'svt:page'
-    _VALID_URL = r'https?://(?:www\.)?svt\.se/(?:[^/?#]+/)*(?P<id>[^/?&#]+)'
+    _VALID_URL = r'https?://(?:www\.)?svt\.se(?P<path>/(?:[^/?#]+/)*(?P<id>[^/?&#]+))?'
     _TESTS = [{
+        # Article with top video and inline video
         'url': 'https://www.svt.se/nyheter/lokalt/skane/viktor-18-forlorade-armar-och-ben-i-sepsis-vill-ateruppta-karaten-och-bli-svetsare',
         'info_dict': {
-            'title': 'Viktor, 18, förlorade armar och ben i sepsis – vill återuppta karaten och bli svetsare',
             'id': 'viktor-18-forlorade-armar-och-ben-i-sepsis-vill-ateruppta-karaten-och-bli-svetsare',
+            'title': 'Viktor, 18, förlorade armar och ben i sepsis – vill återuppta karaten och bli svetsare',
         },
         'playlist_count': 2,
     }, {
+        # Article with just top video
         'url': 'https://www.svt.se/nyheter/lokalt/skane/forsvarsmakten-om-trafikkaoset-pa-e22-kunde-inte-varit-dar-snabbare',
         'info_dict': {
-            'id': 'jXvk42E',
+            'id': 'forsvarsmakten-om-trafikkaoset-pa-e22-kunde-inte-varit-dar-snabbare',
             'title': 'Försvarsmakten om trafikkaoset på E22: Kunde inte varit där snabbare',
-            'ext': 'mp4',
-            'duration': 80,
-            'age_limit': 0,
-            'timestamp': 1704370009,
-            'episode': 'Försvarsmakten om trafikkaoset på E22: Kunde inte varit där snabbare',
-            'series': 'Lokala Nyheter Skåne',
-            'upload_date': '20240104',
         },
-        'params': {
-            'skip_download': True,
-        },
+        'playlist_count': 1,
     }, {
-        'url': 'https://www.svt.se/nyheter/svtforum/2023-tungt-ar-for-svensk-media',
+        # Article with just inline video
+        'url': 'https://www.svt.se/nyheter/utrikes/granspolis-atalad-for-dodskjutningen-av-alex-pretti-i-minneapolis',
         'info_dict': {
-            'title': '2023 tungt år för svensk media',
-            'id': 'ewqAZv4',
-            'ext': 'mp4',
-            'duration': 3074,
-            'age_limit': 0,
-            'series': '',
-            'timestamp': 1702980479,
-            'upload_date': '20231219',
-            'episode': 'Mediestudier',
+            'id': 'granspolis-atalad-for-dodskjutningen-av-alex-pretti-i-minneapolis',
+            'title': 'Gränspolis åtalad för dödskjutningen av Alex Pretti i Minneapolis',
         },
-        'params': {
-            'skip_download': True,
-        },
+        'playlist_count': 1,
     }, {
+        # Article with multiple inline videos
+        'url': 'https://www.svt.se/nyheter/lokalt/ost/nyheter-fran-dagen-14-december-zt5ez7',
+        'info_dict': {
+            'id': 'nyheter-fran-dagen-14-december-zt5ez7',
+            'title': 'Nyheter från dagen: 14 december',
+        },
+        'playlist_count': 3,
+    }, {
+        # Article with no videos
         'url': 'https://www.svt.se/sport/ishockey/bakom-masken-lehners-kamp-mot-mental-ohalsa',
         'info_dict': {
-            'id': '25298267',
+            'id': 'bakom-masken-lehners-kamp-mot-mental-ohalsa',
             'title': 'Bakom masken – Lehners kamp mot mental ohälsa',
         },
-        'playlist_count': 4,
-        'skip': 'Video is gone',
+        'playlist_count': 0,
     }, {
-        'url': 'https://www.svt.se/nyheter/utrikes/svenska-andrea-ar-en-mil-fran-branderna-i-kalifornien',
+        # Feed page
+        'url': 'https://www.svt.se/sport/',
         'info_dict': {
-            'id': '24243746',
-            'title': 'Svenska Andrea redo att fly sitt hem i Kalifornien',
+            'id': 'sport',
+            'title': 'Sport',
         },
-        'playlist_count': 2,
-        'skip': 'Video is gone',
+        'playlist_mincount': 50,
     }, {
-        # only programTitle
-        'url': 'http://www.svt.se/sport/ishockey/jagr-tacklar-giroux-under-intervjun',
+        # Main page
+        'url': 'https://www.svt.se',
         'info_dict': {
-            'id': '8439V2K',
-            'ext': 'mp4',
-            'title': 'Stjärnorna skojar till det - under SVT-intervjun',
-            'duration': 27,
-            'age_limit': 0,
+            'id': 'nyheter',
+            'title': 'Nyheter',
         },
-        'skip': 'Video is gone',
+        'playlist_mincount': 50,
     }, {
-        'url': 'https://www.svt.se/nyheter/lokalt/vast/svt-testar-tar-nagon-upp-skrapet-1',
-        'only_matching': True,
-    }, {
-        'url': 'https://www.svt.se/vader/manadskronikor/maj2018',
+        # Main page with trailing slash
+        'url': 'https://www.svt.se/',
         'only_matching': True,
     }]
 
     @classmethod
     def suitable(cls, url):
-        return False if SVTPlayIE.suitable(url) else super().suitable(url)
+        return False if SVTPageVideoPlaylistIE.suitable(url) else super().suitable(url)
 
     def _real_extract(self, url):
-        display_id = self._match_id(url)
+        display_id, path = self._match_valid_url(url).group('id', 'path')
+        if not display_id:
+            # Main page is secretly a feed page
+            return self.url_result('https://www.svt.se/nyheter', self)
 
-        webpage = self._download_webpage(url, display_id)
-        title = self._og_search_title(webpage)
-
-        urql_state = self._search_json(r'urqlState\s*[=:]', webpage, 'json data', display_id)
-
-        data = traverse_obj(urql_state, (..., 'data', {str}, {json.loads}), get_all=False) or {}
+        data = self._download_json(
+            f'https://australis.svt.se/newsapps/bff-v12/content{path}', display_id)
 
         def entries():
             for video_id in set(traverse_obj(data, (
-                'page', (('topMedia', 'svtId'), ('body', ..., 'video', 'svtId')), {str},
+                'items', ..., ('video', ('videos', ...)), 'svtId', {str},
             ))):
-                info = self._extract_video(
-                    self._download_json(f'https://api.svt.se/video/{video_id}', video_id), video_id)
-                info['title'] = title
-                yield info
+                yield self.url_result(
+                    f'svt:{video_id}', SVTPlayIE, video_id,
+                    # Prior versions extracted videos directly rather than delegating to svt:play
+                    _old_archive_ids=[make_archive_id(self, video_id)])
 
-        return self.playlist_result(entries(), display_id, title)
+        return self.playlist_result(
+            entries(), display_id, traverse_obj(
+                data, ('metadata', (('saveArticleModel', 'title'), 'pageTitle'), {str}, any)))
+
+
+class SVTPageVideoPlaylistIE(InfoExtractor):
+    IE_NAME = 'svt:page:playlist'
+    _VALID_URL = r'https?://(?:www\.)?svt\.se(?P<path>/(?:[^/?#]+/)video/(?:[^/?#]+/)(?P<id>[^/?#]+))'
+    _TESTS = [{
+        'url': 'https://www.svt.se/nyheter/video/7fa065e7711b1b62-personal-pa-hunddagis-larmar-skulle-ljuga-for-agarna/46axpn',
+        'info_dict': {
+            'id': '46axpn',
+        },
+        'playlist_mincount': 80,
+    }]
+
+    def _real_extract(self, url):
+        display_id, path = self._match_valid_url(url).group('id', 'path')
+        data = self._download_json(
+            'https://australis.svt.se/newsapps/bff-v12/videoArticlePlaylist/'
+            f'{display_id}/{urllib.parse.quote(path, safe="")}', display_id)
+
+        def entries():
+            for item in traverse_obj(data, ('videoPlaylistItems', lambda _, v: v['svtId'])):
+                yield self.url_result(
+                    f'svt:{item["svtId"]}', SVTPlayIE, item['svtId'], **traverse_obj(item, {
+                        'title': ('title', 'text', {str}),
+                        'description': ('description', 'text', {str}),
+                    }))
+
+        return self.playlist_result(entries(), display_id)
