@@ -1,7 +1,9 @@
+import json
 import re
 
 from .common import InfoExtractor
 from ..utils import (
+    ExtractorError,
     bool_or_none,
     int_or_none,
     parse_iso8601,
@@ -69,6 +71,27 @@ class TV4IE(InfoExtractor):
             ],
         },
         {
+            'url': 'https://www.tv4play.se/video/ff913c0f492b2c579949/avsnitt-1-mothers-and-daughters',
+            'info_dict': {
+                'id': 'ff913c0f492b2c579949',
+                'ext': 'mp4',
+                'title': 'Mothers and daughters',
+                'description': 'Seriestart. Kat och tonårsdottern Alice flyttar in hos den avlägsna mormor Del. För att undkomma spänningarna utforskar Alice gården och ger sig ut på en oväntad resa.',
+                'series': 'The Way Home',
+                'season': 'Season 1',
+                'season_number': 1,
+                'episode': 'Episode 1',
+                'episode_number': 1,
+                'duration': 2415,
+                'thumbnail': r're:^https?://.*\.jpg$',
+                'timestamp': 1760565601,
+                'upload_date': '20251015',
+            },
+            'params': {'skip_download': True},
+            'expected_warnings': ['Unable to download f4m manifest'],
+            'skip': 'Requires login',
+        },
+        {
             'url': 'http://www.tv4play.se/iframe/video/3054113',
             'md5': 'cb837212f342d77cec06e6dad190e96d',
             'info_dict': {
@@ -104,10 +127,39 @@ class TV4IE(InfoExtractor):
         },
     ]
 
-    def _call_api(self, endpoint, video_id, headers=None, query={}):
+    def _get_access_token(self, video_id):
+        """Extract refresh token from cookies and exchange for access_token if available."""
+        refresh_cookie = self._get_cookies('https://www.tv4play.se/').get('tv4-refresh-token')
+        if not refresh_cookie:
+            return None
+
+        self.write_debug('Found tv4-refresh-token cookie')
+        auth_data = self._download_json(
+            'https://auth.tv4.a2d.tv/v2/auth/token', video_id,
+            'Downloading access token', fatal=False,
+            headers={
+                'Content-Type': 'application/json',
+                'client-name': 'tv4-web',
+                'Origin': 'https://www.tv4play.se',
+            },
+            data=json.dumps({
+                'grant_type': 'refresh_token',
+                'refresh_token': refresh_cookie.value,
+                'is_child': False,
+            }).encode())
+
+        access_token = traverse_obj(auth_data, ('access_token', {str}))
+        if not access_token:
+            self.report_warning('Failed to obtain access_token from tv4-refresh-token cookie')
+            return None
+
+        return access_token
+
+    def _call_api(self, endpoint, video_id, headers=None, query={}, expected_status=None):
         return self._download_json(
             f'https://playback2.a2d.tv/{endpoint}/{video_id}', video_id,
-            f'Downloading {endpoint} API JSON', headers=headers, query={
+            f'Downloading {endpoint} API JSON', headers=headers,
+            expected_status=expected_status, query={
                 'service': 'tv4',
                 'device': 'browser',
                 'protocol': 'hls',
@@ -117,13 +169,35 @@ class TV4IE(InfoExtractor):
     def _real_extract(self, url):
         video_id = self._match_id(url)
 
-        info = traverse_obj(self._call_api('asset', video_id, query={
+        access_token = self._get_access_token(video_id)
+        auth_headers = {'X-Jwt': f'Bearer {access_token}'} if access_token else {}
+
+        info = traverse_obj(self._call_api('asset', video_id, headers=auth_headers, query={
             'protocol': 'hls,dash',
             'drm': 'widevine',
         }), ('metadata', {dict})) or {}
 
-        manifest_url = self._call_api(
-            'play', video_id, headers=self.geo_verification_headers())['playbackItem']['manifestUrl']
+        play_data = self._call_api(
+            'play', video_id, headers={
+                **self.geo_verification_headers(),
+                **auth_headers,
+            }, expected_status=(401, 403)) or {}
+
+        if play_data.get('errorCode') == 'LOGIN_REQUIRED':
+            self.raise_login_required(
+                'This video requires authentication. '
+                'Please log in to tv4play.se in your browser',
+                method='cookies')
+
+        manifest_url = traverse_obj(play_data, ('playbackItem', 'manifestUrl', {url_or_none}))
+        if not manifest_url:
+            if play_data.get('errorCode') == 'GEO_BLOCKED' or info.get('is_geo_restricted'):
+                self.raise_geo_restricted(
+                    'This video is not available from your location due to geo-restriction, or not being authenticated',
+                    countries=['SE'])
+            raise ExtractorError(
+                play_data.get('message') or play_data.get('errorCode') or 'Unable to retrieve manifest URL',
+                expected=True)
 
         formats, subtitles = [], {}
 
