@@ -27,7 +27,7 @@ services:
       platforms:
         - "linux/amd64"
       args:
-        VERIFYIMAGE: quay.io/pypa/manylinux2014_x86_64:2025.12.19-1@sha256:b716645f9aecd0c1418283af930804bbdbd68a73d855a60101c5aab8548d737d
+        VERIFYIMAGE: quay.io/pypa/manylinux2014_base:2025.11.10-3@sha256:80083a41a945b772d5f8b1a73d0c864ce621378ab4c6c16febf16791dd6aaef7
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
@@ -64,7 +64,7 @@ services:
       platforms:
         - "linux/arm64"
       args:
-        VERIFYIMAGE: quay.io/pypa/manylinux2014_aarch64:2025.12.19-1@sha256:36cbe6638c7c605c2b44a92e35751baa537ec8902112f790139d89c7e1ccd2a4
+        VERIFYIMAGE: quay.io/pypa/manylinux2014_base:2025.11.10-3@sha256:80083a41a945b772d5f8b1a73d0c864ce621378ab4c6c16febf16791dd6aaef7
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
@@ -101,7 +101,7 @@ services:
       platforms:
         - "linux/arm/v7"
       args:
-        VERIFYIMAGE: ghcr.io/yt-dlp/manylinux_2_31_armv7l-shared:latest
+        VERIFYIMAGE: ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
@@ -138,7 +138,7 @@ services:
       platforms:
         - "linux/amd64"
       args:
-        VERIFYIMAGE: alpine:3.23.2@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62
+        VERIFYIMAGE: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
@@ -175,7 +175,7 @@ services:
       platforms:
         - "linux/arm64"
       args:
-        VERIFYIMAGE: alpine:3.23.2@sha256:865b95f46d98cf867a156fe4a135ad3fe50d2056aa3f25ed31662dff6da4eb62
+        VERIFYIMAGE: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
