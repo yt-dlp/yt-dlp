@@ -1979,6 +1979,9 @@ The following extractors support their own specific options:
 #### sonylivseries
 * `sort_order`: Episode sort order for series extraction - one of `asc` (ascending, oldest first) or `desc` (descending, newest first). Default is `asc`
 
+#### rplaylive
+* `lang`: Provide language code (`en`, `jp`, `ko`) to use translated metadata (`title`, `description`, and `uploader`) when possible
+
 #### streaks
 * `api_key`: API key for the `X-Streaks-Api-Key` header
 
