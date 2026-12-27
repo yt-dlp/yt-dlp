@@ -115,6 +115,7 @@ class FragmentFD(FileDownloader):
             'http_headers': headers or info_dict.get('http_headers'),
             'request_data': request_data,
             'ctx_id': ctx.get('ctx_id'),
+            'downloader_options': info_dict.get('downloader_options', {}),
         }
         frag_resume_len = 0
         if ctx['dl'].params.get('continuedl', True):

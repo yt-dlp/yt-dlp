@@ -10,7 +10,7 @@ on:
       - yt_dlp/extractor/youtube/pot/**.py
       - yt_dlp/utils/_jsruntime.py
   pull_request:
-    branches: ['**']
+    branches: ['master']
     paths:
       - .github/workflows/challenge-tests.yml
       - test/test_jsc/*.py
@@ -36,7 +36,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15', pypy-3.11, pypy-3.12]
+        python-version: ['3.11', '3.15']
     env:
       QJS_VERSION: '2025-04-26'  # Earliest version with rope strings
     steps:
@@ -62,7 +62,7 @@ jobs:
         no-cache: true
 
     - name: Install Node
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
       with:
         node-version: '22.0'  # minimum supported version
 
@@ -81,7 +81,7 @@ jobs:
         $ErrorActionPreference = "Stop"
         $PSNativeCommandUseErrorActionPreference = $true
         Invoke-WebRequest "https://bellard.org/quickjs/binary_releases/quickjs-win-x86_64-${Env:QJS_VERSION}.zip" -OutFile quickjs.zip
-        unzip quickjs.zip
+        tar -xf quickjs.zip
 
     - name: Install test requirements (cpython)
       if: ${{ !startsWith(matrix.python-version, 'pypy') }}

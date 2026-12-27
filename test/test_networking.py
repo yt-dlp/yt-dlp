@@ -273,6 +273,11 @@ class HTTPTestRequestHandler(http.server.BaseHTTPRequestHandler):
             self.send_header('Set-Cookie', 'test=ytdlp; path=/')
             self.end_headers()
             self.finish()
+        elif self.path == '/duplicate_headers':
+            self.send_response(204)
+            self.send_header('Set-Cookie', 'a=1')
+            self.send_header('Set-Cookie', 'b=2')
+            self.end_headers()
         else:
             self._status(404)
 
@@ -1111,6 +1116,11 @@ class TestRequestsRequestHandler(TestRequestHandlerBase):
             # Should automatically close the underlying file object in the HTTP Response
             assert res.fp.closed
             assert res.closed
+
+    def test_duplicate_response_headers(self, handler):
+        req = Request(f'http://127.0.0.1:{self.http_port}/duplicate_headers')
+        with handler() as rh, validate_and_send(rh, req) as res:
+            assert res.headers.get_all('Set-Cookie') == ['a=1', 'b=2']
 
 
 @pytest.mark.parametrize('handler', ['CurlCFFI'], indirect=True)

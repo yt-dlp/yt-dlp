@@ -107,7 +107,7 @@ class PhantomJSwrapper:
     def _version():
         return get_exe_version('phantomjs', version_re=r'([0-9.]+)')
 
-    def __init__(self, extractor, required_version=None, timeout=10000):
+    def __init__(self, extractor, required_version=None, timeout=10000, *, ie_key=None):
         self._TMP_FILES = {}
 
         self.exe = check_executable('phantomjs', ['-v'])
@@ -115,6 +115,14 @@ class PhantomJSwrapper:
             raise ExtractorError(f'PhantomJS not found, {self.INSTALL_HINT}', expected=True)
 
         self.extractor = extractor
+
+        ie_key = ie_key or self.extractor.ie_key()
+        ie_arg = self.extractor._configuration_arg('use_phantomjs', ['false'], ie_key=ie_key)[0]
+        if ie_arg not in {'', 'true'}:
+            raise ExtractorError(
+                'PhantomJS usage is disabled by default due to security concerns. '
+                'To opt in to using PhantomJS with this extractor, add this to your command: '
+                f'--extractor-args "{ie_key.lower()}:use_phantomjs=true"', expected=True)
 
         if required_version:
             version = self._version()

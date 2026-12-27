@@ -20,6 +20,8 @@ from yt_dlp import YoutubeDL
 from yt_dlp.extractor.common import InfoExtractor
 from yt_dlp.postprocessor.common import PostProcessor
 from yt_dlp.utils import (
+    DEFAULT_OUTTMPL,
+    OUTTMPL_TYPES,
     ExtractorError,
     LazyList,
     OnDemandPagedList,
@@ -335,6 +337,29 @@ class TestFormatSelection(unittest.TestCase):
         ydl = YDL({'format': '[format_id!*=-]'})
         self.assertRaises(ExtractorError, ydl.process_ie_result, info_dict.copy())
 
+    # https://github.com/yt-dlp/yt-dlp/issues/10403
+    def test_numeric_string_format_id(self):
+        formats = [
+            {'format_id': '123', 'ext': 'mp4', 'url': TEST_URL},
+            {'format_id': 'abc', 'ext': 'webm', 'url': TEST_URL},
+        ]
+        info_dict = _make_result(formats)
+
+        ydl = YDL({'format': '[format_id=123]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], '123')
+
+        ydl = YDL({'format': '[format_id^=1]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], '123')
+
+        ydl = YDL({'format': '[format_id!^=1]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['format_id'], 'abc')
+
     def test_audio_only_extractor_format_selection(self):
         # For extractors with incomplete formats (all formats are audio-only or
         # video-only) best and worst should fallback to corresponding best/worst
@@ -481,6 +506,21 @@ class TestFormatSelection(unittest.TestCase):
         ydl.process_ie_result(info_dict)
         downloaded_ids = [info['format_id'] for info in ydl.downloaded_info_dicts]
         self.assertEqual(downloaded_ids, ['E', 'D', 'C', 'B'])
+
+    # https://github.com/yt-dlp/yt-dlp/pull/18211
+    def test_backwards_compat_non_format_fields(self):
+        info_dict = _make_result([], url=TEST_URL, ext='mp4', duration=60, description='test good')
+        del info_dict['formats']
+
+        ydl = YDL({'format': '[ext=mp4][description*=good]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['url'], TEST_URL)
+
+        ydl = YDL({'format': '[ext=mp4][duration>=60]'})
+        ydl.process_ie_result(info_dict.copy())
+        downloaded = ydl.downloaded_info_dicts[0]
+        self.assertEqual(downloaded['url'], TEST_URL)
 
     @patch('yt_dlp.postprocessor.ffmpeg.FFmpegMergerPP.available', False)
     def test_default_format_spec_without_ffmpeg(self):
@@ -642,6 +682,60 @@ class TestYoutubeDL(unittest.TestCase):
             {'id': 'id 3'},
         ],
     }
+
+    def test_parse_outtmpl(self):
+        RESTRICTED_DEFAULT_OUTTMPL = {k: v.replace(' - ', ' ').replace(' ', '-') for k, v in DEFAULT_OUTTMPL.items()}
+        PROPER_TMPL = '%(title)s - %(id)s %(format_id)s.%(ext)s'
+        EXTLESS_TMPL = '%(id)s.%(format_id)s'
+        ALLOWED_EXT_TMPL = '%(id)s.mp4'
+        DISALLOWED_EXT_TMPL = '%(id)s.exe'
+
+        ydl = YoutubeDL()
+        ydl.deprecated_feature = lambda _: None
+
+        def test(params, expected):
+            ydl.params['outtmpl'].clear()
+            ydl.params['compat_opts'] = set()
+            ydl.params['restrictfilenames'] = False
+            ydl.params.update(params)
+            ydl._parse_outtmpl()
+            self.assertEqual(ydl.params['outtmpl'], {**DEFAULT_OUTTMPL, **expected})
+
+        test({}, DEFAULT_OUTTMPL)
+        test({'restrictfilenames': True}, RESTRICTED_DEFAULT_OUTTMPL)
+        test({'outtmpl': PROPER_TMPL}, {'default': PROPER_TMPL})
+        test({'outtmpl': {'default': PROPER_TMPL}}, {'default': PROPER_TMPL})
+        for type_ in OUTTMPL_TYPES:
+            test({'outtmpl': {type_: PROPER_TMPL}}, {type_: PROPER_TMPL})
+        for type_ in OUTTMPL_TYPES:
+            test(
+                {'restrictfilenames': True, 'outtmpl': {type_: PROPER_TMPL}},
+                {**RESTRICTED_DEFAULT_OUTTMPL, type_: PROPER_TMPL})
+
+        # special cases
+        test({'outtmpl': '-'}, {'default': '-'})
+        test({'outtmpl': {'default': '-'}}, {'default': '-'})
+        test({'outtmpl': {'thumbnail': ''}}, {'thumbnail': ''})
+        test({'outtmpl': ALLOWED_EXT_TMPL}, {'default': ALLOWED_EXT_TMPL})
+        test({'outtmpl': {'default': ALLOWED_EXT_TMPL}}, {'default': ALLOWED_EXT_TMPL})
+        for type_ in OUTTMPL_TYPES:
+            test({'outtmpl': {type_: ALLOWED_EXT_TMPL}}, {type_: ALLOWED_EXT_TMPL})
+        static_ext_outtmpl_types = {k: v for k, v in OUTTMPL_TYPES.items() if v is not None}
+        for tmpl in (EXTLESS_TMPL, DISALLOWED_EXT_TMPL):
+            for type_ in static_ext_outtmpl_types:
+                test({'outtmpl': {type_: tmpl}}, {type_: tmpl})
+
+        # TODO: the test cases below need to be changed when deprecation period ends for outtmpl w/o ext
+        test({'outtmpl': EXTLESS_TMPL}, {'default': EXTLESS_TMPL})
+        test({'outtmpl': {'default': EXTLESS_TMPL}}, {'default': EXTLESS_TMPL})
+        test({'outtmpl': DISALLOWED_EXT_TMPL}, {'default': DISALLOWED_EXT_TMPL})
+        test({'outtmpl': {'default': DISALLOWED_EXT_TMPL}}, {'default': DISALLOWED_EXT_TMPL})
+        test({'outtmpl': {'thumbnail': '-'}}, {'thumbnail': '-'})
+        dynamic_ext_outtmpl_types = {k: v for k, v in OUTTMPL_TYPES.items() if v is None}
+        for tmpl in (EXTLESS_TMPL, DISALLOWED_EXT_TMPL):
+            for type_ in dynamic_ext_outtmpl_types:
+                test({'outtmpl': {type_: tmpl}}, {type_: tmpl})
+        # TODO: add test cases with 'allow-unsafe-outtmpl-without-ext' compat opt after breaking change
 
     def test_prepare_outtmpl_and_filename(self):
         def test(tmpl, expected, *, info=None, **params):
