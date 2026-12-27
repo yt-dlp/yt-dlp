@@ -59,6 +59,7 @@ class PinterestBaseIE(InfoExtractor):
 
         urls = []
         formats = []
+        subtitles = {}
         duration = None
         domain = data.get('domain', '')
         if domain.lower() != 'uploaded by user' and traverse_obj(data, ('embed', 'src')):
@@ -78,6 +79,10 @@ class PinterestBaseIE(InfoExtractor):
             for format_id, format_dict in video_list.items():
                 if not isinstance(format_dict, dict):
                     continue
+                for lang, caption_url in traverse_obj(format_dict, (
+                    'captions_urls', {dict.items}, lambda _, v: url_or_none(v[1]),
+                )):
+                    subtitles.setdefault(lang, []).append({'url': caption_url})
                 format_url = url_or_none(format_dict.get('url'))
                 if not format_url or format_url in urls:
                     continue
@@ -100,6 +105,7 @@ class PinterestBaseIE(InfoExtractor):
         return {
             'id': video_id,
             'formats': formats,
+            'subtitles': subtitles,
             'duration': duration,
             'webpage_url': f'https://www.pinterest.com/pin/{video_id}/',
             'extractor_key': PinterestIE.ie_key(),
@@ -192,6 +198,31 @@ class PinterestIE(PinterestBaseIE):
             'categories': 'count:9',
             'tags': ['#BlueLagoonPediNails', '#SpaExperience'],
             'thumbnail': r're:^https?://.*\.(?:jpg|png)$',
+        },
+    }, {
+        # with subtitles
+        'url': 'https://www.pinterest.com/pin/879257527259224138/',
+        'info_dict': {
+            'id': '879257527259224138',
+            'ext': 'mp4',
+            'subtitles': {
+                'hi-in': 'mincount:1',
+            },
+            'title': 'Pinterest video #879257527259224138',
+            'description': 'md5:0e354c2b65ef98afa4798a36bfb05a4f',
+            'uploader': 'fashan',
+            'uploader_id': '879257664658510757',
+            'upload_date': '20251030',
+            'timestamp': 1761806300,
+            'duration': 34.433,
+            'comment_count': int,
+            'repost_count': int,
+            'categories': 'count:9',
+            'tags': [],
+            'thumbnail': r're:^https?://.*\.(?:jpg|png)$',
+        },
+        'params': {
+            'skip_download': 'm3u8',
         },
     }]
 
