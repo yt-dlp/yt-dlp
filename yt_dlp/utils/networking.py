@@ -242,7 +242,7 @@ def normalize_url(url):
         path = '/' + path.lstrip('/')
 
     normalized = url_parsed._replace(
-        netloc=url_parsed.netloc.encode('idna').decode('ascii'),
+        netloc=(url_parsed.netloc if url_parsed.netloc.isascii() else url_parsed.netloc.encode('idna').decode('ascii')),
         path=escape_rfc3986(path),
         params=escape_rfc3986(url_parsed.params),
         query=escape_rfc3986(url_parsed.query),
