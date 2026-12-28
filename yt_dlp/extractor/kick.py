@@ -347,8 +347,8 @@ class KickClipIE(KickBaseIE):
         clip_id = self._match_id(url)
         clip = self._call_api(
             f'v1/clips/{clip_id}', clip_id, expected_status=404)
-        message = traverse_obj(clip, ('message', {clean_html}, filter))
-        if message != 'success':
+        message = traverse_obj(clip, ('message', {clean_html}))
+        if message and message != 'success':
             raise ExtractorError(message, expected=True)
 
         clip_data = traverse_obj(clip, ('data', {dict}))
