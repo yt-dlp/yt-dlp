@@ -13,12 +13,10 @@ from ..utils import (
     join_nonempty,
     parse_iso8601,
     parse_qs,
-    parse_resolution,
     smuggle_url,
     str_or_none,
     unified_timestamp,
     unsmuggle_url,
-    url_basename,
     url_or_none,
 )
 from ..utils.traversal import require, traverse_obj
@@ -70,14 +68,7 @@ class KickBaseIE(InfoExtractor):
                 'duration': ('duration', {int_or_none}),
                 'is_live': ('is_live', {bool}),
                 'tags': ('tags', ..., {clean_html}, filter, all, filter),
-                'thumbnails': (
-                    'thumbnail', 'srcSet', {lambda x: x.split(',')}, ..., {str.strip},
-                    {lambda x: x.rsplit(maxsplit=1)}, {
-                        'url': (0, {url_or_none}),
-                        'width': (1, {parse_resolution(lenient=True)}, 'width'),
-                        'height': (0, {url_basename}, {lambda x: int_or_none(x.partition('.')[0])}),
-                    },
-                ),
+                'thumbnail': ('thumbnail', 'src', {url_or_none}),
                 'timestamp': ('start_time', {parse_iso8601}),
                 'view_count': ('viewer_count', {int_or_none}),
             }),
@@ -96,7 +87,6 @@ class KickBaseIE(InfoExtractor):
                 'age_limit': ('is_mature', {bool}, {lambda x: 18 if x else None}),
                 'categories': ('category', 'name', {clean_html}, filter, all, filter),
                 'duration': ('duration', {int_or_none}),
-                'like_count': (('likes_count', 'likes'), {int_or_none}, any),
                 'thumbnail': ('thumbnail_url', {url_or_none}),
                 'timestamp': ('created_at', {parse_iso8601}),
                 'view_count': (('views_count', 'view_count', 'views'), {int_or_none}, any),
@@ -190,20 +180,20 @@ class KickVODIE(KickBaseIE):
 
     _VALID_URL = r'https?://(?:www\.)?kick\.com/[\w-]+/videos/(?P<id>[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})'
     _TESTS = [{
-        'url': 'https://kick.com/xqc/videos/01a0251f-ef48-702d-9289-d66922da0e84',
+        'url': 'https://kick.com/xqc/videos/01a2b92f-fe60-71f0-b530-fa732e241249',
         'info_dict': {
-            'id': '01a0251f-ef48-702d-9289-d66922da0e84',
+            'id': '01a2b92f-fe60-71f0-b530-fa732e241249',
             'ext': 'mp4',
-            'title': 'md5:03d5dbce5b2379d9c5e1229a8fb05e17',
+            'title': 'md5:a2f95c6d5d1d687f13506fe10e54e2b3',
             'age_limit': 18,
             'availability': 'public',
             'categories': ['Just Chatting'],
             'channel': 'xQc',
             'channel_id': '668',
-            'duration': 42250,
+            'duration': 37664,
             'thumbnail': r're:https?://.+',
-            'timestamp': 1787329245,
-            'upload_date': '20260821',
+            'timestamp': 1798403260,
+            'upload_date': '20261227',
             'uploader': 'xQc',
             'uploader_id': 'xqc',
             'view_count': int,
@@ -211,9 +201,9 @@ class KickVODIE(KickBaseIE):
         'params': {'skip_download': 'm3u8'},
     }, {
         # Ongoing livestream VOD
-        'url': 'https://kick.com/a-log-burner/videos/01a02882-5428-7ea1-9237-97f070aab4cc',
+        'url': 'https://kick.com/a-log-burner/videos/01a2b731-4448-782f-b5be-1a7d5cb44acd',
         'info_dict': {
-            'id': '01a02882-5428-7ea1-9237-97f070aab4cc',
+            'id': '01a2b731-4448-782f-b5be-1a7d5cb44acd',
             'ext': 'mp4',
             'title': str,
             'availability': 'public',
@@ -221,10 +211,9 @@ class KickVODIE(KickBaseIE):
             'channel': 'A_Log_Burner',
             'channel_id': '63967687',
             'live_status': 'is_live',
-            'tags': 'count:9',
             'thumbnail': r're:https?://.+',
-            'timestamp': 1787386025,
-            'upload_date': '20260822',
+            'timestamp': 1798369789,
+            'upload_date': '20261227',
             'uploader': 'A_Log_Burner',
             'uploader_id': 'a-log-burner',
             'view_count': int,
@@ -282,11 +271,13 @@ class KickVODIE(KickBaseIE):
             if availability == 'subscriber_only' and not self._is_subscribed(creator_id):
                 self.raise_login_required(
                     'This video requires a channel subscription', metadata_available=True)
+        formats, subtitles = self._extract_m3u8_formats_and_subtitles(m3u8_url, video_id, 'mp4')
 
         return {
             'id': video_id,
             'channel_id': creator_id,
-            'formats': self._extract_m3u8_formats(m3u8_url, video_id, 'mp4'),
+            'formats': formats,
+            'subtitles': subtitles,
             **metadata,
         }
 
@@ -307,7 +298,6 @@ class KickClipIE(KickBaseIE):
             'channel': 'Mxddy',
             'channel_id': '133789',
             'duration': 35,
-            'like_count': int,
             'thumbnail': r're:https?://.+',
             'timestamp': 1682481453,
             'upload_date': '20230426',
@@ -325,7 +315,6 @@ class KickClipIE(KickBaseIE):
             'channel': 'Destiny',
             'channel_id': '1772249',
             'duration': 49,
-            'like_count': int,
             'thumbnail': r're:https?://.+',
             'timestamp': 1694150180,
             'upload_date': '20230908',
@@ -340,11 +329,10 @@ class KickClipIE(KickBaseIE):
             'id': 'clip_01J8RGZRKHXHXXKJEHGRM932A5',
             'ext': 'mp4',
             'title': 'KLJASLDJKLJKASDLJKDAS',
-            'categories': ['Just Chatting'],
+            'categories': ['Minecraft'],
             'channel': 'Spreen',
             'channel_id': '5312671',
             'duration': 43,
-            'like_count': int,
             'thumbnail': r're:https?://.+',
             'timestamp': 1727399987,
             'upload_date': '20240927',
@@ -358,24 +346,25 @@ class KickClipIE(KickBaseIE):
     def _real_extract(self, url):
         clip_id = self._match_id(url)
         clip = self._call_api(
-            f'v2/clips/{clip_id}', clip_id, expected_status=404)
-        if err_msg := traverse_obj(clip, (
-            'message', {clean_html}, filter,
-        )):
-            raise ExtractorError(err_msg, expected=True)
+            f'v1/clips/{clip_id}', clip_id, expected_status=404)
+        message = traverse_obj(clip, ('message', {clean_html}, filter))
+        if message != 'success':
+            raise ExtractorError(message, expected=True)
 
-        clip_data = traverse_obj(clip, ('clip', {dict}))
+        clip_data = traverse_obj(clip, ('data', {dict}))
         clip_url = traverse_obj(clip_data, (
             ('playback_url', 'clip_url', 'video_url'),
             {url_or_none}, any, {require('clip source URL')}))
         if determine_ext(clip_url) == 'm3u8':
-            formats = self._extract_m3u8_formats(clip_url, clip_id, 'mp4')
+            formats, subtitles = self._extract_m3u8_formats_and_subtitles(clip_url, clip_id, 'mp4')
         else:
             formats = [{'url': clip_url}]
+            subtitles = {}
 
         return {
             'id': clip_id,
             'formats': formats,
+            'subtitles': subtitles,
             **self._extract_clip_metadata(clip_data),
         }
 
