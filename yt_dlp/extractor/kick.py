@@ -357,14 +357,11 @@ class KickClipIE(KickBaseIE):
 
     def _real_extract(self, url):
         clip_id = self._match_id(url)
-        clip = self._call_api(
-            f'v2/clips/{clip_id}', clip_id, expected_status=404)
-        if err_msg := traverse_obj(clip, (
-            'message', {clean_html}, filter,
-        )):
+        clip = self._call_api(f'v1/clips/{clip_id}', clip_id)
+        if (err_msg := clip.get('message')) != 'success':
             raise ExtractorError(err_msg, expected=True)
 
-        clip_data = traverse_obj(clip, ('clip', {dict}))
+        clip_data = traverse_obj(clip, ('data', {dict}))
         clip_url = traverse_obj(clip_data, (
             ('playback_url', 'clip_url', 'video_url'),
             {url_or_none}, any, {require('clip source URL')}))
