@@ -5,7 +5,6 @@ from ..utils import url_or_none
 from ..utils.traversal import traverse_obj
 
 
-
 class HypnotubeIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?hypnotube\.com/video/(?P<id>[^/?#]+)\.html'
     _TESTS = [
@@ -44,7 +43,7 @@ class HypnotubeIE(InfoExtractor):
                 'url': ('url', {url_or_none}),
             },
         )
-        
+
         return {
             'id': video_id,
             'title': info['title'],
