@@ -1,10 +1,9 @@
-from .common import InfoExtractor
-from ..utils import (
-    ExtractorError,
-    url_or_none,
-)
-from ..utils.traversal import traverse_obj
 import json
+
+from .common import InfoExtractor
+from ..utils import url_or_none
+from ..utils.traversal import traverse_obj
+
 
 
 class HypnotubeIE(InfoExtractor):
@@ -18,7 +17,7 @@ class HypnotubeIE(InfoExtractor):
                 'title': 'You Still Think You Can Escape',
                 'description': 'You Still Think You Can Escape: New video I found. 6 min video. Tags: Escape',
             },
-        }
+        },
     ]
 
     def _real_extract(self, url):
@@ -45,7 +44,7 @@ class HypnotubeIE(InfoExtractor):
                 'url': ('url', {url_or_none}),
             },
         )
-        print(info['description'])
+        
         return {
             'id': video_id,
             'title': info['title'],
@@ -55,6 +54,6 @@ class HypnotubeIE(InfoExtractor):
                     'format_id': 'http',
                     'url': info['url'],
                     'ext': 'mp4',
-                }
+                },
             ],
         }
