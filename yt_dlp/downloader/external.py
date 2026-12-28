@@ -22,7 +22,6 @@ from ..utils import (
     cli_option,
     cli_valueless_option,
     determine_ext,
-    encodeArgument,
     remove_end,
     traverse_obj,
     version_tuple,
@@ -141,7 +140,7 @@ class ExternalFD(FragmentFD):
 
     def _call_downloader(self, tmpfilename, info_dict):
         """ Either overwrite this or implement _make_cmd """
-        cmd = [encodeArgument(a) for a in self._make_cmd(tmpfilename, info_dict)]
+        cmd = self._make_cmd(tmpfilename, info_dict)
 
         self._debug_cmd(cmd)
 
@@ -249,7 +248,7 @@ class CurlFD(ExternalFD):
         return cmd
 
     def _call_process(self, cmd, info_dict):
-        if self._curl_version > self._MIN_VERSION_FOR_STDIN_COOKIES or os.path.islink('/dev/fd/0'):
+        if self._curl_version >= self._MIN_VERSION_FOR_STDIN_COOKIES or os.path.islink('/dev/fd/0'):
             # Supports `--cookies -` or reading from device file as `--cookies /dev/fd/0`
             buffer = io.StringIO()
             self.ydl.cookiejar._really_save(buffer, True, True)
@@ -552,7 +551,6 @@ class FFmpegFD(ExternalFD):
 
         args += self._configuration_args(('_o1', '_o', ''))
 
-        args = [encodeArgument(opt) for opt in args]
         args.append(ffpp._ffmpeg_filename_argument(tmpfilename))
         self._debug_cmd(args)
 

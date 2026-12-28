@@ -12,17 +12,19 @@ from ..utils import (
 
 class TV4IE(InfoExtractor):
     IE_DESC = 'tv4.se and tv4play.se'
-    _VALID_URL = r'''(?x)https?://(?:www\.)?
+    _VALID_URL = r'''(?x)
+        https?://(?:www\.)?
         (?:
             tv4\.se/(?:[^/]+)/klipp/(?:.*)-|
             tv4play\.se/
             (?:
-                (?:program|barn)/(?:(?:[^/]+/){1,2}|(?:[^\?]+)\?video_id=)|
-                iframe/video/|
+                (?:program|barn)/(?:(?:[^/#?]+/){,2}|(?:[^\?]+)\?video_id=)|
+                (?:iframe/)?video/|
                 film/|
                 sport/|
             )
-        )(?P<id>[0-9]+)'''
+        )(?P<id>[0-9a-f]+)
+    '''
     _GEO_BYPASS = False
     _TESTS = [
         {
@@ -42,6 +44,29 @@ class TV4IE(InfoExtractor):
             },
             'params': {'skip_download': 'm3u8'},
             'expected_warnings': ['Unable to download f4m manifest'],
+        },
+        {
+            'url': 'https://www.tv4play.se/video/9d7569da9c02ace75cfa/onsdag-9-december-15-00',
+            'info_dict': {
+                'id': '9d7569da9c02ace75cfa',
+                'ext': 'mp4',
+                'title': 'TV4 Nyheterna 15.00',
+                'description': 'Se senaste nyhetssändningen',
+                'series': 'TV4 Nyheterna',
+                'season': 'Season 2026',
+                'season_number': 2026,
+                'episode': 'Episode 0',
+                'episode_number': 0,
+                'duration': 475,
+                'thumbnail': r're:^https?://[^/?#]+/api/v2/img/',
+                'timestamp': 1796824800,
+                'upload_date': '20261209',
+            },
+            'params': {'skip_download': True},
+            'expected_warnings': [
+                'Unable to download f4m manifest',
+                'Failed to download ISM manifest',
+            ],
         },
         {
             'url': 'http://www.tv4play.se/iframe/video/3054113',
