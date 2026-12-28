@@ -6,7 +6,7 @@ import re
 
 from .common import InfoExtractor
 from .openload import PhantomJSwrapper
-from ..networking import Request
+from ..networking import HEADRequest, Request
 from ..networking.exceptions import HTTPError
 from ..utils import (
     NO_DEFAULT,
@@ -24,6 +24,7 @@ from ..utils import (
     update_url_query,
     url_or_none,
     urlencode_postdata,
+    urlhandle_detect_ext,
 )
 from ..utils.traversal import find_elements, traverse_obj
 
@@ -223,6 +224,30 @@ class PornHubIE(PornHubBaseIE):
             'upload_date': '20210205',
             'title': '"Welcome to My Pussy Mansion" - CB Stream (02/03/21)',
             'thumbnail': r're:https?://.+',
+        },
+    }, {
+        # thumbnail URL without a usable file extension (#14812)
+        'url': 'https://www.pornhub.com/view_video.php?viewkey=68f88a68670d9',
+        'info_dict': {
+            'id': '68f88a68670d9',
+            'ext': 'mp4',
+            'title': 'Ahegao',
+            'uploader': 'Loly Nebel',
+            'uploader_id': 'loly-nebel',
+            'upload_date': '20251022',
+            'timestamp': 1761118910,
+            'duration': 9,
+            'view_count': int,
+            'like_count': int,
+            'comment_count': int,
+            'age_limit': 18,
+            'tags': list,
+            'categories': list,
+            'thumbnail': r're:https?://.+',
+            'thumbnails': [{'ext': 'jpg', 'url': r're:https?://.+'}],
+        },
+        'params': {
+            'skip_download': True,
         },
     }, {
         'url': 'http://www.pornhub.com/view_video.php?viewkey=ph557bbb6676d2d',
@@ -501,6 +526,27 @@ class PornHubIE(PornHubBaseIE):
         # description provided in JSON-LD is irrelevant
         info['description'] = None
 
+        def mk_thumbnails(*tn_urls):
+            tns, seen = [], set()
+            for tn_url in tn_urls:
+                tn_url = url_or_none(tn_url)
+                if not tn_url or tn_url in seen:
+                    continue
+                seen.add(tn_url)
+                # phncdn thumbnail URLs may lack a usable file extension
+                # (e.g. .../rs:fit:640:360/vts:0.9?hash=...), which makes
+                # determine_ext() return garbage like '9';
+                # detect the actual image type instead (see #14812)
+                urlh = self._request_webpage(
+                    HEADRequest(tn_url), video_id, fatal=False, errnote=False,
+                    note='Checking thumbnail extension')
+                tns.append({
+                    'url': tn_url,
+                    # the site serves image/jpeg; assume jpg if the type can't be determined
+                    'ext': urlhandle_detect_ext(urlh, default='jpg') if urlh else 'jpg',
+                })
+            return tns
+
         return merge_dicts({
             'id': video_id,
             'uploader': video_uploader,
@@ -508,6 +554,7 @@ class PornHubIE(PornHubBaseIE):
             'upload_date': upload_date,
             'title': title,
             'thumbnail': thumbnail,
+            'thumbnails': mk_thumbnails(thumbnail, *traverse_obj(info, ('thumbnails', ..., 'url'))),
             'duration': duration,
             'view_count': view_count,
             'like_count': like_count,
