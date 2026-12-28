@@ -47,6 +47,8 @@ from ..utils import (
 
 
 class BilibiliBaseIE(InfoExtractor):
+    # Bilibili's CDN rejects both unranged and open-ended range requests
+    _DL_OPTS = {'http_chunk_size': 10 << 20}
     _HEADERS = {'Referer': 'https://www.bilibili.com/'}
     _FORMAT_ID_RE = re.compile(r'-(\d+)\.m4s\?')
     _WBI_KEY_CACHE_TIMEOUT = 30  # exact expire timeout is unclear, use 30s for one session
@@ -85,6 +87,7 @@ class BilibiliBaseIE(InfoExtractor):
             'tbr': float_or_none(audio.get('bandwidth'), scale=1000),
             'filesize': int_or_none(audio.get('size')),
             'format_id': str_or_none(audio.get('id')),
+            'downloader_options': self._DL_OPTS,
         } for audio in audios]
 
         formats.extend({
@@ -103,6 +106,7 @@ class BilibiliBaseIE(InfoExtractor):
                 video, (('baseUrl', 'base_url'), {self._FORMAT_ID_RE.search}, 1),
                 ('id', {str_or_none}), get_all=False),
             'format': format_names.get(video.get('id')),
+            'downloader_options': self._DL_OPTS,
         } for video in traverse_obj(play_info, ('dash', 'video', ...)))
 
         if formats:
@@ -117,6 +121,7 @@ class BilibiliBaseIE(InfoExtractor):
             formats.append({
                 'url': fragments[0]['url'],
                 'filesize': sum(traverse_obj(fragments, (..., 'filesize'))),
+                'downloader_options': self._DL_OPTS,
                 **({
                     'fragments': fragments,
                     'protocol': 'http_dash_segments',
@@ -881,6 +886,7 @@ class BiliBiliIE(BilibiliBaseIE):
                     'http_headers': metainfo['http_headers'],
                     'formats': [{
                         **fragment,
+                        'downloader_options': self._DL_OPTS,
                         'format_id': formats[0].get('format_id'),
                     }],
                     'subtitles': self.extract_subtitles(video_id, cid) if idx == 0 else None,
@@ -1940,7 +1946,7 @@ class BiliBiliSearchIE(SearchInfoExtractor):
                 yield self.url_result(video['arcurl'], 'BiliBili', str(video['aid']))
 
 
-class BilibiliAudioBaseIE(InfoExtractor):
+class BilibiliAudioBaseIE(BilibiliBaseIE):
     def _call_api(self, path, sid, query=None):
         if not query:
             query = {'sid': sid}
@@ -1983,6 +1989,7 @@ class BilibiliAudioIE(BilibiliAudioBaseIE):
             'url': play_data['cdns'][0],
             'filesize': int_or_none(play_data.get('size')),
             'vcodec': 'none',
+            'downloader_options': self._DL_OPTS,
         }]
 
         for a_format in formats:

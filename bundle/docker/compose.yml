@@ -34,7 +34,7 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   linux_aarch64:
     build:
@@ -70,7 +70,7 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   linux_armv7l:
     build:
@@ -99,14 +99,14 @@ services:
       platforms:
         - "linux/arm/v7"
       args:
-        VERIFYIMAGE: arm32v7/debian:bullseye@sha256:9d544bf6ff73e36b8df1b7e415f6c8ee40ed84a0f3a26970cac8ea88b0ccf2ac
+        VERIFYIMAGE: ghcr.io/yt-dlp/manylinux_2_31_armv7l-shared:latest
     environment:
       EXE_NAME: ${EXE_NAME:?}
       UPDATE_TO:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   musllinux_x86_64:
     build:
@@ -142,7 +142,7 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro
 
   musllinux_aarch64:
     build:
@@ -178,4 +178,4 @@ services:
       SKIP_ONEDIR_BUILD:
       SKIP_ONEFILE_BUILD:
     volumes:
-      - ../../dist:/build
+      - ../../dist:/build:ro

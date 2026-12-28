@@ -273,6 +273,11 @@ class HTTPTestRequestHandler(http.server.BaseHTTPRequestHandler):
             self.send_header('Set-Cookie', 'test=ytdlp; path=/')
             self.end_headers()
             self.finish()
+        elif self.path == '/duplicate_headers':
+            self.send_response(204)
+            self.send_header('Set-Cookie', 'a=1')
+            self.send_header('Set-Cookie', 'b=2')
+            self.end_headers()
         else:
             self._status(404)
 
@@ -839,13 +844,24 @@ class TestClientCertificate:
 @pytest.mark.parametrize('handler', ['CurlCFFI'], indirect=True)
 class TestHTTPImpersonateRequestHandler(TestRequestHandlerBase):
     def test_supported_impersonate_targets(self, handler):
+        CHROMIUMS = {
+            'chrome': 'Chrome',
+            'chromium': 'Chrome',
+            'edge': 'Edg',
+        }
         with handler(headers=std_headers) as rh:
             # note: this assumes the impersonate request handler supports the impersonate extension
             for target in rh.supported_targets:
+                assert target.client and target.version
                 res = validate_and_send(rh, Request(
                     f'http://127.0.0.1:{self.http_port}/headers', extensions={'impersonate': target}))
                 assert res.status == 200
-                assert std_headers['user-agent'].lower() not in res.read().decode().lower()
+                res_text = res.read().decode()
+                # chromium-based targets' UAs can overlap with yt-dlp's built-in random UA
+                if target.client.lower() not in CHROMIUMS:
+                    assert std_headers['user-agent'].lower() not in res_text.lower()
+                else:
+                    assert f'{CHROMIUMS[target.client.lower()]}/{target.version}' in res_text
 
     def test_response_extensions(self, handler):
         with handler() as rh:
@@ -1100,6 +1116,11 @@ class TestRequestsRequestHandler(TestRequestHandlerBase):
             # Should automatically close the underlying file object in the HTTP Response
             assert res.fp.closed
             assert res.closed
+
+    def test_duplicate_response_headers(self, handler):
+        req = Request(f'http://127.0.0.1:{self.http_port}/duplicate_headers')
+        with handler() as rh, validate_and_send(rh, req) as res:
+            assert res.headers.get_all('Set-Cookie') == ['a=1', 'b=2']
 
 
 @pytest.mark.parametrize('handler', ['CurlCFFI'], indirect=True)
@@ -1683,8 +1704,7 @@ class TestYoutubeDLNetworking:
 
     def test_compat_opener(self):
         with FakeYDL() as ydl:
-            with warnings.catch_warnings():
-                warnings.simplefilter('ignore', category=DeprecationWarning)
+            with warnings.catch_warnings(action='ignore', category=DeprecationWarning):
                 assert isinstance(ydl._opener, urllib.request.OpenerDirector)
 
     @pytest.mark.parametrize('proxy,expected', [
@@ -1703,8 +1723,7 @@ class TestYoutubeDLNetworking:
             urllib_req = urllib.request.Request('http://foo.bar', data=b'test', method='PUT', headers={'X-Test': '1'})
             urllib_req.add_unredirected_header('Cookie', 'bob=bob')
             urllib_req.timeout = 2
-            with warnings.catch_warnings():
-                warnings.simplefilter('ignore', category=DeprecationWarning)
+            with warnings.catch_warnings(action='ignore', category=DeprecationWarning):
                 req = ydl.urlopen(urllib_req).request
                 assert req.url == urllib_req.get_full_url()
                 assert req.data == urllib_req.data
@@ -2123,8 +2142,7 @@ class TestResponse:
 
     def test_compat(self):
         res = Response(io.BytesIO(b''), url='test://', status=404, headers={'test': 'test'})
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore', category=DeprecationWarning)
+        with warnings.catch_warnings(action='ignore', category=DeprecationWarning):
             assert res.code == res.getcode() == res.status
             assert res.geturl() == res.url
             assert res.info() is res.headers
