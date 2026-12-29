@@ -1083,6 +1083,112 @@ class TestYoutubeDL(unittest.TestCase):
         res = get_videos(f)
         self.assertEqual(res, [])
 
+        class MatchFilterYDL(FakeYDL):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.downloaded_info_dicts = []
+
+            def process_info(self, info_dict):
+                num_downloads = self._num_downloads
+                super().process_info(info_dict)
+                if self._num_downloads > num_downloads:
+                    self.downloaded_info_dicts.append(info_dict.copy())
+
+            def to_screen(self, msg, *args, **kwargs):
+                pass
+
+        aspect_ratio_videos = [
+            {
+                'id': '16x9',
+                'url': TEST_URL,
+                'title': '16x9',
+                'extractor': 'TEST',
+                'width': 1920,
+                'height': 1080,
+                'webpage_url': 'http://example.com/watch?v=16x9',
+            },
+            {
+                'id': '9x16',
+                'url': TEST_URL,
+                'title': '9x16',
+                'extractor': 'TEST',
+                'width': 1080,
+                'height': 1920,
+                'webpage_url': 'http://example.com/watch?v=9x16',
+            },
+            {
+                'id': 'merged_16x9',
+                'title': 'merged 16x9',
+                'extractor': 'TEST',
+                'webpage_url': 'http://example.com/watch?v=merged_16x9',
+                'formats': [
+                    {
+                        'format_id': '401',
+                        'url': TEST_URL,
+                        'ext': 'mp4',
+                        'width': 1920,
+                        'height': 1080,
+                        'vcodec': 'av01',
+                        'acodec': 'none',
+                    },
+                    {
+                        'format_id': '251',
+                        'url': TEST_URL,
+                        'ext': 'webm',
+                        'vcodec': 'none',
+                        'acodec': 'opus',
+                    },
+                ],
+            },
+            {
+                'id': 'no_dims',
+                'url': TEST_URL,
+                'title': 'no dims',
+                'extractor': 'TEST',
+                'webpage_url': 'http://example.com/watch?v=no_dims',
+            },
+        ]
+
+        def get_aspect_ratio_videos(filter_=None):
+            ydl = MatchFilterYDL({
+                'match_filter': filter_,
+                'simulate': True,
+                'format': 'bestvideo+bestaudio/best',
+            })
+            for v in aspect_ratio_videos:
+                ydl.process_ie_result(copy.deepcopy(v), download=True)
+            return ydl.downloaded_info_dicts
+
+        def get_aspect_ratio_ids(filter_=None):
+            return [v['id'] for v in get_aspect_ratio_videos(filter_)]
+
+        unfiltered = get_aspect_ratio_videos()
+        self.assertEqual([v['id'] for v in unfiltered], ['16x9', '9x16', 'merged_16x9', 'no_dims'])
+        self.assertEqual(unfiltered[2]['format_id'], '401+251')
+        self.assertEqual(unfiltered[2]['aspect_ratio'], 1.78)
+
+        self.assertEqual(
+            get_aspect_ratio_ids(match_filter_func('aspect_ratio = 1.78')),
+            ['16x9', 'merged_16x9'])
+        self.assertEqual(
+            get_aspect_ratio_ids(match_filter_func('aspect_ratio > 1.76 & aspect_ratio < 1.80')),
+            ['16x9', 'merged_16x9'])
+        self.assertEqual(
+            get_aspect_ratio_ids(match_filter_func('aspect_ratio < 1.0')),
+            ['9x16'])
+        self.assertEqual(
+            get_aspect_ratio_ids(match_filter_func('aspect_ratio < 1.5')),
+            ['9x16'])
+        self.assertEqual(
+            get_aspect_ratio_ids(match_filter_func('aspect_ratio != 1.78')),
+            ['9x16'])
+        self.assertEqual(
+            get_aspect_ratio_ids(match_filter_func('aspect_ratio =? 1.78')),
+            ['16x9', 'merged_16x9', 'no_dims'])
+        self.assertEqual(
+            get_aspect_ratio_ids(match_filter_func(['aspect_ratio = 1.78', 'aspect_ratio = 0.56'])),
+            ['16x9', '9x16', 'merged_16x9'])
+
     def test_playlist_items_selection(self):
         INDICES, PAGE_SIZE = list(range(1, 11)), 3
 

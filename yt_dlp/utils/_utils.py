@@ -3296,7 +3296,9 @@ def _match_one(filter_part, dct, incomplete):
             try:
                 numeric_comparison = int(comparison_value)
             except ValueError:
-                numeric_comparison = parse_filesize(comparison_value)
+                numeric_comparison = float_or_none(comparison_value)
+                if numeric_comparison is None:
+                    numeric_comparison = parse_filesize(comparison_value)
                 if numeric_comparison is None:
                     numeric_comparison = parse_filesize(f'{comparison_value}B')
                 if numeric_comparison is None:
