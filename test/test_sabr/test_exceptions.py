@@ -31,6 +31,20 @@ def test_sabr_stream_error_unexpected():
     assert str(error) == 'test error' + bug_reports_message()
 
 
+def test_empty_sabr_stream_error():
+    error = SabrStreamError()
+    assert error.msg == 'SabrStreamError'
+    assert error.expected is True
+    assert str(error) == 'SabrStreamError'
+
+
+def test_empty_sabr_stream_error_unexpected():
+    error = SabrStreamError(expected=False)
+    assert error.msg == 'SabrStreamError'
+    assert error.expected is False
+    assert str(error) == 'SabrStreamError'
+
+
 def test_sabr_stream_consumed_error():
     error = SabrStreamConsumedError()
     assert str(error) == 'SABR stream has already been consumed'
