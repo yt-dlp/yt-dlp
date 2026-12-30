@@ -1,5 +1,5 @@
-ARG BUILDIMAGE=ghcr.io/yt-dlp/manylinux2014_x86_64-shared:latest
-ARG VERIFYIMAGE=alpine:3.22
+ARG BUILDIMAGE=ghcr.io/yt-dlp/manylinux_2_28_x86_64-shared:latest
+ARG VERIFYIMAGE=ghcr.io/yt-dlp/manylinux_2_28_x86_64-shared:latest
 
 
 FROM $BUILDIMAGE AS build

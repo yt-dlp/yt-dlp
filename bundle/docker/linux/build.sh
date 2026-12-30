@@ -2,15 +2,12 @@
 set -exuo pipefail
 
 if [[ -z "${PYTHON_VERSION:-}" ]]; then
-    PYTHON_VERSION="3.14"
+    PYTHON_VERSION="3.15"
     echo "Defaulting to using Python ${PYTHON_VERSION}"
 fi
 
 # Set up virtual environment
-rm -rf .venv
-py"${PYTHON_VERSION}" -m venv .venv --without-pip
-PYTHONPATH="$(py"${PYTHON_VERSION}" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
-export PYTHONPATH
+py"${PYTHON_VERSION}" -m venv --clear .venv
 # shellcheck disable=SC1091
 source .venv/bin/activate
 
