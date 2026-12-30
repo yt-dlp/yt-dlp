@@ -354,7 +354,10 @@ class SabrFDFormatWriter:
         for sequence_file in sorted(
                 (sf for sf in self._sequence_files if sf.sequence.first_segment),
                 key=lambda s: s.sequence.first_segment.sequence_number):
-            if previous_seq_number and previous_seq_number + 1 != sequence_file.sequence.first_segment.sequence_number:
+            if (
+                previous_seq_number is not None
+                and previous_seq_number + 1 != sequence_file.sequence.first_segment.sequence_number
+            ):
                 self.fd.report_warning(
                     f'Missing segments detected in format {self.info_dict.get("format_id")}: '
                     f'{previous_seq_number + 1}-{sequence_file.sequence.first_segment.sequence_number}')

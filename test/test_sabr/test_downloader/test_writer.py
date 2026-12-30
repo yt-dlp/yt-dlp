@@ -325,7 +325,13 @@ class TestSabrFDFormatWriter:
         assert fd._hook_progress.call_args_list[-1].args[0]['status'] == 'finished'
         assert 'Initialization sequence download is incomplete; it will not be written to the final file' in fd.report_warning.call_args.args[0]
 
-    def test_e2e_multiple_disjointed_sequence_files(self, fd, filename, info_dict, format_id, format_selector):
+    # Ensure that the logic handles sequences starting from 0
+    @pytest.mark.parametrize(
+        ('first_sequence_number', 'second_sequence_number', 'missing_sequence_range'),
+        [(1, 3, '2-3'), (0, 2, '1-2')])
+    def test_e2e_multiple_disjointed_sequence_files(
+            self, fd, filename, info_dict, format_id, format_selector,
+            first_sequence_number, second_sequence_number, missing_sequence_range):
         fd._hook_progress = MagicMock()
         fd.report_warning = MagicMock()
         writer = make_writer(fd, filename, info_dict)
@@ -334,7 +340,7 @@ class TestSabrFDFormatWriter:
         writer.initialize_segment(make_init_part(
             format_selector,
             format_id,
-            sequence_number=1,
+            sequence_number=first_sequence_number,
             start_time_ms=0,
             duration_ms=1000,
             content_length=len(SEGMENT_ONE_DATA),
@@ -342,16 +348,17 @@ class TestSabrFDFormatWriter:
         writer.write_segment_data(make_data_part(
             format_selector,
             format_id,
-            sequence_number=1,
+            sequence_number=first_sequence_number,
             total_segments=3,
             data=io.BytesIO(SEGMENT_ONE_DATA)))
-        writer.end_segment(make_end_part(format_selector, format_id, sequence_number=1, total_segments=3))
+        writer.end_segment(make_end_part(
+            format_selector, format_id, sequence_number=first_sequence_number, total_segments=3))
 
-        # Segment 3 creates another sequence file (disjoint from sequence 1)
+        # A non-adjacent segment creates another sequence file.
         writer.initialize_segment(make_init_part(
             format_selector,
             format_id,
-            sequence_number=3,
+            sequence_number=second_sequence_number,
             start_time_ms=2000,
             duration_ms=1000,
             content_length=len(SEGMENT_THREE_DATA),
@@ -359,20 +366,22 @@ class TestSabrFDFormatWriter:
         writer.write_segment_data(make_data_part(
             format_selector,
             format_id,
-            sequence_number=3,
+            sequence_number=second_sequence_number,
             total_segments=3,
             data=SEGMENT_THREE_DATA))
-        writer.end_segment(make_end_part(format_selector, format_id, sequence_number=3, total_segments=3))
+        writer.end_segment(make_end_part(
+            format_selector, format_id, sequence_number=second_sequence_number, total_segments=3))
 
-        assert sorted(sf.sequence_id for sf in writer.state.sequences) == ['1', '3']
-        assert Path(filename + '.sq1.part').exists() is True
-        assert Path(filename + '.sq3.part').exists() is True
+        assert sorted(sf.sequence_id for sf in writer.state.sequences) == [
+            str(first_sequence_number), str(second_sequence_number)]
+        assert Path(f'{filename}.sq{first_sequence_number}.part').exists() is True
+        assert Path(f'{filename}.sq{second_sequence_number}.part').exists() is True
 
         writer.finish()
 
         assert Path(filename).read_bytes() == SEGMENT_ONE_DATA + SEGMENT_THREE_DATA
         fd.report_warning.assert_called_once()
-        assert 'Missing segments detected in format 251: 2-3' in fd.report_warning.call_args.args[0]
+        assert f'Missing segments detected in format 251: {missing_sequence_range}' in fd.report_warning.call_args.args[0]
 
     def test_sequence_file_not_found_write(self, fd, filename, info_dict, format_id, format_selector):
         # Should raise an error if attempting to write segment data without initializing it first
