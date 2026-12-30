@@ -37,7 +37,7 @@ def test_sps_ok(logger, client_info):
         client_info=client_info,
         logger=logger,
         pot_callback=pot_callback,
-        po_token=base64.b64encode(b'valid-po-token'),
+        po_token=base64.b64encode(b'valid-po-token').decode(),
     )
     audio_selector, video_selector = selectors
     parts = collect_parts(sabr_stream)
@@ -243,7 +243,7 @@ def test_pending_then_required_retry(logger, client_info):
     )
     audio_selector, video_selector = selectors
     # Start with pending
-    sabr_stream.processor.po_token = base64.b64encode(b'pending')
+    sabr_stream.processor.po_token = base64.b64encode(b'pending').decode()
 
     parts = []
     count = 0
@@ -253,7 +253,7 @@ def test_pending_then_required_retry(logger, client_info):
             if count == pending_requests:
                 sabr_stream.processor.po_token = None  # Simulate no token, will get REQUIRED
             if count == (pending_requests + DEFAULT_RETRIES):
-                sabr_stream.processor.po_token = base64.b64encode(b'simulated_po_token_data')
+                sabr_stream.processor.po_token = base64.b64encode(b'simulated_po_token_data').decode()
         handle_media_init_part(part, parts)
         parts.append(part)
 
@@ -324,7 +324,7 @@ def test_sps_invalid_retries_exhausted(logger, client_info):
         client_info=client_info,
         logger=logger,
     )
-    sabr_stream.processor.po_token = base64.b64encode(b'invalid')
+    sabr_stream.processor.po_token = base64.b64encode(b'invalid').decode()
 
     parts = []
     with pytest.raises(PoTokenError,

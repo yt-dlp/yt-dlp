@@ -275,7 +275,7 @@ def test_no_po_token(logger, client_info, reload_callback_response):
     reload_callback_response.po_token = None
     reload_config_callback = MagicMock()
     reload_config_callback.return_value = reload_callback_response
-    po_token = base64.b64encode(b'valid-po-token')
+    po_token = base64.b64encode(b'valid-po-token').decode()
     sabr_stream, _, _ = setup_sabr_stream_av(
         client_info=client_info,
         logger=logger,
