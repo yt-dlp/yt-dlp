@@ -83,6 +83,7 @@ Core Maintainers are responsible for reviewing and merging contributions, publis
 Maintainers are stewards of the project's codebase who can review and merge pull requests.
 
 - [doe1080](https://github.com/doe1080)
+- [InvalidUsernameException](https://github.com/InvalidUsernameException)
 
 
 ## Triage Maintainers
@@ -94,5 +95,4 @@ Triage Maintainers are frequent contributors who can manage issues and pull requ
 - [pzhlkj6612](https://github.com/pzhlkj6612)
 - [DTrombett](https://github.com/dtrombett)
 - [grqz](https://github.com/grqz)
-- [InvalidUsernameException](https://github.com/InvalidUsernameException)
 - [ruben1PvP](https://github.com/ruben1PvP)
