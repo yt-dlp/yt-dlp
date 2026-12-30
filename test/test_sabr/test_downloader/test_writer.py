@@ -164,7 +164,11 @@ class TestSabrFDFormatWriter:
         assert Path(filename + '.sq2.part').exists() is False
         assert writer.state.sequences == []
         assert writer.state.init_sequence is None
-        assert fd._hook_progress.call_args_list[-1].args[0]['status'] == 'finished'
+        final_state = fd._hook_progress.call_args_list[-1].args[0]
+        assert final_state['status'] == 'finished'
+        assert final_state['filename'] == filename
+        assert final_state['downloaded_bytes'] == info_dict['filesize']
+        assert final_state['total_bytes'] == info_dict['filesize']
 
     def test_e2e_no_init_sequence(self, fd, filename, info_dict, format_id, format_selector):
         # Livestreams do not have an init segment, and their sequence numbers start at 0
@@ -719,6 +723,20 @@ class TestSabrFDFormatWriter:
         assert state.sequences[0].last_segment.sequence_number == 1
 
         writer.close()
+
+    def test_progress_reporting_no_segment_data(self, fd, filename, info_dict, format_id):
+        # finish should report standard progress-state fields even if no segment data was written
+        fd._hook_progress = MagicMock()
+        writer = make_writer(fd, filename, info_dict)
+        writer.initialize_format(format_id, broadcast_id=BROADCAST_ID_1)
+
+        writer.finish()
+
+        final_state = fd._hook_progress.call_args.args[0]
+        assert final_state['status'] == 'finished'
+        assert final_state['filename'] == filename
+        assert final_state['downloaded_bytes'] == 0
+        assert final_state['total_bytes'] == info_dict['filesize']
 
     def test_initialize_format_twice_error(self, fd, filename, info_dict, format_id):
         writer = make_writer(fd, filename, info_dict)

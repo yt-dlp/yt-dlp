@@ -328,7 +328,13 @@ class SabrFDFormatWriter:
         self._sabr_state_file.update(sabr_state)
 
     def finish(self):
-        self._state['status'] = 'finished'
+        self._state.update({
+            'downloaded_bytes': self.downloaded_bytes,
+            'total_bytes': self.info_dict.get('filesize'),
+            'filename': self.filename,
+            'progress_idx': self.progress_idx,
+            'status': 'finished',
+        })
         self.fd._hook_progress(self._state, self.info_dict)
 
         for sequence_file in self._sequence_files:
