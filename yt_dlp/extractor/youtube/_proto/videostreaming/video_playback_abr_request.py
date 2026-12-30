@@ -5,14 +5,8 @@ from yt_dlp.dependencies import protobug
 from .buffered_range import BufferedRange
 from .client_abr_state import ClientAbrState
 from .format_id import FormatId
+from .ssap_playback_info import SsapPlaybackInfo
 from .streamer_context import StreamerContext
-
-
-# name unknown
-@protobug.message
-class AdCuepointConfig:
-    cuepoint_id: protobug.String | None = protobug.field(7, default=None)
-    magic_value: protobug.Int32 | None = protobug.field(8, default=None)
 
 
 @protobug.message
@@ -28,5 +22,4 @@ class VideoPlaybackAbrRequest:
     preferred_caption_format_ids: list[FormatId] = protobug.field(18, default_factory=list)
     streamer_context: StreamerContext = protobug.field(19, default_factory=StreamerContext)
 
-    # name unknown
-    ad_cuepoints: list[AdCuepointConfig] = protobug.field(24, default_factory=list)
+    ssap_playback_infos: list[SsapPlaybackInfo] = protobug.field(24, default_factory=list)

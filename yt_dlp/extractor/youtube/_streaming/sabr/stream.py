@@ -413,7 +413,7 @@ class SabrStream:
                 self._is_retry = True
                 self._check_retry_broadcast_end()
 
-            self.processor.clear_old_cuepoints()
+            self.processor.clear_expired_ssap_playback_infos()
 
         self._consumed = True
         self._log_state()
@@ -671,10 +671,10 @@ class SabrStream:
         if response.po_token is not None:
             self.processor.po_token = response.po_token
 
-        # Clear ad contexts as the ids will no longer be valid
+        # Clear contexts and SSAP playback infos as their ids will no longer be valid.
         self.processor.sabr_context_updates.clear()
         self.processor.sabr_contexts_to_send.clear()
-        self.processor.ad_cuepoints.clear()
+        self.processor.ssap_playback_infos.clear()
 
         if response.reload_callback:
             self._reload_callback = response.reload_callback
@@ -1341,10 +1341,10 @@ class SabrStream:
             items.append(f'{k}{"(n)" if k not in self.processor.sabr_contexts_to_send else ""}')
         return 'cu:[' + ','.join(items) + ']'
 
-    def _stats_acp_part(self):
-        if not self.processor.ad_cuepoints:
+    def _stats_ssap_part(self):
+        if not self.processor.ssap_playback_infos:
             return ''
-        return f'acp:{len(self.processor.ad_cuepoints)}'
+        return f'ssap:{len(self.processor.ssap_playback_infos)}'
 
     def _stats_host_part(self):
         host = urllib.parse.urlparse(self.url).netloc
@@ -1386,7 +1386,7 @@ class SabrStream:
             self._stats_izf_part(),
             self._stats_cr_part(),
             self._stats_cu_part(),
-            self._stats_acp_part(),
+            self._stats_ssap_part(),
             *self._stats_unkpt_parts(),
         ]
         return ' '.join(filter(None, parts))

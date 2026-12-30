@@ -7,7 +7,7 @@ import math
 
 from yt_dlp.extractor.youtube._proto.innertube import ClientInfo, ClientName, NextRequestPolicy
 from yt_dlp.extractor.youtube._proto.videostreaming import (
-    AdCuepointConfig,
+    AdState,
     BufferedRange,
     ClientAbrState,
     CuepointEvent,
@@ -21,6 +21,7 @@ from yt_dlp.extractor.youtube._proto.videostreaming import (
     SabrContextSendingPolicy,
     SabrContextUpdate,
     SabrSeek,
+    SsapPlaybackInfo,
     StreamerContext,
     StreamProtectionStatus,
     TimeRange,
@@ -30,7 +31,6 @@ from yt_dlp.extractor.youtube._proto.videostreaming import (
 
 from .exceptions import MediaSegmentMismatchError, SabrStreamError, UnexpectedConsumedMediaSegment
 from .models import (
-    AdCuepoint,
     AudioSelector,
     BroadcastState,
     CaptionSelector,
@@ -39,6 +39,7 @@ from .models import (
     PoTokenStatus,
     SabrLogger,
     Segment,
+    TrackedSsapPlaybackInfo,
     VideoSelector,
 )
 from .part import (
@@ -161,7 +162,7 @@ class SabrProcessor:
         self.client_abr_state: ClientAbrState
         self.sabr_contexts_to_send: set[int] = set()
         self.sabr_context_updates: dict[int, SabrContextUpdate] = {}
-        self.ad_cuepoints: dict[str, AdCuepoint] = {}
+        self.ssap_playback_infos: dict[str, TrackedSsapPlaybackInfo] = {}
         self._initialize_cabr_state()
 
     @property
@@ -617,9 +618,9 @@ class SabrProcessor:
                     format_id=izf.format_id,
                     format_selector=izf.format_selector))
 
-            if self.ad_cuepoints:
-                self.logger.trace('Clearing all ad cuepoints due to simulated server seek')
-                self.ad_cuepoints.clear()
+            if self.ssap_playback_infos:
+                self.logger.trace('Clearing all SSAP playback infos due to simulated server seek')
+                self.ssap_playback_infos.clear()
 
         return result
 
@@ -754,9 +755,9 @@ class SabrProcessor:
                 format_id=initialized_format.format_id,
                 format_selector=initialized_format.format_selector))
 
-        if self.ad_cuepoints:
-            self.logger.trace('Clearing all ad cuepoints due to seek')
-            self.ad_cuepoints.clear()
+        if self.ssap_playback_infos:
+            self.logger.trace('Clearing all SSAP playback infos due to seek')
+            self.ssap_playback_infos.clear()
 
         return result
 
@@ -800,8 +801,8 @@ class SabrProcessor:
         #  each format/track in the future.
         # As of writing, WEB receives a CUEPOINT_LIST part for each track, both with the same identifier.
         #  Only one cuepoint identifier is sent in the request with the lowest video format quality itag.
-        # For now, we can get away with just sending the identifier+magic value, ignoring the track type.
-        for cuepoint_info in cuepoint_list.cuepoint_info:
+        # For now, send the shared SSAP playback info and ignore the track type.
+        for cuepoint_info in cuepoint_list.ssap_infos:
             cuepoint = cuepoint_info.cuepoint
             if not cuepoint:
                 self.logger.warning(f'Received CuepointInfo without cuepoint, ignoring: {cuepoint_info}')
@@ -813,39 +814,53 @@ class SabrProcessor:
                 continue
 
             if cuepoint.event == CuepointEvent.STOP:
-                if cuepoint_identifier not in self.ad_cuepoints:
-                    self.logger.trace(f'Received ad cuepoint STOP event for unknown cuepoint identifier, ignoring: {cuepoint}')
+                if cuepoint_identifier not in self.ssap_playback_infos:
+                    self.logger.trace(f'Received SSAP cuepoint STOP event for unknown cuepoint identifier, ignoring: {cuepoint}')
                     continue
-                self.ad_cuepoints.pop(cuepoint_identifier, None)
-                self.logger.trace(f'Cleared ad cuepoint {cuepoint_identifier} due to STOP event')
+                self.ssap_playback_infos.pop(cuepoint_identifier, None)
+                self.logger.trace(f'Cleared SSAP playback info for cuepoint {cuepoint_identifier} due to STOP event')
             else:
-                if cuepoint_identifier in self.ad_cuepoints:
+                if cuepoint_identifier in self.ssap_playback_infos:
                     self.logger.trace(
-                        f'Received ad cuepoint {cuepoint.event.name} event for existing cuepoint identifier, ignoring: {cuepoint}')
+                        f'Received SSAP cuepoint {cuepoint.event.name} event for existing cuepoint identifier, ignoring: {cuepoint}')
                     continue
-                cuepoint_end_ms = None
-                if cuepoint_info.time_range is not None and cuepoint.duration_sec is not None:
-                    cuepoint_end_ms = (cuepoint.duration_sec * 1000) + ticks_to_ms(
+                end_time_ms = None
+                start_time_ms = None
+                if cuepoint_info.time_range is not None:
+                    time_range_start_ms = ticks_to_ms(
                         cuepoint_info.time_range.start_ticks, cuepoint_info.time_range.timescale)
-                # Not sure what the magic value is for yet, but 11 appears to be accepted (and required)
-                self.ad_cuepoints[cuepoint_identifier] = AdCuepoint(
-                    cuepoint_config=AdCuepointConfig(cuepoint_id=cuepoint_identifier, magic_value=11),
-                    cuepoint_end_ms=cuepoint_end_ms)
+                    if time_range_start_ms is not None:
+                        start_time_ms = math.floor(
+                            time_range_start_ms - ((cuepoint.playhead_time_sec or 0) * 1000))
+                duration_ms = None
+                if cuepoint.total_duration_sec is not None:
+                    duration_ms = math.floor(cuepoint.total_duration_sec * 1000)
+                if start_time_ms is not None and duration_ms is not None:
+                    end_time_ms = start_time_ms + duration_ms
+                self.ssap_playback_infos[cuepoint_identifier] = TrackedSsapPlaybackInfo(
+                    ssap_playback_info=SsapPlaybackInfo(
+                        cuepoint_id=cuepoint_identifier,
+                        # hard-coding this for now seems to work
+                        state=AdState.RATECONTROL_CLIENT,
+                        start_time_ms=start_time_ms,
+                        duration_ms=duration_ms,
+                    ),
+                    end_time_ms=end_time_ms)
                 self.logger.trace(
-                    f'Registered ad cuepoint {cuepoint_identifier} due to {cuepoint.event.name} event: {self.ad_cuepoints[cuepoint_identifier]}')
+                    f'Registered SSAP playback info for cuepoint {cuepoint_identifier} due to '
+                    f'{cuepoint.event.name} event: {self.ssap_playback_infos[cuepoint_identifier]}')
 
     # endregion
-    def clear_old_cuepoints(self):
-        # Clean up cuepoints that have ended based on the current player time.
-        # Sometimes the server does not send a STOP event so we need to do this.
-        for cuepoint_id, cuepoint in list(self.ad_cuepoints.items()):
-            if cuepoint.cuepoint_end_ms is None:
+    def clear_expired_ssap_playback_infos(self):
+        # Sometimes the server does not send a STOP event, so clean up expired infos here.
+        for cuepoint_id, playback_info in list(self.ssap_playback_infos.items()):
+            if playback_info.end_time_ms is None:
                 continue
-            if self.player_time_ms > cuepoint.cuepoint_end_ms:
-                self.ad_cuepoints.pop(cuepoint_id, None)
+            if self.player_time_ms > playback_info.end_time_ms:
+                self.ssap_playback_infos.pop(cuepoint_id, None)
                 self.logger.trace(
-                    f'Removed ad cuepoint {cuepoint_id} because its end time '
-                    f'({cuepoint.cuepoint_end_ms}ms) is less than player time {self.player_time_ms}ms')
+                    f'Removed SSAP playback info for cuepoint {cuepoint_id} because its end time '
+                    f'({playback_info.end_time_ms}ms) is less than player time {self.player_time_ms}ms')
 
 
 def build_vpabr_request(processor: SabrProcessor):
@@ -894,4 +909,5 @@ def build_vpabr_request(processor: SabrProcessor):
             ) for initialized_format in processor.initialized_formats.values()
             for cr in initialized_format.consumed_ranges
         ],
-        ad_cuepoints=[ad_cuepoint.cuepoint_config for ad_cuepoint in processor.ad_cuepoints.values()])
+        ssap_playback_infos=[
+            tracked_info.ssap_playback_info for tracked_info in processor.ssap_playback_infos.values()])

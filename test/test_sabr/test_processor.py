@@ -39,6 +39,7 @@ from yt_dlp.extractor.youtube._streaming.sabr.models import (
     BroadcastState,
 )
 from yt_dlp.extractor.youtube._proto.videostreaming import (
+    AdState,
     FormatId,
     StreamProtectionStatus,
     FormatInitializationMetadata,
@@ -155,7 +156,7 @@ def make_cuepoint_info(
             type=CuepointType.AD,
             event=event,
             identifier=identifier,
-            duration_sec=duration_ms // 1000 if duration_ms else None),
+            total_duration_sec=duration_ms // 1000 if duration_ms else None),
         track_type=track_type,
         time_range=time_range)
 
@@ -1348,8 +1349,8 @@ class TestLiveMetadata:
 
         logger.debug.assert_called_with('Player time 4999 is less than min seekable time 5000, simulating server seek')
 
-    def test_clear_ad_cuepoints_on_seek(self, logger, base_args):
-        # If min_seekable_time_ms is less than player time, there should be a seek and ad cuepoints should be cleared
+    def test_clear_ssap_playback_infos_on_seek(self, logger, base_args):
+        # If min_seekable_time_ms is less than player time, there should be a seek and SSAP playback infos cleared
         live_metadata = LiveMetadata(
             head_sequence_number=10,
             head_sequence_time_ms=10000,
@@ -1388,9 +1389,9 @@ class TestLiveMetadata:
         processor.process_format_initialization_metadata(video_format_init_metadata)
         assert len(processor.initialized_formats) == 2
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(identifier='new_identifier')]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(identifier='new_identifier')]))
 
-        assert len(processor.ad_cuepoints) == 1
+        assert len(processor.ssap_playback_infos) == 1
 
         # Process live metadata
         result = processor.process_live_metadata(live_metadata)
@@ -1400,9 +1401,9 @@ class TestLiveMetadata:
         assert processor.client_abr_state.player_time_ms == 5000
 
         # Ad cue points should be cleared on seek
-        assert len(processor.ad_cuepoints) == 0
+        assert len(processor.ssap_playback_infos) == 0
         logger.debug.assert_called_with('Player time 4999 is less than min seekable time 5000, simulating server seek')
-        logger.trace.assert_called_with('Clearing all ad cuepoints due to simulated server seek')
+        logger.trace.assert_called_with('Clearing all SSAP playback infos due to simulated server seek')
 
     def test_live_sabr_part_full_stream_available(self, logger, base_args):
         # If live metadata is received and the entire stream is available, should return a LiveSabrPart with full stream available
@@ -1649,24 +1650,24 @@ class TestSabrContextUpdate:
 class TestCuepointList:
     def test_initialization(self, base_args):
         processor = SabrProcessor(**base_args)
-        assert processor.ad_cuepoints == {}
+        assert processor.ssap_playback_infos == {}
 
     def test_ignores_missing_cuepoint(self, logger, base_args):
         processor = SabrProcessor(**base_args)
         cuepoint_info = CuepointInfo(track_type=TrackType.AUDIO)
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[cuepoint_info]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[cuepoint_info]))
 
-        assert processor.ad_cuepoints == {}
+        assert processor.ssap_playback_infos == {}
         logger.warning.assert_called_with(f'Received CuepointInfo without cuepoint, ignoring: {cuepoint_info}')
 
     def test_ignores_missing_identifier(self, logger, base_args):
         processor = SabrProcessor(**base_args)
         cuepoint = Cuepoint(type=CuepointType.AD, event=CuepointEvent.START)
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(cuepoint=cuepoint)]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(cuepoint=cuepoint)]))
 
-        assert processor.ad_cuepoints == {}
+        assert processor.ssap_playback_infos == {}
         logger.warning.assert_called_with(f'Received Cuepoint without identifier, ignoring: {cuepoint}')
 
     def test_stop_unknown_identifier_ignored(self, logger, base_args):
@@ -1677,37 +1678,36 @@ class TestCuepointList:
             identifier='unknown_identifier',
         )
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(cuepoint=cuepoint)]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(cuepoint=cuepoint)]))
 
-        assert processor.ad_cuepoints == {}
+        assert processor.ssap_playback_infos == {}
         logger.trace.assert_called_with(
-            f'Received ad cuepoint STOP event for unknown cuepoint identifier, ignoring: {cuepoint}')
+            f'Received SSAP cuepoint STOP event for unknown cuepoint identifier, ignoring: {cuepoint}')
 
     def test_stop_known_identifier_clears_entry(self, logger, base_args):
         processor = SabrProcessor(**base_args)
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(identifier='known_identifier')]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(identifier='known_identifier')]))
         logger.reset_mock()
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(
             identifier='known_identifier',
             event=CuepointEvent.STOP,
         )]))
 
-        assert processor.ad_cuepoints == {}
-        logger.trace.assert_called_with('Cleared ad cuepoint known_identifier due to STOP event')
+        assert processor.ssap_playback_infos == {}
+        logger.trace.assert_called_with('Cleared SSAP playback info for cuepoint known_identifier due to STOP event')
 
     def test_registers_new_identifier(self, logger, base_args):
         processor = SabrProcessor(**base_args)
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(identifier='new_identifier')]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(identifier='new_identifier')]))
 
-        assert set(processor.ad_cuepoints) == {'new_identifier'}
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.cuepoint_id == 'new_identifier'
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.magic_value == 11
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_end_ms is None
+        assert set(processor.ssap_playback_infos) == {'new_identifier'}
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.cuepoint_id == 'new_identifier'
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.state == AdState.RATECONTROL_CLIENT
+        assert processor.ssap_playback_infos['new_identifier'].end_time_ms is None
         logger.trace.assert_called_with(
-            "Registered ad cuepoint new_identifier due to START event: "
-            "AdCuepoint(cuepoint_config=AdCuepointConfig(cuepoint_id='new_identifier', magic_value=11), cuepoint_end_ms=None)")
+            f"Registered SSAP playback info for cuepoint new_identifier due to START event: {processor.ssap_playback_infos['new_identifier']}")
 
     def test_non_stop_existing_identifier_ignored(self, logger, base_args):
         processor = SabrProcessor(**base_args)
@@ -1716,16 +1716,16 @@ class TestCuepointList:
             event=CuepointEvent.CONTINUE,
             identifier='existing_identifier',
         )
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(identifier='existing_identifier')]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(identifier='existing_identifier')]))
         logger.reset_mock()
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(cuepoint=cuepoint)]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(cuepoint=cuepoint)]))
 
-        assert set(processor.ad_cuepoints) == {'existing_identifier'}
-        assert processor.ad_cuepoints['existing_identifier'].cuepoint_config.cuepoint_id == 'existing_identifier'
-        assert processor.ad_cuepoints['existing_identifier'].cuepoint_config.magic_value == 11
+        assert set(processor.ssap_playback_infos) == {'existing_identifier'}
+        assert processor.ssap_playback_infos['existing_identifier'].ssap_playback_info.cuepoint_id == 'existing_identifier'
+        assert processor.ssap_playback_infos['existing_identifier'].ssap_playback_info.state == AdState.RATECONTROL_CLIENT
         logger.trace.assert_called_with(
-            f'Received ad cuepoint CONTINUE event for existing cuepoint identifier, ignoring: {cuepoint}')
+            f'Received SSAP cuepoint CONTINUE event for existing cuepoint identifier, ignoring: {cuepoint}')
 
     def test_processes_multiple_cuepoints_in_one_list(self, logger, base_args):
         processor = SabrProcessor(**base_args)
@@ -1742,7 +1742,7 @@ class TestCuepointList:
             identifier='new_identifier',
         )
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[
             make_cuepoint_info(identifier='new_identifier'),
             make_cuepoint_info(cuepoint=existing_continue),
             make_cuepoint_info(identifier='stopped_identifier'),
@@ -1756,27 +1756,26 @@ class TestCuepointList:
             missing_cuepoint_info,
         ]))
 
-        assert set(processor.ad_cuepoints) == {'new_identifier'}
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.cuepoint_id == 'new_identifier'
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.magic_value == 11
+        assert set(processor.ssap_playback_infos) == {'new_identifier'}
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.cuepoint_id == 'new_identifier'
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.state == AdState.RATECONTROL_CLIENT
         logger.trace.assert_any_call(
-            "Registered ad cuepoint new_identifier due to START event: "
-            "AdCuepoint(cuepoint_config=AdCuepointConfig(cuepoint_id='new_identifier', magic_value=11), cuepoint_end_ms=None)")
+            f"Registered SSAP playback info for cuepoint new_identifier due to START event: {processor.ssap_playback_infos['new_identifier']}")
         logger.trace.assert_any_call(
-            f'Received ad cuepoint CONTINUE event for existing cuepoint identifier, ignoring: {existing_continue}')
+            f'Received SSAP cuepoint CONTINUE event for existing cuepoint identifier, ignoring: {existing_continue}')
+        assert any(
+            call.args[0].startswith('Registered SSAP playback info for cuepoint stopped_identifier due to START event:')
+            for call in logger.trace.call_args_list)
+        logger.trace.assert_any_call('Cleared SSAP playback info for cuepoint stopped_identifier due to STOP event')
         logger.trace.assert_any_call(
-            "Registered ad cuepoint stopped_identifier due to START event: "
-            "AdCuepoint(cuepoint_config=AdCuepointConfig(cuepoint_id='stopped_identifier', magic_value=11), cuepoint_end_ms=None)")
-        logger.trace.assert_any_call('Cleared ad cuepoint stopped_identifier due to STOP event')
-        logger.trace.assert_any_call(
-            f'Received ad cuepoint STOP event for unknown cuepoint identifier, ignoring: {unknown_stop}')
+            f'Received SSAP cuepoint STOP event for unknown cuepoint identifier, ignoring: {unknown_stop}')
         logger.warning.assert_any_call(f'Received Cuepoint without identifier, ignoring: {missing_identifier}')
         logger.warning.assert_any_call(f'Received CuepointInfo without cuepoint, ignoring: {missing_cuepoint_info}')
 
     def test_enables_multiple_identifiers(self, base_args):
         processor = SabrProcessor(**base_args)
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[
             make_cuepoint_info(identifier='first_identifier', event=CuepointEvent.PREDICT_START),
             make_cuepoint_info(
                 identifier='second_identifier',
@@ -1784,28 +1783,27 @@ class TestCuepointList:
                 track_type=TrackType.VIDEO,
             ),
         ]))
-        assert len(processor.ad_cuepoints) == 2
-        assert set(processor.ad_cuepoints) == {'first_identifier', 'second_identifier'}
+        assert len(processor.ssap_playback_infos) == 2
+        assert set(processor.ssap_playback_infos) == {'first_identifier', 'second_identifier'}
         request_vpabr = build_vpabr_request(processor)
-        assert {cuepoint.cuepoint_id for cuepoint in request_vpabr.ad_cuepoints} == {'first_identifier', 'second_identifier'}
-        assert {cuepoint.magic_value for cuepoint in request_vpabr.ad_cuepoints} == {11}
+        assert {cuepoint.cuepoint_id for cuepoint in request_vpabr.ssap_playback_infos} == {'first_identifier', 'second_identifier'}
+        assert {cuepoint.state for cuepoint in request_vpabr.ssap_playback_infos} == {AdState.RATECONTROL_CLIENT}
 
     def test_register_identifier_no_duration_secs(self, logger, base_args):
         # should register an identifier without duration information but with start time
         processor = SabrProcessor(**base_args)
 
         cuepoint = make_cuepoint_info(identifier='new_identifier', start_time_ms=1000)
-        assert cuepoint.cuepoint.duration_sec is None
+        assert cuepoint.cuepoint.total_duration_sec is None
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[cuepoint]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[cuepoint]))
 
-        assert set(processor.ad_cuepoints) == {'new_identifier'}
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.cuepoint_id == 'new_identifier'
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.magic_value == 11
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_end_ms is None
+        assert set(processor.ssap_playback_infos) == {'new_identifier'}
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.cuepoint_id == 'new_identifier'
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.state == AdState.RATECONTROL_CLIENT
+        assert processor.ssap_playback_infos['new_identifier'].end_time_ms is None
         logger.trace.assert_called_with(
-            "Registered ad cuepoint new_identifier due to START event: "
-            "AdCuepoint(cuepoint_config=AdCuepointConfig(cuepoint_id='new_identifier', magic_value=11), cuepoint_end_ms=None)")
+            f"Registered SSAP playback info for cuepoint new_identifier due to START event: {processor.ssap_playback_infos['new_identifier']}")
 
     def test_register_identifier_no_start_time(self, logger, base_args):
         # should register an identifier without start time information but with duration secs
@@ -1814,15 +1812,14 @@ class TestCuepointList:
         cuepoint = make_cuepoint_info(identifier='new_identifier', duration_ms=1000)
         assert cuepoint.time_range is None
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[cuepoint]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[cuepoint]))
 
-        assert set(processor.ad_cuepoints) == {'new_identifier'}
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.cuepoint_id == 'new_identifier'
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.magic_value == 11
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_end_ms is None
+        assert set(processor.ssap_playback_infos) == {'new_identifier'}
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.cuepoint_id == 'new_identifier'
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.state == AdState.RATECONTROL_CLIENT
+        assert processor.ssap_playback_infos['new_identifier'].end_time_ms is None
         logger.trace.assert_called_with(
-            "Registered ad cuepoint new_identifier due to START event: "
-            "AdCuepoint(cuepoint_config=AdCuepointConfig(cuepoint_id='new_identifier', magic_value=11), cuepoint_end_ms=None)")
+            f"Registered SSAP playback info for cuepoint new_identifier due to START event: {processor.ssap_playback_infos['new_identifier']}")
 
     def test_register_identifier_with_time(self, logger, base_args):
         # should register an identifier with duration information
@@ -1830,19 +1827,33 @@ class TestCuepointList:
 
         cuepoint = make_cuepoint_info(identifier='new_identifier', duration_ms=1000, start_time_ms=1)
 
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[cuepoint]))
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[cuepoint]))
 
-        assert set(processor.ad_cuepoints) == {'new_identifier'}
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.cuepoint_id == 'new_identifier'
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_config.magic_value == 11
-        assert processor.ad_cuepoints['new_identifier'].cuepoint_end_ms == 1001
+        assert set(processor.ssap_playback_infos) == {'new_identifier'}
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.cuepoint_id == 'new_identifier'
+        assert processor.ssap_playback_infos['new_identifier'].ssap_playback_info.state == AdState.RATECONTROL_CLIENT
+        assert processor.ssap_playback_infos['new_identifier'].end_time_ms == 1001
         logger.trace.assert_called_with(
-            "Registered ad cuepoint new_identifier due to START event: "
-            "AdCuepoint(cuepoint_config=AdCuepointConfig(cuepoint_id='new_identifier', magic_value=11), cuepoint_end_ms=1001)")
+            f"Registered SSAP playback info for cuepoint new_identifier due to START event: {processor.ssap_playback_infos['new_identifier']}")
 
-    def test_clear_old_cuepoints(self, logger, base_args):
+    def test_ssap_playback_info_uses_cuepoint_playhead_offset(self, base_args):
         processor = SabrProcessor(**base_args)
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[
+        cuepoint_info = make_cuepoint_info(
+            identifier='offset_identifier', duration_ms=2000, start_time_ms=5000)
+        cuepoint_info.cuepoint.playhead_time_sec = 1.25
+
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[cuepoint_info]))
+
+        ssap_info = build_vpabr_request(processor).ssap_playback_infos[0]
+        assert ssap_info.cuepoint_id == 'offset_identifier'
+        assert ssap_info.state == AdState.RATECONTROL_CLIENT
+        assert ssap_info.start_time_ms == 3750
+        assert ssap_info.duration_ms == 2000
+        assert processor.ssap_playback_infos['offset_identifier'].end_time_ms == 5750
+
+    def test_clear_expired_ssap_playback_infos(self, logger, base_args):
+        processor = SabrProcessor(**base_args)
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[
             # should be cleared when pt>1000
             make_cuepoint_info(identifier='old_identifier', duration_ms=1000, start_time_ms=0),
             # should be cleared when pt > 3000
@@ -1850,26 +1861,26 @@ class TestCuepointList:
             # should not be cleared automatically as no duration info
             make_cuepoint_info(identifier='no_time_identifier'),
         ]))
-        assert set(processor.ad_cuepoints) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
+        assert set(processor.ssap_playback_infos) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
 
-        processor.clear_old_cuepoints()
-        assert set(processor.ad_cuepoints) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
+        processor.clear_expired_ssap_playback_infos()
+        assert set(processor.ssap_playback_infos) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
 
         processor.player_time_ms = 1000
-        processor.clear_old_cuepoints()
-        assert set(processor.ad_cuepoints) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
+        processor.clear_expired_ssap_playback_infos()
+        assert set(processor.ssap_playback_infos) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
 
         processor.player_time_ms = 1001
-        processor.clear_old_cuepoints()
+        processor.clear_expired_ssap_playback_infos()
         logger.trace.assert_called_with(
-            'Removed ad cuepoint old_identifier because its end time (1000ms) is less than player time 1001ms')
-        assert set(processor.ad_cuepoints) == {'new_identifier', 'no_time_identifier'}
+            'Removed SSAP playback info for cuepoint old_identifier because its end time (1000ms) is less than player time 1001ms')
+        assert set(processor.ssap_playback_infos) == {'new_identifier', 'no_time_identifier'}
 
         processor.player_time_ms = 3001
-        processor.clear_old_cuepoints()
-        assert set(processor.ad_cuepoints) == {'no_time_identifier'}
+        processor.clear_expired_ssap_playback_infos()
+        assert set(processor.ssap_playback_infos) == {'no_time_identifier'}
         logger.trace.assert_called_with(
-            'Removed ad cuepoint new_identifier because its end time (3000ms) is less than player time 3001ms')
+            'Removed SSAP playback info for cuepoint new_identifier because its end time (3000ms) is less than player time 3001ms')
 
 
 class TestSabrSeek:
@@ -1936,11 +1947,11 @@ class TestSabrSeek:
 
         logger.debug.assert_called_with('Seeking to 5600ms')
 
-    def test_sabr_seek_clears_ad_cuepoints(self, logger, base_args):
+    def test_sabr_seek_clears_ssap_playback_infos(self, logger, base_args):
         processor = SabrProcessor(**base_args)
         processor.is_broadcast = True
-        processor.process_cuepoint_list(CuepointList(cuepoint_info=[make_cuepoint_info(identifier='test_identifier')]))
-        assert set(processor.ad_cuepoints) == {'test_identifier'}
+        processor.process_cuepoint_list(CuepointList(ssap_infos=[make_cuepoint_info(identifier='test_identifier')]))
+        assert set(processor.ssap_playback_infos) == {'test_identifier'}
 
         sabr_seek = SabrSeek(
             seek_time_ticks=56000,
@@ -1949,9 +1960,9 @@ class TestSabrSeek:
 
         processor.process_sabr_seek(sabr_seek)
 
-        assert processor.ad_cuepoints == {}
+        assert processor.ssap_playback_infos == {}
         logger.debug.assert_called_with('Seeking to 5600ms')
-        logger.trace.assert_called_with('Clearing all ad cuepoints due to seek')
+        logger.trace.assert_called_with('Clearing all SSAP playback infos due to seek')
 
     def test_sabr_seek_vod_fails(self, logger, base_args):
         # Should fail if get a SabrSeek for a VOD stream.

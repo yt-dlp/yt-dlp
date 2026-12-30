@@ -13,7 +13,8 @@ from test.test_sabr.test_stream.helpers import (
     mock_time,
     collect_parts,
 )
-from yt_dlp.extractor.youtube._proto.videostreaming import SabrContextUpdate, AdCuepointConfig
+from yt_dlp.extractor.youtube._proto.videostreaming import SabrContextUpdate, SsapPlaybackInfo
+from yt_dlp.extractor.youtube._streaming.sabr.models import TrackedSsapPlaybackInfo
 from yt_dlp.extractor.youtube._streaming.sabr.exceptions import BroadcastIdChanged
 
 # Specific tests for testing the reload config callback behavior.
@@ -423,7 +424,9 @@ def test_clear_ad_contexts(logger, client_info, reload_callback_response):
         write_policy=SabrContextUpdate.SabrContextWritePolicy.OVERWRITE,
         send_by_default=True,
     )
-    sabr_stream.processor.ad_cuepoints['xyz'] = AdCuepointConfig(cuepoint_id='xyz')
+    sabr_stream.processor.ssap_playback_infos['xyz'] = TrackedSsapPlaybackInfo(
+        ssap_playback_info=SsapPlaybackInfo(cuepoint_id='xyz'),
+        end_time_ms=None)
 
     assert sabr_stream.url != reload_callback_response.server_abr_streaming_url
     assert sabr_stream.processor.video_playback_ustreamer_config != reload_callback_response.video_playback_ustreamer_config
@@ -443,7 +446,7 @@ def test_clear_ad_contexts(logger, client_info, reload_callback_response):
     assert sabr_stream.processor.po_token == reload_callback_response.po_token
 
     # Should have cleared ad context information in processor
-    assert len(sabr_stream.processor.ad_cuepoints) == 0
+    assert len(sabr_stream.processor.ssap_playback_infos) == 0
     assert len(sabr_stream.processor.sabr_contexts_to_send) == 0
     assert len(sabr_stream.processor.sabr_context_updates) == 0
 

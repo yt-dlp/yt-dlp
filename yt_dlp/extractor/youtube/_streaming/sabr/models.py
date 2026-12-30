@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 import enum
 
-from yt_dlp.extractor.youtube._proto.videostreaming import AdCuepointConfig, FormatId
+from yt_dlp.extractor.youtube._proto.videostreaming import FormatId, SsapPlaybackInfo
 from yt_dlp.extractor.youtube.pot._provider import IEContentProviderLogger
 
 SabrLogger = IEContentProviderLogger
@@ -112,6 +112,6 @@ class BroadcastState:
 
 
 @dataclasses.dataclass
-class AdCuepoint:
-    cuepoint_config: AdCuepointConfig
-    cuepoint_end_ms: int | None
+class TrackedSsapPlaybackInfo:
+    ssap_playback_info: SsapPlaybackInfo
+    end_time_ms: int | None

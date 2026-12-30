@@ -16,6 +16,7 @@ class CuepointEvent(protobug.Enum, strict=False):
     STOP = 3
     INSERTION = 4
     PREDICT_START = 5
+    PREFETCH = 6
 
 
 class CuepointType(protobug.Enum, strict=False):
@@ -28,11 +29,13 @@ class CuepointType(protobug.Enum, strict=False):
 class Cuepoint:
     type: CuepointType | None = protobug.field(1, default=None)
     event: CuepointEvent | None = protobug.field(2, default=None)
-    duration_sec: protobug.Double | None = protobug.field(3, default=None)
-    offset_sec: protobug.Double | None = protobug.field(4, default=None)
+    total_duration_sec: protobug.Double | None = protobug.field(3, default=None)
+    playhead_time_sec: protobug.Double | None = protobug.field(4, default=None)
     context: protobug.String | None = protobug.field(5, default=None)
     identifier: protobug.String | None = protobug.field(6, default=None)
-    unknown_int_9: protobug.Int32 | None = protobug.field(9, default=None)
+    playhead_time_at_start_sec: protobug.Double | None = protobug.field(7, default=None)
+    media_time_since_start_sec: protobug.Double | None = protobug.field(8, default=None)
+    start_sequence_number: protobug.Int32 | None = protobug.field(9, default=None)
 
 
 @protobug.message
@@ -46,4 +49,4 @@ class CuepointInfo:
 
 @protobug.message
 class CuepointList:
-    cuepoint_info: list[CuepointInfo] = protobug.field(1, default_factory=list)
+    ssap_infos: list[CuepointInfo] = protobug.field(1, default_factory=list)

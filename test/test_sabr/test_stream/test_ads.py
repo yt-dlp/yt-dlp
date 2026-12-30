@@ -20,7 +20,8 @@ from yt_dlp.extractor.youtube._proto.videostreaming import (
     SabrContext,
     Cuepoint,
     CuepointType,
-    AdCuepointConfig,
+    AdState,
+    SsapPlaybackInfo,
     SabrSeek,
     TimeRange,
 )
@@ -109,7 +110,7 @@ def generate_cuepoint_info(identifier, event, track_type, duration_ms=None, star
             type=CuepointType.AD,
             event=event,
             identifier=identifier,
-            duration_sec=float(duration_ms // 1000) if duration_ms else None),
+            total_duration_sec=float(duration_ms // 1000) if duration_ms else None),
         track_type=track_type,
         time_range=time_range,
     )
@@ -148,7 +149,7 @@ class TestLiveCuepointAds:
         def insert_cuepoints(parts, vpabr, url, request_number):
             if request_number in cuepoints:
                 for cuepoint_info in cuepoints[request_number]:
-                    payload = protobug.dumps(CuepointList(cuepoint_info=[cuepoint_info]))
+                    payload = protobug.dumps(CuepointList(ssap_infos=[cuepoint_info]))
                     parts.append(
                         UMPPart(
                             part_id=UMPPartId.CUEPOINT_LIST,
@@ -184,23 +185,23 @@ class TestLiveCuepointAds:
 
         # First request should not include cuepoint identifier
         first_request_vpabr = rh.request_history[0].vpabr
-        assert len(first_request_vpabr.ad_cuepoints) == 0
+        assert len(first_request_vpabr.ssap_playback_infos) == 0
 
         # Requests 2-5 should include the cuepoint identifier in the sabr context
         for request_number in range(2, 6):
             request_vpabr = rh.request_history[request_number].vpabr
-            assert len(request_vpabr.ad_cuepoints) == 1
-            assert isinstance(request_vpabr.ad_cuepoints[0], AdCuepointConfig)
-            assert request_vpabr.ad_cuepoints[0].cuepoint_id == identifier
-            assert request_vpabr.ad_cuepoints[0].magic_value == 11
+            assert len(request_vpabr.ssap_playback_infos) == 1
+            assert isinstance(request_vpabr.ssap_playback_infos[0], SsapPlaybackInfo)
+            assert request_vpabr.ssap_playback_infos[0].cuepoint_id == identifier
+            assert request_vpabr.ssap_playback_infos[0].state == AdState.RATECONTROL_CLIENT
 
         # Request 5 and onwards should not include the cuepoint identifier
         for request in rh.request_history[6:]:
-            assert len(request.vpabr.ad_cuepoints) == 0
+            assert len(request.vpabr.ssap_playback_infos) == 0
 
-        # Check one of the SABR State logs include acp:1 (ad cue point number)
+        # Check one of the SABR State logs includes the SSAP playback info count.
         assert any(
-            'acp:1' in call.args[0] for call in logger.debug.call_args_list
+            'ssap:1' in call.args[0] for call in logger.debug.call_args_list
             if 'SABR State' in call.args[0])
 
     @mock_time
@@ -218,7 +219,7 @@ class TestLiveCuepointAds:
 
             if request_number == 1:
                 payload = protobug.dumps(CuepointList(
-                    cuepoint_info=[generate_cuepoint_info(identifier, CuepointEvent.START, track_type=TrackType.AUDIO)]))
+                    ssap_infos=[generate_cuepoint_info(identifier, CuepointEvent.START, track_type=TrackType.AUDIO)]))
                 parts.append(
                     UMPPart(
                         part_id=UMPPartId.CUEPOINT_LIST,
@@ -258,26 +259,26 @@ class TestLiveCuepointAds:
 
         # First request should not include cuepoint identifier
         first_request_vpabr = rh.request_history[0].vpabr
-        assert len(first_request_vpabr.ad_cuepoints) == 0
+        assert len(first_request_vpabr.ssap_playback_infos) == 0
 
         # Second request should include the cuepoint identifier in the sabr context
         second_request_vpabr = rh.request_history[1].vpabr
-        assert len(second_request_vpabr.ad_cuepoints) == 1
-        assert isinstance(second_request_vpabr.ad_cuepoints[0], AdCuepointConfig)
-        assert second_request_vpabr.ad_cuepoints[0].cuepoint_id == identifier
-        assert second_request_vpabr.ad_cuepoints[0].magic_value == 11
+        assert len(second_request_vpabr.ssap_playback_infos) == 1
+        assert isinstance(second_request_vpabr.ssap_playback_infos[0], SsapPlaybackInfo)
+        assert second_request_vpabr.ssap_playback_infos[0].cuepoint_id == identifier
+        assert second_request_vpabr.ssap_playback_infos[0].state == AdState.RATECONTROL_CLIENT
 
         # Third request should be after the seek and should not include the cuepoint identifier
         third_request_vpabr = rh.request_history[2].vpabr
-        assert len(third_request_vpabr.ad_cuepoints) == 0
+        assert len(third_request_vpabr.ssap_playback_infos) == 0
         assert third_request_vpabr.client_abr_state.player_time_ms == seek_ms
 
         # All following requests should also not include the cuepoint identifier
         for request in rh.request_history[3:]:
-            assert len(request.vpabr.ad_cuepoints) == 0
+            assert len(request.vpabr.ssap_playback_infos) == 0
 
     @mock_time
-    def test_clear_old_cuepoints_after_response(self, logger, client_info):
+    def test_clear_expired_ssap_playback_infos_after_response(self, logger, client_info):
         total_segments = 10
         segment_target_duration_ms = 2000
 
@@ -295,7 +296,7 @@ class TestLiveCuepointAds:
 
             if request_number == 1:
                 payload = protobug.dumps(CuepointList(
-                    cuepoint_info=[active_cuepoint, inactive_cuepoint]))
+                    ssap_infos=[active_cuepoint, inactive_cuepoint]))
                 parts.append(
                     UMPPart(
                         part_id=UMPPartId.CUEPOINT_LIST,
@@ -324,15 +325,15 @@ class TestLiveCuepointAds:
 
         # First request should not include cuepoint identifier
         first_request_vpabr = rh.request_history[0].vpabr
-        assert len(first_request_vpabr.ad_cuepoints) == 0
+        assert len(first_request_vpabr.ssap_playback_infos) == 0
 
         # Second request should include both cuepoint identifiers in the sabr context
         second_request_vpabr = rh.request_history[1].vpabr
-        assert len(second_request_vpabr.ad_cuepoints) == 2
-        assert isinstance(second_request_vpabr.ad_cuepoints[0], AdCuepointConfig)
-        assert set(cp.cuepoint_id for cp in second_request_vpabr.ad_cuepoints) == {'active_identifier', 'inactive_identifier'}
+        assert len(second_request_vpabr.ssap_playback_infos) == 2
+        assert isinstance(second_request_vpabr.ssap_playback_infos[0], SsapPlaybackInfo)
+        assert set(cp.cuepoint_id for cp in second_request_vpabr.ssap_playback_infos) == {'active_identifier', 'inactive_identifier'}
 
         # Third request should only have the active cuepoint - inactive should have been cleared
         third_request_vpabr = rh.request_history[2].vpabr
-        assert len(third_request_vpabr.ad_cuepoints) == 1
-        assert set(cp.cuepoint_id for cp in third_request_vpabr.ad_cuepoints) == {'active_identifier'}
+        assert len(third_request_vpabr.ssap_playback_infos) == 1
+        assert set(cp.cuepoint_id for cp in third_request_vpabr.ssap_playback_infos) == {'active_identifier'}
