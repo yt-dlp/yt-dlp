@@ -57,6 +57,7 @@ JS_MAX_SAFE_INTEGER = (2**53) - 1
 MIN_SEQUENCE_NUMBER = 1
 DEFAULT_BROADCAST_TARGET_DURATION_SEC = 5
 DEFAULT_BROADCAST_TARGET_DURATION_TOLERANCE_MS = 100
+SSAP_PLAYBACK_INFO_RETENTION_PERIOD_MS = 30_000
 
 BITFIELD_AUDIO = 1
 BITFIELD_AUDIO_VIDEO = 0
@@ -853,14 +854,19 @@ class SabrProcessor:
     # endregion
     def clear_expired_ssap_playback_infos(self):
         # Sometimes the server does not send a STOP event, so clean up expired infos here.
+        # TODO: this should probably be based off media progress rather than player time.
+        #  currently this can fall apart with deep-rewind.
         for cuepoint_id, playback_info in list(self.ssap_playback_infos.items()):
             if playback_info.end_time_ms is None:
                 continue
-            if self.player_time_ms > playback_info.end_time_ms:
+            # the end_time_ms might be slightly off and if we remove too early can lead to a stall.
+            expiry_time_ms = playback_info.end_time_ms + SSAP_PLAYBACK_INFO_RETENTION_PERIOD_MS
+            if self.player_time_ms > expiry_time_ms:
                 self.ssap_playback_infos.pop(cuepoint_id, None)
                 self.logger.trace(
                     f'Removed SSAP playback info for cuepoint {cuepoint_id} because its end time '
-                    f'({playback_info.end_time_ms}ms) is less than player time {self.player_time_ms}ms')
+                    f'({playback_info.end_time_ms}ms) plus {SSAP_PLAYBACK_INFO_RETENTION_PERIOD_MS}ms retention period '
+                    f'(expiry {expiry_time_ms}ms) is less than player time {self.player_time_ms}ms')
 
 
 def build_vpabr_request(processor: SabrProcessor):

@@ -1854,9 +1854,9 @@ class TestCuepointList:
     def test_clear_expired_ssap_playback_infos(self, logger, base_args):
         processor = SabrProcessor(**base_args)
         processor.process_cuepoint_list(CuepointList(ssap_infos=[
-            # should be cleared when pt>1000
+            # should be cleared when player time exceeds 31000ms
             make_cuepoint_info(identifier='old_identifier', duration_ms=1000, start_time_ms=0),
-            # should be cleared when pt > 3000
+            # should be cleared when player time exceeds 33000ms
             make_cuepoint_info(identifier='new_identifier', duration_ms=1000, start_time_ms=2000),
             # should not be cleared automatically as no duration info
             make_cuepoint_info(identifier='no_time_identifier'),
@@ -1870,17 +1870,23 @@ class TestCuepointList:
         processor.clear_expired_ssap_playback_infos()
         assert set(processor.ssap_playback_infos) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
 
-        processor.player_time_ms = 1001
+        processor.player_time_ms = 31000
+        processor.clear_expired_ssap_playback_infos()
+        assert set(processor.ssap_playback_infos) == {'old_identifier', 'new_identifier', 'no_time_identifier'}
+
+        processor.player_time_ms = 31001
         processor.clear_expired_ssap_playback_infos()
         logger.trace.assert_called_with(
-            'Removed SSAP playback info for cuepoint old_identifier because its end time (1000ms) is less than player time 1001ms')
+            'Removed SSAP playback info for cuepoint old_identifier because its end time (1000ms) plus '
+            '30000ms retention period (expiry 31000ms) is less than player time 31001ms')
         assert set(processor.ssap_playback_infos) == {'new_identifier', 'no_time_identifier'}
 
-        processor.player_time_ms = 3001
+        processor.player_time_ms = 33001
         processor.clear_expired_ssap_playback_infos()
         assert set(processor.ssap_playback_infos) == {'no_time_identifier'}
         logger.trace.assert_called_with(
-            'Removed SSAP playback info for cuepoint new_identifier because its end time (3000ms) is less than player time 3001ms')
+            'Removed SSAP playback info for cuepoint new_identifier because its end time (3000ms) plus '
+            '30000ms retention period (expiry 33000ms) is less than player time 33001ms')
 
 
 class TestSabrSeek:

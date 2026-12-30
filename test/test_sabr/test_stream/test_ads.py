@@ -279,7 +279,7 @@ class TestLiveCuepointAds:
 
     @mock_time
     def test_clear_expired_ssap_playback_infos_after_response(self, logger, client_info):
-        total_segments = 10
+        total_segments = 20
         segment_target_duration_ms = 2000
 
         # should stick around
@@ -287,7 +287,7 @@ class TestLiveCuepointAds:
             'active_identifier', CuepointEvent.START, track_type=TrackType.AUDIO,
             start_time_ms=0, duration_ms=total_segments * segment_target_duration_ms)
 
-        # should be removed in third request
+        # should expire after its end time plus the SSAP retention period
         inactive_cuepoint = generate_cuepoint_info(
             'inactive_identifier', CuepointEvent.START, track_type=TrackType.AUDIO,
             start_time_ms=0, duration_ms=segment_target_duration_ms)
@@ -309,7 +309,7 @@ class TestLiveCuepointAds:
         profile = LiveAVProfile({
             'total_segments': total_segments,
             'segment_target_duration_ms': segment_target_duration_ms,
-            'dvr_segments': 9,
+            'dvr_segments': total_segments - 1,
             'custom_parts_function': insert_cuepoints,
         })
 
@@ -333,7 +333,12 @@ class TestLiveCuepointAds:
         assert isinstance(second_request_vpabr.ssap_playback_infos[0], SsapPlaybackInfo)
         assert set(cp.cuepoint_id for cp in second_request_vpabr.ssap_playback_infos) == {'active_identifier', 'inactive_identifier'}
 
-        # Third request should only have the active cuepoint - inactive should have been cleared
+        # The inactive cuepoint remains until its retention period elapses.
         third_request_vpabr = rh.request_history[2].vpabr
-        assert len(third_request_vpabr.ssap_playback_infos) == 1
-        assert set(cp.cuepoint_id for cp in third_request_vpabr.ssap_playback_infos) == {'active_identifier'}
+        assert set(cp.cuepoint_id for cp in third_request_vpabr.ssap_playback_infos) == {
+            'active_identifier', 'inactive_identifier'}
+
+        after_expiry_request = next(
+            request.vpabr for request in rh.request_history
+            if request.vpabr.client_abr_state.player_time_ms > 32_000)
+        assert {cp.cuepoint_id for cp in after_expiry_request.ssap_playback_infos} == {'active_identifier'}
