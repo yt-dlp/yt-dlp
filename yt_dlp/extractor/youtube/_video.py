@@ -3943,7 +3943,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     xtags = fmt_stream.get('xtags')
                     is_broken = False
                     if (
-                       (fmt_stream.get('qualityOrdinal').endswith('_SAVER')
+                       (str(fmt_stream.get('qualityOrdinal')).endswith('_SAVER')
                         or fmt_stream.get('audioQuality') == 'AUDIO_QUALITY_ULTRALOW')
                        and client_name in ('android', 'android_vr', 'ios')
                        ):
