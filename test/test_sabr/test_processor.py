@@ -161,6 +161,19 @@ def make_cuepoint_info(
         time_range=time_range)
 
 
+class TestBuildVpabrRequest:
+    def test_decodes_unpadded_base64url(self, base_args):
+        # Note: YouTube currently returns correctly padded base64url.
+        # This is just in case they ever return unpadded base64url in the future.
+        processor = SabrProcessor(**base_args, po_token='dG9rZW4')
+        processor.video_playback_ustreamer_config = 'dGVzdA'
+
+        request = build_vpabr_request(processor)
+
+        assert request.video_playback_ustreamer_config == b'test'
+        assert request.streamer_context.po_token == b'token'
+
+
 class TestSabrProcessorInitialization:
     @pytest.mark.parametrize(
         'audio_sel,video_sel,caption_sel,expected_bitfield',

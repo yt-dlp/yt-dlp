@@ -6,6 +6,7 @@ import pytest
 
 from yt_dlp.extractor.youtube._streaming.sabr.exceptions import InvalidSabrUrl
 from yt_dlp.extractor.youtube._streaming.sabr.utils import (
+    decode_base64url,
     ticks_to_ms,
     broadcast_id_from_url,
     validate_sabr_url,
@@ -162,3 +163,13 @@ class TestValidateSabrUrl:
 ])
 def test_fallback_url(url, expected):
     assert fallback_gvs_url(url) == expected
+
+
+@pytest.mark.parametrize('value, expected', [
+    ('dGVzdA', b'test'),
+    ('dG9rZW4', b'token'),
+    ('dGVzdA==', b'test'),
+    (None, None),
+])
+def test_decode_base64url(value, expected):
+    assert decode_base64url(value) == expected

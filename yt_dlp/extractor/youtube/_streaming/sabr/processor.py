@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 import dataclasses
 import io
 import math
@@ -51,7 +50,7 @@ from .part import (
     MediaSegmentInitSabrPart,
     PoTokenStatusSabrPart,
 )
-from .utils import find_consumed_range, find_consumed_range_chain, ticks_to_ms
+from .utils import decode_base64url, find_consumed_range, find_consumed_range_chain, ticks_to_ms
 
 JS_MAX_SAFE_INTEGER = (2**53) - 1
 MIN_SEQUENCE_NUMBER = 1
@@ -886,9 +885,9 @@ def build_vpabr_request(processor: SabrProcessor):
             initialized_format.format_id for initialized_format in processor.initialized_formats.values()
             if processor.is_broadcast or initialized_format.init_segment or initialized_format.previous_segment
         ],
-        video_playback_ustreamer_config=base64.urlsafe_b64decode(processor.video_playback_ustreamer_config),
+        video_playback_ustreamer_config=decode_base64url(processor.video_playback_ustreamer_config),
         streamer_context=StreamerContext(
-            po_token=base64.urlsafe_b64decode(processor.po_token) if processor.po_token is not None else None,
+            po_token=decode_base64url(processor.po_token),
             playback_cookie=processor.next_request_policy.playback_cookie if processor.next_request_policy is not None else None,
             client_info=processor.client_info,
             sabr_contexts=[

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import dataclasses
 import math
 import time
@@ -8,6 +9,13 @@ import urllib.parse
 from yt_dlp.extractor.youtube._streaming.sabr.exceptions import InvalidSabrUrl
 from yt_dlp.extractor.youtube._streaming.sabr.models import ConsumedRange
 from yt_dlp.utils import int_or_none, parse_qs, str_or_none, traverse_obj, update_url_query
+
+
+def decode_base64url(value: str | None) -> bytes | None:
+    # safely handle insufficient padding for base64url decoding
+    if value is None:
+        return None
+    return base64.urlsafe_b64decode(value + '=' * (-len(value) % 4))
 
 
 def get_cr_chain(start_consumed_range: ConsumedRange | None, consumed_ranges: list[ConsumedRange]) -> list[ConsumedRange]:
