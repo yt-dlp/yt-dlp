@@ -23,9 +23,10 @@ import time
 import tokenize
 import traceback
 import unicodedata
+import urllib.parse
+import urllib.request
 
 from .cache import Cache
-from .compat import urllib  # isort: split
 from .compat import urllib_req_to_req
 from .cookies import CookieLoadError, LenientSimpleCookie, load_cookies
 from .downloader import FFmpegFD, get_suitable_downloader, shorten_protocol_name
@@ -121,7 +122,6 @@ from .utils import (
     deprecation_warning,
     determine_ext,
     determine_protocol,
-    encode_compat_str,
     escapeHTML,
     expand_path,
     extract_basic_auth,
@@ -140,7 +140,6 @@ from .utils import (
     locked_file,
     make_archive_id,
     make_parent_dirs,
-    number_of_digits,
     orderedSet,
     orderedSet_from_options,
     parse_filesize,
@@ -170,7 +169,12 @@ from .utils import (
     write_json_file,
     write_string,
 )
-from .utils._utils import _UnsafeExtensionError, _YDLLogger, _ProgressState
+from .utils._utils import (
+    _UnsafeExtensionError,
+    _YDLLogger,
+    _ProgressState,
+    _desktop_entry_localestring,
+)
 from .utils.networking import (
     HTTPHeaderDict,
     clean_headers,
@@ -480,7 +484,7 @@ class YoutubeDL:
                        geo_bypass_country
     external_downloader: A dictionary of protocol keys and the executable of the
                        external downloader to use for it. The allowed protocols
-                       are default|http|ftp|m3u8|dash|rtsp|rtmp|mms.
+                       are default|http|ftp|m3u8|dash|rtmp.
                        Set the value to 'native' to use the native downloader
     compat_opts:       Compatibility options. See "Differences in default behavior".
                        The following options do not work when used through the API:
@@ -592,27 +596,27 @@ class YoutubeDL:
     no_overwrites:     Same as `overwrites=False`
     """
 
-    _NUMERIC_FIELDS = {
-        'width', 'height', 'asr', 'audio_channels', 'fps',
-        'tbr', 'abr', 'vbr', 'filesize', 'filesize_approx',
-        'timestamp', 'release_timestamp', 'available_at',
-        'duration', 'view_count', 'like_count', 'dislike_count', 'repost_count', 'save_count',
-        'average_rating', 'comment_count', 'age_limit',
-        'start_time', 'end_time',
-        'chapter_number', 'season_number', 'episode_number',
-        'track_number', 'disc_number', 'release_year',
+    _numeric_format_fields = {
+        'manifest_stream_number', 'width', 'height', 'aspect_ratio', 'tbr', 'abr',
+        'asr', 'audio_channels', 'vbr', 'fps', 'filesize', 'filesize_approx',
+        'preference', 'language_preference', 'quality', 'source_preference',
+        'stretched_ratio', 'available_at', 'rows', 'columns',
     }
-
+    # NB: Keep in sync with the docstring of yt_dlp.extractor.common.InfoExtractor
     _format_fields = {
-        # NB: Keep in sync with the docstring of extractor/common.py
-        'url', 'manifest_url', 'manifest_stream_number', 'ext', 'format', 'format_id', 'format_note', 'available_at',
-        'width', 'height', 'aspect_ratio', 'resolution', 'dynamic_range', 'tbr', 'abr', 'acodec', 'asr', 'audio_channels',
-        'vbr', 'fps', 'vcodec', 'container', 'filesize', 'filesize_approx', 'rows', 'columns', 'hls_media_playlist_data',
-        'player_url', 'protocol', 'fragment_base_url', 'fragments', 'is_from_start', 'is_dash_periods', 'request_data',
-        'preference', 'language', 'language_preference', 'quality', 'source_preference', 'cookies',
-        'http_headers', 'stretched_ratio', 'no_resume', 'has_drm', 'extra_param_to_segment_url', 'extra_param_to_key_url',
-        'hls_aes', 'downloader_options', 'impersonate', 'page_url', 'app', 'play_path', 'tc_url', 'flash_version',
+        *_numeric_format_fields,
+        'url', 'request_data', 'manifest_url', 'ext',
+        'format', 'format_id', 'format_note', 'resolution',
+        'dynamic_range', 'acodec', 'vcodec', 'container', 'protocol',
+        'fragment_base_url', 'fragments', 'hls_media_playlist_data',
+        'is_from_start', 'language', 'http_headers', 'no_resume', 'has_drm',
+        'extra_param_to_segment_url', 'extra_param_to_key_url', 'hls_aes',
+        'impersonate', 'downloader_options', 'is_dash_periods',
+        # RTMP only:
+        'player_url', 'page_url', 'app', 'play_path', 'tc_url', 'flash_version',
         'rtmp_live', 'rtmp_conn', 'rtmp_protocol', 'rtmp_real_time',
+        # Not documented in yt_dlp.extractor.common.InfoExtractor:
+        'cookies',
     }
     _deprecated_multivalue_fields = {
         'album_artist': 'album_artists',
@@ -625,6 +629,16 @@ class YoutubeDL:
         'audio': set(MEDIA_EXTENSIONS.common_audio),
         'video': {*MEDIA_EXTENSIONS.common_video, '3gp'},
         'storyboards': set(MEDIA_EXTENSIONS.storyboards),
+    }
+
+    _NUMERIC_FIELDS = {
+        *_numeric_format_fields,
+        'timestamp', 'release_timestamp', 'modified_timestamp',
+        'duration', 'view_count', 'like_count', 'dislike_count', 'repost_count', 'save_count',
+        'average_rating', 'comment_count', 'age_limit', 'channel_follower_count',
+        'start_time', 'end_time', 'section_start', 'section_end',
+        'chapter_number', 'season_number', 'episode_number',
+        'track_number', 'disc_number', 'release_year',
     }
 
     def __init__(self, params=None, auto_init=True):
@@ -668,7 +682,6 @@ class YoutubeDL:
         except Exception as e:
             self.write_debug(f'Failed to enable VT mode: {e}')
 
-        # hehe "immutable" namespace
         self._out_files.console = next(filter(supports_terminal_sequences, (sys.stderr, sys.stdout)), None)
 
         if self.params.get('no_color'):
@@ -807,6 +820,7 @@ class YoutubeDL:
                 'Set the LC_ALL environment variable to fix this.')
             self.params['restrictfilenames'] = True
 
+        # Note: this must be after params['compat_opts'] is ensured and restrictfilenames is forced
         self._parse_outtmpl()
 
         # Creating format selector here allows us to catch syntax errors before the extraction
@@ -1077,13 +1091,13 @@ class YoutubeDL:
         """
         if message is not None:
             self.to_stderr(message)
+        error = sys.exception()
         if self.params.get('verbose'):
             if tb is None:
-                if sys.exc_info()[0]:  # if .trouble has been called from an except block
-                    tb = ''
-                    if hasattr(sys.exc_info()[1], 'exc_info') and sys.exc_info()[1].exc_info[0]:
-                        tb += ''.join(traceback.format_exception(*sys.exc_info()[1].exc_info))
-                    tb += encode_compat_str(traceback.format_exc())
+                if error is not None:  # if .trouble has been called from an except block
+                    exc_info = getattr(error, 'exc_info', None)
+                    tb = ''.join(traceback.format_exception(*exc_info)) if exc_info and exc_info[0] else ''
+                    tb += ''.join(traceback.format_exception(error))
                 else:
                     tb_data = traceback.format_list(traceback.extract_stack())
                     tb = ''.join(tb_data)
@@ -1092,11 +1106,8 @@ class YoutubeDL:
         if not is_error:
             return
         if not self.params.get('ignoreerrors'):
-            if sys.exc_info()[0] and hasattr(sys.exc_info()[1], 'exc_info') and sys.exc_info()[1].exc_info[0]:
-                exc_info = sys.exc_info()[1].exc_info
-            else:
-                exc_info = sys.exc_info()
-            raise DownloadError(message, exc_info)
+            exc_info = getattr(error, 'exc_info', None)
+            raise DownloadError(message, exc_info if exc_info and exc_info[0] else sys.exc_info())
         self._download_retcode = 1
 
     Styles = Namespace(
@@ -1138,9 +1149,10 @@ class YoutubeDL:
         """
         if self.params.get('logger') is not None:
             self.params['logger'].warning(message)
+        elif self.params.get('no_warnings'):
+            if self.params.get('verbose'):
+                self.to_stderr(f'[debug] WARNING: {message}', only_once=only_once)
         else:
-            if self.params.get('no_warnings'):
-                return
             self.to_stderr(f'{self._format_err("WARNING:", self.Styles.WARNING)} {message}', only_once)
 
     def deprecation_warning(self, message, *, stacklevel=0):
@@ -1193,19 +1205,41 @@ class YoutubeDL:
         else:
             self.report_warning(msg)
 
-    def parse_outtmpl(self):
-        self.deprecation_warning('"YoutubeDL.parse_outtmpl" is deprecated and may be removed in a future version')
-        self._parse_outtmpl()
-        return self.params['outtmpl']
-
     def _parse_outtmpl(self):
+        outtmpl = self.params.setdefault('outtmpl', {})
+        if not isinstance(outtmpl, dict):
+            self.params['outtmpl'] = outtmpl = {'default': outtmpl}
+
+        for type_, template in outtmpl.items():
+            # Silence deprecation warning if user passed the future compat opt
+            if 'allow-unsafe-outtmpl-without-ext' in self.params['compat_opts']:
+                break
+            # Preserve intended behavior of `-o "thumbnail:"`, etc
+            if not template:
+                continue
+            # Support -o -
+            if type_ == 'default' and template == '-':
+                continue
+            # We can skip this one since a file extension is always forced for infojson, etc
+            if OUTTMPL_TYPES.get(type_) is not None:
+                continue
+            # Is it a properly written output template?
+            if template.endswith(tuple(f'.%(ext){c}' for c in ('s', 'S', '#S', 'q', '#q'))):
+                continue
+            # Finally, for backwards compat check if the template ends w/ an allowed hardcoded ext
+            _, sep, hardcoded_ext = template.rpartition('.')
+            if not sep or hardcoded_ext not in _UnsafeExtensionError.ALLOWED_EXTENSIONS:
+                type_desc = 'general' if type_ == 'default' else f'non-empty {type_}'
+                self.deprecated_feature(
+                    f'Usage of a {type_desc} output template that does not end with .%(ext)s is '
+                    'not supported because it will bypass important security checks and lead to '
+                    'inconsistent behavior. In future versions, .%(ext)s may be automatically '
+                    'suffixed to any such output template where it is missing')
+
         sanitize = IDENTITY
         if self.params.get('restrictfilenames'):  # Remove spaces in the default template
             sanitize = lambda x: x.replace(' - ', ' ').replace(' ', '-')
 
-        outtmpl = self.params.setdefault('outtmpl', {})
-        if not isinstance(outtmpl, dict):
-            self.params['outtmpl'] = outtmpl = {'default': outtmpl}
         outtmpl.update({k: sanitize(v) for k, v in DEFAULT_OUTTMPL.items() if outtmpl.get(k) is None})
 
     def get_output_path(self, dir_type='', filename=None):
@@ -1280,8 +1314,8 @@ class YoutubeDL:
         # For fields playlist_index, playlist_autonumber and autonumber convert all occurrences
         # of %(field)s to %(field)0Nd for backward compatibility
         field_size_compat_map = {
-            'playlist_index': number_of_digits(info_dict.get('__last_playlist_index') or 0),
-            'playlist_autonumber': number_of_digits(info_dict.get('n_entries') or 0),
+            'playlist_index': len(str(info_dict.get('__last_playlist_index') or 0)),
+            'playlist_autonumber': len(str(info_dict.get('n_entries') or 0)),
             'autonumber': self.params.get('autonumber_size') or 5,
         }
 
@@ -1744,7 +1778,7 @@ class YoutubeDL:
                     self.report_error(str(e), e.format_traceback())
                 except Exception as e:
                     if self.params.get('ignoreerrors'):
-                        self.report_error(str(e), tb=encode_compat_str(traceback.format_exc()))
+                        self.report_error(str(e), tb=traceback.format_exc())
                     else:
                         raise
                 break
@@ -2000,7 +2034,7 @@ class YoutubeDL:
             if webpage_url and webpage_url in self._playlist_urls:
                 self.to_screen(
                     '[download] Skipping already downloaded playlist: {}'.format(
-                        ie_result.get('title')) or ie_result.get('id'))
+                        ie_result.get('title') or ie_result.get('id')))
                 return
 
             self._playlist_level += 1
@@ -2213,7 +2247,7 @@ class YoutubeDL:
             (?P<value>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)\s*
             '''.format('|'.join(map(re.escape, OPERATORS.keys()))))
         m = operator_rex.fullmatch(filter_spec)
-        if m:
+        if m and m.group('key') in self._NUMERIC_FIELDS:
             try:
                 comparison_value = float(m.group('value'))
             except ValueError:
@@ -2226,7 +2260,7 @@ class YoutubeDL:
                             m.group('value'), filter_spec))
             op = OPERATORS[m.group('op')]
 
-        if not m:
+        else:
             STR_OPERATORS = {
                 '=': operator.eq,
                 '^=': lambda attr, value: attr.startswith(value),
@@ -2393,8 +2427,7 @@ class YoutubeDL:
             selectors = []
             current_selector = None
             for type_, string_, start, _, _ in tokens:
-                # ENCODING is only defined in Python 3.x
-                if type_ == getattr(tokenize, 'ENCODING', None):
+                if type_ == tokenize.ENCODING:
                     continue
                 elif type_ in [tokenize.NAME, tokenize.NUMBER]:
                     current_selector = FormatSelector(SINGLE, string_, [])
@@ -3405,10 +3438,13 @@ class YoutubeDL:
 
         # Write internet shortcut files
         def _write_link_file(link_type):
+            # iri_to_uri converts to ascii, percent-escapes unsafe characters & validates scheme
+            # See https://github.com/yt-dlp/yt-dlp/security/advisories/GHSA-6v4j-43gg-vj32
             url = try_get(info_dict['webpage_url'], iri_to_uri)
             if not url:
                 self.report_warning(
-                    f'Cannot write internet shortcut file because the actual URL of "{info_dict["webpage_url"]}" is unknown')
+                    f'Cannot write internet shortcut file because the actual URL '
+                    f'of "{info_dict["webpage_url"]}" is unknown or disallowed')
                 return True
             linkfn = replace_extension(
                 self.prepare_filename(info_dict, 'link'), link_type,
@@ -3424,7 +3460,8 @@ class YoutubeDL:
                           newline='\r\n' if link_type == 'url' else '\n') as linkfile:
                     template_vars = {'url': url}
                     if link_type == 'desktop':
-                        template_vars['filename'] = linkfn[:-(len(link_type) + 1)]
+                        # See https://github.com/yt-dlp/yt-dlp/security/advisories/GHSA-6v4j-43gg-vj32
+                        template_vars['filename'] = _desktop_entry_localestring(linkfn[:-(len(link_type) + 1)])
                     linkfile.write(LINK_TEMPLATES[link_type] % template_vars)
             except OSError:
                 self.report_error(f'Cannot write internet shortcut {linkfn}')

@@ -511,7 +511,9 @@ def create_parser():
     general.add_option(
         '--live-from-start',
         action='store_true', dest='live_from_start',
-        help='Download livestreams from the start. Currently experimental and only supported for YouTube, Twitch, and TVer')
+        help=(
+            'Download livestreams from the start. Currently experimental and '
+            'only supported for YouTube, Twitch, TVer, mellow-fan, and WhoWatch'))
     general.add_option(
         '--no-live-from-start',
         action='store_false', dest='live_from_start',
@@ -568,10 +570,10 @@ def create_parser():
                 'embed-metadata', 'seperate-video-versions', 'no-clean-infojson', 'no-keep-subs', 'no-certifi',
                 'no-youtube-channel-redirect', 'no-youtube-unavailable-videos', 'no-youtube-prefer-utc-upload-date',
                 'prefer-legacy-http-handler', 'manifest-filesize-approx', 'allow-unsafe-ext', 'prefer-vp9-sort', 'mtime-by-default',
-                'allow-unsafe-exec-expansion',
+                'allow-unsafe-exec-expansion', 'allow-unsafe-outtmpl-without-ext',
             }, 'aliases': {
-                'youtube-dl': ['all', '-multistreams', '-playlist-match-filter', '-manifest-filesize-approx', '-allow-unsafe-ext', '-prefer-vp9-sort', '-allow-unsafe-exec-expansion'],
-                'youtube-dlc': ['all', '-no-youtube-channel-redirect', '-no-live-chat', '-playlist-match-filter', '-manifest-filesize-approx', '-allow-unsafe-ext', '-prefer-vp9-sort', '-allow-unsafe-exec-expansion'],
+                'youtube-dl': ['all', '-multistreams', '-playlist-match-filter', '-manifest-filesize-approx', '-allow-unsafe-ext', '-prefer-vp9-sort', '-allow-unsafe-exec-expansion', '-allow-unsafe-outtmpl-without-ext'],
+                'youtube-dlc': ['all', '-no-youtube-channel-redirect', '-no-live-chat', '-playlist-match-filter', '-manifest-filesize-approx', '-allow-unsafe-ext', '-prefer-vp9-sort', '-allow-unsafe-exec-expansion', '-allow-unsafe-outtmpl-without-ext'],
                 '2021': ['2022', 'no-certifi', 'filename-sanitization'],
                 '2022': ['2023', 'no-external-downloader-progress', 'playlist-match-filter', 'prefer-legacy-http-handler', 'manifest-filesize-approx'],
                 '2023': ['2024', 'prefer-vp9-sort'],
@@ -1139,12 +1141,12 @@ def create_parser():
         dest='external_downloader', metavar='[PROTO:]NAME', default={}, type='str',
         action='callback', callback=_dict_from_options_callback,
         callback_kwargs={
-            'allowed_keys': 'http|ftp|m3u8|dash|rtsp|rtmp|mms',
+            'allowed_keys': 'http|ftp|m3u8|dash|rtmp',
             'default_key': 'default',
             'process': str.strip,
         }, help=(
             'Name or path of the external downloader to use (optionally) prefixed by '
-            'the protocols (http, ftp, m3u8, dash, rstp, rtmp, mms) to use it for. '
+            'the protocols (http, ftp, m3u8, dash, rtmp) to use it for. '
             f'Currently supports native, {", ".join(sorted(list_external_downloaders()))}. '
             'You can use this option multiple times to set different downloaders for different protocols. '
             'E.g. --downloader aria2c --downloader "dash,m3u8:native" will use '
