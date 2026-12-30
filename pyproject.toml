@@ -72,20 +72,20 @@ pin = [
     "brotlicffi==1.2.1.0 ; implementation_name != 'cpython'",
     "certifi==2026.11.20",
     "charset-normalizer==3.5.3",
-    "idna==3.21",
+    "idna==3.22",
     "mutagen==1.48.1",
     "protobug==1.0.0",
     "pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'",
     "pycryptodomex==3.24.2",
     "requests==2.34.2",
-    "urllib3==2.8.0",
+    "urllib3==2.8.1",
     "websockets==17.4",
     "yt-dlp-ejs==0.9.0",
 ]
 pin-curl-cffi = [
     "certifi==2026.11.20 ; implementation_name == 'cpython'",
     "cffi==2.1.1 ; implementation_name == 'cpython'",
-    "curl-cffi==0.17.0 ; implementation_name == 'cpython'",
+    "curl-cffi==0.17.1 ; implementation_name == 'cpython'",
     "pycparser==3.12 ; implementation_name == 'cpython'",
 ]
 pin-secretstorage = [
@@ -96,7 +96,7 @@ pin-secretstorage = [
     "secretstorage==3.5.0",
 ]
 pin-deno = [
-    "deno==2.9.8",
+    "deno==2.9.10",
 ]
 
 [dependency-groups]
@@ -250,6 +250,7 @@ python = [
 exclude-newer = "7 days"
 
 [tool.uv.exclude-newer-package]
+deno = false
 pip = false
 protobug = false
 pyinstaller = false
@@ -394,6 +395,7 @@ banned-from = [
 "yt_dlp.compat.compat_urllib_parse_urlparse".msg = "Use `urllib.parse.urlparse` instead."
 "yt_dlp.compat.compat_shlex_quote".msg = "Use `yt_dlp.utils.shell_quote` instead."
 "yt_dlp.compat.compat_etree_fromstring".msg = "Use `xml.etree.ElementTree.fromstring` instead."
+"yt_dlp.utils.encode_compat_str".msg = "Consider using `bytes.decode(encoding, errors)`."
 "yt_dlp.utils.error_to_compat_str".msg = "Use `str` instead."
 "yt_dlp.utils.bytes_to_intlist".msg = "Use `list` instead."
 "yt_dlp.utils.bytes_to_long".msg = "Use `int.from_bytes(..., 'big')` instead."

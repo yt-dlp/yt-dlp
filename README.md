@@ -1475,6 +1475,8 @@ The current default template is `%(title)s [%(id)s].%(ext)s`.
 
 In some cases, you don't want special characters such as 中, spaces, or &, such as when transferring the downloaded filename to a Windows system or the filename through an 8bit-unsafe channel. In these cases, add the `--restrict-filenames` flag to get a shorter title.
 
+**Deprecation warning**: Usage of a non-empty template that does not end with `.%(ext)s` is not supported for the general output template as well as the `chapter`, `subtitle`, `thumbnail`, `link`, `pl_video`, and `pl_thumbnail` output templates. (The only exception is usage of `-` in the general output template for stdout.) This is because an output template that doesn't end in `.%(ext)s` will bypass important security checks and lead to inconsistent behavior. In future versions, `.%(ext)s` may be automatically suffixed to any such output template where it is missing. To silence the deprecation warning, you can use `--compat-options allow-unsafe-outtmpl-without-ext`
+
 #### Output template examples
 
 ```bash
@@ -1860,7 +1862,11 @@ Some extractors accept additional arguments which can be passed using `--extract
 
 Note: In CLI, `ARG` can use `-` instead of `_`; e.g. `youtube:player-client"` becomes `youtube:player_client"`
 
-The following extractors use this feature:
+There is an option supported by all extractors that can be used on a per-extractor basis:
+
+* `use_phantomjs`: Opt in to using PhantomJS if the given extractor requires it. One of `true` or `false`. An empty value (e.g. `--extractor-args "douyutv:use_phantomjs"`) is the same as `true`. The default is `false` due to security concerns about PhantomJS, which is unmaintained
+
+The following extractors support their own specific options:
 
 #### youtube
 * `lang`: Prefer translated metadata (`title`, `description` etc) of this language code (case-sensitive). By default, the video primary language metadata is preferred, with a fallback to `en` translated. See [youtube/_base.py](https://github.com/yt-dlp/yt-dlp/blob/415b4c9f955b1a0391204bd24a7132590e7b3bdb/yt_dlp/extractor/youtube/_base.py#L402-L409) for the list of supported content language codes
@@ -2355,8 +2361,8 @@ Some of yt-dlp's default options are different from that of youtube-dl and youtu
 For convenience, there are some compat option aliases available to use:
 
 * `--compat-options all`: Use all compat options (**Do NOT use this!**)
-* `--compat-options youtube-dl`: Same as `--compat-options all,-multistreams,-playlist-match-filter,-manifest-filesize-approx,-allow-unsafe-ext,-prefer-vp9-sort,-allow-unsafe-exec-expansion`
-* `--compat-options youtube-dlc`: Same as `--compat-options all,-no-live-chat,-no-youtube-channel-redirect,-playlist-match-filter,-manifest-filesize-approx,-allow-unsafe-ext,-prefer-vp9-sort,-allow-unsafe-exec-expansion`
+* `--compat-options youtube-dl`: Same as `--compat-options all,-multistreams,-playlist-match-filter,-manifest-filesize-approx,-allow-unsafe-ext,-prefer-vp9-sort,-allow-unsafe-exec-expansion,-allow-unsafe-outtmpl-without-ext`
+* `--compat-options youtube-dlc`: Same as `--compat-options all,-no-live-chat,-no-youtube-channel-redirect,-playlist-match-filter,-manifest-filesize-approx,-allow-unsafe-ext,-prefer-vp9-sort,-allow-unsafe-exec-expansion,-allow-unsafe-outtmpl-without-ext`
 * `--compat-options 2021`: Same as `--compat-options 2022,no-certifi,filename-sanitization`
 * `--compat-options 2022`: Same as `--compat-options 2023,playlist-match-filter,no-external-downloader-progress,prefer-legacy-http-handler,manifest-filesize-approx`
 * `--compat-options 2023`: Same as `--compat-options 2024,prefer-vp9-sort`

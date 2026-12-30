@@ -165,6 +165,28 @@ def _get_binary_name():
 
 
 def _get_system_deprecation():
+    # Temporary until 2027.05.XX
+    MANYLINUX_2_28 = ((2, 28), '18236')
+    variant = detect_variant()
+    if deprecation_info := {
+        'linux_exe': MANYLINUX_2_28,
+        'linux_dir': MANYLINUX_2_28,
+        'linux_aarch64_exe': MANYLINUX_2_28,
+        'linux_aarch64_dir': MANYLINUX_2_28,
+        'linux_armv7l_dir': ((2, 35), '18237'),
+    }.get(variant):
+        min_glibc, issue = deprecation_info
+        try:
+            sys_glibc = version_tuple(platform.libc_ver()[1])
+        except (AttributeError, IndexError, OSError, TypeError, ValueError):
+            sys_glibc = ()
+        if sys_glibc < min_glibc:
+            return (
+                f'The minimum required version of system glibc for the {variant} release binary '
+                f'will be raised to {".".join(map(str, min_glibc))} starting May 2027. '
+                f'Your system glibc is version {".".join(map(str, sys_glibc)) or "unknown"}. '
+                f'See  https://github.com/yt-dlp/yt-dlp/issues/{issue}  for details')
+
     MIN_SUPPORTED, MIN_RECOMMENDED = (3, 11), (3, 11)
 
     if sys.version_info > MIN_RECOMMENDED:
