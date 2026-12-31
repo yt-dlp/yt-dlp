@@ -139,6 +139,25 @@ class TestFormatIOBackend:
         dst.remove()
         src.remove()
 
+    def test_read_into_uses_destination_write_buffer(self, fd, filename, backend_cls, monkeypatch):
+        src = backend_cls(fd, filename + '.src', buffer=1)
+        dst = backend_cls(fd, filename + '.dst', buffer=2)
+
+        src.initialize_writer()
+        src.close()
+        src.initialize_reader()
+        dst.initialize_writer()
+
+        copyfileobj = MagicMock()
+        monkeypatch.setattr('yt_dlp.downloader.sabr._io.shutil.copyfileobj', copyfileobj)
+        src.read_into(dst)
+
+        copyfileobj.assert_called_once_with(src.reader, dst.writer, length=dst.write_buffer)
+        dst.close()
+        src.close()
+        dst.remove()
+        src.remove()
+
     def test_read_into_wrong_initialization(self, fd, filename, backend_cls):
         src = backend_cls(fd, filename + '.src')
         dst = backend_cls(fd, filename + '.dst')

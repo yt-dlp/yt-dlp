@@ -101,7 +101,7 @@ class FormatIOBackend(abc.ABC):
             raise ValueError('Destination backend writer not initialized')
         if not self.reader:
             raise ValueError('Backend reader not initialized')
-        shutil.copyfileobj(self.reader, backend.writer, length=self.write_buffer)
+        shutil.copyfileobj(self.reader, backend.writer, length=backend.write_buffer)
         backend.writer.flush()
 
 
