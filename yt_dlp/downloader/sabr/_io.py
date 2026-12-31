@@ -7,6 +7,9 @@ import typing
 
 
 class FormatIOBackend(abc.ABC):
+    MODE_READ = 'read'
+    MODE_WRITE = 'write'
+
     def __init__(self, fd, filename, buffer=1024 * 1024):
         self.fd = fd
         self.filename = filename
@@ -20,13 +23,13 @@ class FormatIOBackend(abc.ABC):
 
     @property
     def writer(self):
-        if self._fp is None or self._fp_mode != 'write':
+        if self._fp is None or self._fp_mode != self.MODE_WRITE:
             return None
         return self._fp
 
     @property
     def reader(self):
-        if self._fp is None or self._fp_mode != 'read':
+        if self._fp is None or self._fp_mode != self.MODE_READ:
             return None
         return self._fp
 
@@ -35,7 +38,7 @@ class FormatIOBackend(abc.ABC):
             raise ValueError('Backend already initialized')
 
         self._fp = self._create_writer(resume)
-        self._fp_mode = 'write'
+        self._fp_mode = self.MODE_WRITE
 
     @abc.abstractmethod
     def _create_writer(self, resume=False) -> typing.IO:
@@ -45,7 +48,7 @@ class FormatIOBackend(abc.ABC):
         if self._fp is not None:
             raise ValueError('Backend already initialized')
         self._fp = self._create_reader()
-        self._fp_mode = 'read'
+        self._fp_mode = self.MODE_READ
 
     @abc.abstractmethod
     def _create_reader(self) -> typing.IO:
