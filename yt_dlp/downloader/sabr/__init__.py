@@ -11,4 +11,4 @@ if not protobug:
                 'A supported version of protobug is required to be installed to download SABR formats')
 
 else:
-    from ._fd import SabrFD  # noqa: F401
+    from ._fd import SabrFD as SabrFD
