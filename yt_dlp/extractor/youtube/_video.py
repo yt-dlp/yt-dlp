@@ -3875,8 +3875,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                         only_once=True)
                     return
 
-                # TODO: enable this gate upon merge
-                if False and 'sabr_live' not in self._configuration_arg('formats') and live_status in ('is_live', 'post_live'):
+                if 'sabr_live' not in self._configuration_arg('formats') and live_status in ('is_live', 'post_live'):
                     return
 
                 # web_creator client sometimes serves the url on c.youtube.com - SABR downloader only support googlevideo.com.
