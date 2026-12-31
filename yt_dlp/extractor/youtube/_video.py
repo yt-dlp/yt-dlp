@@ -3789,7 +3789,10 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                         sc = urllib.parse.parse_qs(fmt_stream.get('signatureCipher'))
                         fmt_url = traverse_obj(sc, ('url', 0, {url_or_none}))
                         encrypted_sig = traverse_obj(sc, ('s', 0))
-                        continue
+                        # No fmt_url here means either that we need to solve sig or that the PR is SABR-only.
+                        # Skip if we don't have a signatureCipher or if we're already skipping JS
+                        if not all((sc, fmt_url, skip_player_js or player_url, encrypted_sig)):
+                            continue
 
                     fmt = process_format_stream(
                         fmt_stream, proto, missing_pot=require_po_token and not po_token,
