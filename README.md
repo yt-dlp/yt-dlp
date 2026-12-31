@@ -1887,7 +1887,7 @@ The following extractors use this feature:
 * `jsc_trace`: Enable debug logging for JS Challenge fetching. Either `true` or `false` (default)
 * `use_ad_playback_context`: Skip preroll ads to eliminate the mandatory wait period before download. Do NOT use this when passing premium account cookies to yt-dlp, as it will result in a loss of premium formats. Only effective with the `mweb` and `web_music` player clients. Either `true` or `false` (default)
 * `album_art_size`: Limit the album art thumbnail height (in pixels) on YouTube Music videos, e.g. `720`. Set to `0` (default) for the maximum size available
-* `album_art_quality`: Set the JPEG quality percentage of the YouTube Music album art thumbnail, e.g. from `0` (default) to `100`. This will have no effect if the returned image is a PNG.
+* `album_art_quality`: Set the JPEG quality percentage of the YouTube Music album art thumbnail, e.g. from `0` to `100` (default). This will have no effect if the returned image is a PNG.
 
 #### youtube-ejs
 * `jitless`: Run supported Javascript engines in JIT-less mode. Supported runtimes are `deno`, `node` and `bun`. Provides better security at the cost of performance/speed. Do note that `node` and `bun` are still considered insecure. Either `true` or `false` (default)
