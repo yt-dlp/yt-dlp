@@ -3789,6 +3789,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                         sc = urllib.parse.parse_qs(fmt_stream.get('signatureCipher'))
                         fmt_url = traverse_obj(sc, ('url', 0, {url_or_none}))
                         encrypted_sig = traverse_obj(sc, ('s', 0))
+                        continue
 
                     fmt = process_format_stream(
                         fmt_stream, proto, missing_pot=require_po_token and not po_token,
