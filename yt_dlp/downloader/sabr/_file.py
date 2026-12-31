@@ -50,7 +50,7 @@ class SegmentFile:
         self.segment: Segment = segment
         self.current_length = 0
 
-        memory_file_limit = memory_file_limit if memory_file_limit is not None else DEFAULT_SEGMENT_MEMORY_FILE_LIMIT
+        memory_file_limit = max(0, memory_file_limit) if memory_file_limit is not None else DEFAULT_SEGMENT_MEMORY_FILE_LIMIT
 
         filename = format_filename + f'.sg{segment.segment_id}.part'
         # Store the segment in memory if it is small enough

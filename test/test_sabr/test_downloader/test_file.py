@@ -868,6 +868,12 @@ class TestSegmentFile:
         assert isinstance(segment_file.file, DiskFormatIOBackend)
         segment_file.remove()
 
+    def test_segment_memory_file_limit_negative(self, fd, filename, init_segment):
+        segment_file = SegmentFile(
+            fd, format_filename=filename, segment=init_segment, memory_file_limit=-1)
+        assert isinstance(segment_file.file, DiskFormatIOBackend)
+        segment_file.remove()
+
     def test_remove_existing_segment_file(self, fd, filename, init_segment):
         segment_file = SegmentFile(fd, format_filename=filename, segment=init_segment, memory_file_limit=1)
         assert isinstance(segment_file.file, DiskFormatIOBackend)
