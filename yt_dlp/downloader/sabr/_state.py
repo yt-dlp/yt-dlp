@@ -57,7 +57,9 @@ class SabrStateFile:
 
     def update(self, sabr_document):
         # Attempt to write progress document somewhat atomically to avoid corruption
-        with tempfile.NamedTemporaryFile('wb', delete=False, dir=os.path.dirname(self.filename)) as tf:
+        with tempfile.NamedTemporaryFile(
+            'wb', delete=False, dir=os.path.dirname(self.filename),
+                prefix=f'{os.path.basename(self.filename)}.') as tf:
             tf.write(self._serialize(sabr_document))
             tf.flush()
             os.fsync(tf.fileno())

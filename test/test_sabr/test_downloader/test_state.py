@@ -1,5 +1,6 @@
 import errno
 import os
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -45,8 +46,18 @@ def sabr_state():
 
 
 class TestSabrStateFile:
-    def test_update(self, fd, filename, sabr_state):
+    def test_update(self, fd, filename, sabr_state, monkeypatch):
         state_file = SabrStateFile(filename, fd)
+        temporary_files = []
+        named_temporary_file = tempfile.NamedTemporaryFile
+
+        def track_temporary_file(*args, **kwargs):
+            tf = named_temporary_file(*args, **kwargs)
+            temporary_files.append(tf.name)
+            return tf
+
+        monkeypatch.setattr(
+            'yt_dlp.downloader.sabr._state.tempfile.NamedTemporaryFile', track_temporary_file)
 
         assert state_file.filename == filename + '.state'
         assert state_file.exists is False
@@ -54,6 +65,7 @@ class TestSabrStateFile:
 
         state_file.update(sabr_state)
 
+        assert Path(temporary_files[0]).name.startswith(f'{Path(state_file.filename).name}.')
         assert state_file.exists is True
         assert Path(state_file.filename).exists() is True
         assert state_file.retrieve() == sabr_state
