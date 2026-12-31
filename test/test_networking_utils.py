@@ -27,7 +27,11 @@ from yt_dlp.networking.exceptions import (
     IncompleteRead,
 )
 from yt_dlp.socks import ProxyType
-from yt_dlp.utils.networking import HTTPHeaderDict, select_proxy
+from yt_dlp.utils.networking import (
+    HTTPHeaderDict,
+    _should_strip_sensitive_headers,
+    select_proxy,
+)
 
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -63,13 +67,13 @@ class TestNetworkingUtils:
             'username': 'user',
             'password': '',
         }),
-        ('socks4://u%40ser:pa%20ss@127.0.0.1:1080', {
+        ('socks4://u%40ser+name:pa%20ss+word@127.0.0.1:1080', {
             'proxytype': ProxyType.SOCKS4,
             'addr': '127.0.0.1',
             'port': 1080,
             'rdns': False,
-            'username': 'u@ser',
-            'password': 'pa ss',
+            'username': 'u@ser+name',
+            'password': 'pa ss+word',
         }),
         ('socks4a://:pa%20ss@127.0.0.1', {
             'proxytype': ProxyType.SOCKS4A,
@@ -130,6 +134,30 @@ class TestNetworkingUtils:
         headers = HTTPHeaderDict(headers)
         add_accept_encoding_header(headers, supported_encodings)
         assert headers == HTTPHeaderDict(expected)
+
+    @pytest.mark.parametrize('old_url,new_url', [
+        ('https://example.com/', 'https://github.com/'),
+        ('https://example.com/', 'https://www.example.com/'),
+        ('https://www.example.com/', 'https://example.com/'),
+        ('https://www.example.com/', 'https://other.example.com/'),
+        ('https://example.com/', 'https://example.com:999/'),
+        ('https://example.com:999/', 'https://example.com:443/'),
+        ('https://example.com:999/', 'https://example.com/'),
+        ('https://example.com/', 'http://example.com/'),  # https -> http downgrade
+    ])
+    def test_should_strip_sensitive_headers(self, old_url, new_url):
+        assert _should_strip_sensitive_headers(old_url, new_url)
+
+    @pytest.mark.parametrize('old_url,new_url', [
+        ('https://example.com/', 'https://example.com/path'),
+        ('https://example.com:443/', 'https://example.com/'),
+        ('https://example.com/', 'https://example.com:443/'),
+        ('http://example.com:80/', 'http://example.com/'),
+        ('http://example.com/', 'http://example.com:80/'),
+        ('http://example.com/', 'https://example.com/'),  # http -> https upgrade
+    ])
+    def test_should_not_strip_sensitive_headers(self, old_url, new_url):
+        assert not _should_strip_sensitive_headers(old_url, new_url)
 
 
 class TestInstanceStoreMixin:

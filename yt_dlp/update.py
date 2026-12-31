@@ -165,7 +165,29 @@ def _get_binary_name():
 
 
 def _get_system_deprecation():
-    MIN_SUPPORTED, MIN_RECOMMENDED = (3, 10), (3, 11)
+    # Temporary until 2027.05.XX
+    MANYLINUX_2_28 = ((2, 28), '18236')
+    variant = detect_variant()
+    if deprecation_info := {
+        'linux_exe': MANYLINUX_2_28,
+        'linux_dir': MANYLINUX_2_28,
+        'linux_aarch64_exe': MANYLINUX_2_28,
+        'linux_aarch64_dir': MANYLINUX_2_28,
+        'linux_armv7l_dir': ((2, 35), '18237'),
+    }.get(variant):
+        min_glibc, issue = deprecation_info
+        try:
+            sys_glibc = version_tuple(platform.libc_ver()[1])
+        except (AttributeError, IndexError, OSError, TypeError, ValueError):
+            sys_glibc = ()
+        if sys_glibc < min_glibc:
+            return (
+                f'The minimum required version of system glibc for the {variant} release binary '
+                f'will be raised to {".".join(map(str, min_glibc))} starting May 2027. '
+                f'Your system glibc is version {".".join(map(str, sys_glibc)) or "unknown"}. '
+                f'See  https://github.com/yt-dlp/yt-dlp/issues/{issue}  for details')
+
+    MIN_SUPPORTED, MIN_RECOMMENDED = (3, 11), (3, 11)
 
     if sys.version_info > MIN_RECOMMENDED:
         return None
@@ -175,18 +197,6 @@ def _get_system_deprecation():
 
     if sys.version_info < MIN_SUPPORTED:
         return f'Python version {major}.{minor} is no longer supported! {PYTHON_MSG}'
-
-    # Temporary until Windows builds use 3.14, which will drop support for Win8.x and 2012Server
-    if detect_variant() in ('win_exe', 'win_x86_exe'):
-        # Do not inappropriately warn for unofficial/third-party binaries
-        if not ORIGIN.startswith('yt-dlp/'):
-            return None
-        if platform.platform().startswith(('Windows-8', 'Windows-2012Server')):
-            return (
-                'Support for Windows 8.x and Windows Server 2012 has been deprecated. '
-                'See  https://github.com/yt-dlp/yt-dlp/issues/16917  for details.\n'
-                'You may stop receiving updates on this version at any time!')
-        return None
 
     return f'Support for Python version {major}.{minor} has been deprecated. {PYTHON_MSG}'
 
@@ -198,7 +208,7 @@ def _get_outdated_warning():
 
     with contextlib.suppress(Exception):
         last_updated = dt.date(*version_tuple(__version__)[:3])
-        if last_updated < dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=90):
+        if last_updated < dt.datetime.now(dt.UTC).date() - dt.timedelta(days=90):
             return ('\n         '.join((
                 f'Your yt-dlp version ({__version__}) is older than 90 days!',
                 'It is strongly recommended to always use the latest version.',
@@ -208,12 +218,8 @@ def _get_outdated_warning():
 
 
 def _sha256_file(path):
-    h = hashlib.sha256()
-    mv = memoryview(bytearray(128 * 1024))
     with open(os.path.realpath(path), 'rb', buffering=0) as f:
-        for n in iter(lambda: f.readinto(mv), 0):
-            h.update(mv[:n])
-    return h.hexdigest()
+        return hashlib.file_digest(f, hashlib.sha256).hexdigest()
 
 
 def _make_label(origin, tag, version=None):
@@ -225,6 +231,10 @@ def _make_label(origin, tag, version=None):
     if channel := _INVERSE_UPDATE_SOURCES.get(origin):
         return f'{channel}@{tag} from {origin}'
     return f'{origin}@{tag}'
+
+
+class _GitHubError(Exception):
+    pass
 
 
 @dataclass
@@ -319,17 +329,27 @@ class Updater:
         path = 'latest/download' if tag == 'latest' else f'download/{tag}'
         url = f'https://github.com/{self.requested_repo}/releases/{path}/{name}'
         self.ydl.write_debug(f'Downloading {name} from {url}')
-        return self.ydl.urlopen(url).read()
+        response = self.ydl.urlopen(url)
+        # GitHub may send an error webpage response with HTTP status 200
+        # See https://github.com/yt-dlp/yt-dlp/issues/17550
+        prefix = response.read(512)
+        if b'<!DOCTYPE html>' in prefix:
+            raise _GitHubError('got error webpage instead of release asset')
+
+        return prefix + response.read()
 
     def _call_api(self, tag):
         tag = f'tags/{tag}' if tag != 'latest' else tag
         url = f'{API_BASE_URL}/{self.requested_repo}/releases/{tag}'
         self.ydl.write_debug(f'Fetching release info: {url}')
-        return json.loads(self.ydl.urlopen(Request(url, headers={
+        headers = {
             'Accept': 'application/vnd.github+json',
             'User-Agent': 'yt-dlp',
             'X-GitHub-Api-Version': '2026-03-10',
-        })).read().decode())
+        }
+        if github_token := os.getenv('YTDLP_UPDATER_TOKEN'):
+            headers['Authorization'] = f'Bearer {github_token}'
+        return json.loads(self.ydl.urlopen(Request(url, headers=headers)).read().decode())
 
     def _get_version_info(self, tag: str) -> tuple[str | None, str | None]:
         if _VERSION_RE.fullmatch(tag):
@@ -358,7 +378,7 @@ class Updater:
         for tag in source_tags:
             try:
                 return self._download_asset('_update_spec', tag=tag).decode()
-            except network_exceptions as error:
+            except (_GitHubError, *network_exceptions) as error:
                 if isinstance(error, HTTPError) and error.status == 404:
                     continue
                 self._report_network_error(f'fetch update spec: {error}')
@@ -462,7 +482,7 @@ class Updater:
         if not is_non_updateable():
             try:
                 hashes = self._download_asset('SHA2-256SUMS', result_tag)
-            except network_exceptions as error:
+            except (_GitHubError, *network_exceptions) as error:
                 if not isinstance(error, HTTPError) or error.status != 404:
                     self._report_network_error(f'fetch checksums: {error}')
                     return None
@@ -525,7 +545,7 @@ class Updater:
 
         try:
             newcontent = self._download_asset(update_info.binary_name, update_info.tag)
-        except network_exceptions as e:
+        except (_GitHubError, *network_exceptions) as e:
             if isinstance(e, HTTPError) and e.status == 404:
                 return self._report_error(
                     f'The requested tag {self.requested_repo}@{update_info.tag} does not exist', True)
@@ -609,7 +629,7 @@ class Updater:
         self.ydl._download_retcode = 100
 
     def _report_permission_error(self, file):
-        self._report_error(f'Unable to write to {file}; try running as administrator', True)
+        self._report_error(f'Insufficient permissions to write to {file}', True)
 
     def _report_network_error(self, action, delim=';', tag=None):
         if not tag:

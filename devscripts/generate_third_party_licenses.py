@@ -178,6 +178,13 @@ DEPENDENCIES: list[Dependency] = [
         project_url='https://boringssl.googlesource.com/boringssl',
     ),
     Dependency(
+        name='c-ares',
+        license='MIT',
+        license_url='https://raw.githubusercontent.com/c-ares/c-ares/refs/heads/main/LICENSE.md',
+        comment='Not included in `yt-dlp_x86.exe` Windows builds',
+        project_url='https://c-ares.org/',
+    ),
+    Dependency(
         name='nghttp2',
         license='MIT',
         license_url='https://raw.githubusercontent.com/nghttp2/nghttp2/refs/heads/master/COPYING',
@@ -238,38 +245,6 @@ DEPENDENCIES: list[Dependency] = [
         license_url='https://github.com/encode/httpx/raw/master/LICENSE.md',
         comment='Not included in `yt-dlp_x86.exe` Windows builds',
         project_url='https://www.python-httpx.org/',
-    ),
-    # Dependency of curl_cffi
-    Dependency(
-        name='rich',
-        license='MIT',
-        license_url='https://raw.githubusercontent.com/Textualize/rich/refs/heads/main/LICENSE',
-        comment='Not included in `yt-dlp_x86.exe` Windows builds',
-        project_url='https://rich.readthedocs.io/',
-    ),
-    # Dependency of rich
-    Dependency(
-        name='pygments',
-        license='BSD-2-Clause',
-        license_url='https://raw.githubusercontent.com/pygments/pygments/refs/heads/master/LICENSE',
-        comment='Not included in `yt-dlp_x86.exe` Windows builds',
-        project_url='http://pygments.org/',
-    ),
-    # Dependency of rich
-    Dependency(
-        name='markdown-it-py',
-        license='MIT',
-        license_url='https://raw.githubusercontent.com/executablebooks/markdown-it-py/refs/heads/master/LICENSE',
-        comment='Not included in `yt-dlp_x86.exe` Windows builds',
-        project_url='https://markdown-it-py.readthedocs.io/',
-    ),
-    # Dependency of markdown-it-py
-    Dependency(
-        name='mdurl',
-        license='MIT',
-        license_url='https://raw.githubusercontent.com/executablebooks/mdurl/refs/heads/master/LICENSE',
-        comment='Not included in `yt-dlp_x86.exe` Windows builds',
-        project_url='https://github.com/executablebooks/mdurl',
     ),
     # Dependency of cryptography and curl_cffi
     Dependency(

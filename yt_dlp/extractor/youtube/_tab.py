@@ -323,7 +323,10 @@ class YoutubeTabBaseInfoExtractor(YoutubeBaseInfoExtractor):
             ie = YoutubeIE
             url = f'https://www.youtube.com/watch?v={content_id}'
             thumb_keys = (None,)
-        elif content_type in ('LOCKUP_CONTENT_TYPE_PLAYLIST', 'LOCKUP_CONTENT_TYPE_PODCAST'):
+        elif content_type in (
+            'LOCKUP_CONTENT_TYPE_PLAYLIST', 'LOCKUP_CONTENT_TYPE_PODCAST',
+            'LOCKUP_CONTENT_TYPE_SHOW', 'LOCKUP_CONTENT_TYPE_COURSE',
+        ):
             ie = YoutubeTabIE
             url = f'https://www.youtube.com/playlist?list={content_id}'
             thumb_keys = ('collectionThumbnailViewModel', 'primaryThumbnail')
@@ -1097,15 +1100,16 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
         'info_dict': {
             'id': 'UCqj7Cz7revf5maW9g5pgNcg',
             'title': 'Igor DS: ИИ, Наука и Творчество  - Playlists',
-            'description': r're:(?s)Добро пожаловать! Здесь сложные технологии встречаются.+\n$',
+            'description': r're:(?s)Добро пожаловать на канал о Data Science.+\n$',
             'uploader': 'Igor DS: ИИ, Наука и Творчество ',
             'uploader_id': '@IgorDataScience',
             'uploader_url': 'https://www.youtube.com/@IgorDataScience',
             'channel': 'Igor DS: ИИ, Наука и Творчество ',
             'channel_id': 'UCqj7Cz7revf5maW9g5pgNcg',
-            'tags': 'count:19',
+            'tags': 'count:14',
             'channel_url': 'https://www.youtube.com/channel/UCqj7Cz7revf5maW9g5pgNcg',
             'channel_follower_count': int,
+            'channel_is_verified': True,
             'availability': 'public',
         },
     }, {
@@ -1115,15 +1119,16 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
         'info_dict': {
             'id': 'UCqj7Cz7revf5maW9g5pgNcg',
             'title': 'Igor DS: ИИ, Наука и Творчество  - Playlists',
-            'description': r're:(?s)Добро пожаловать! Здесь сложные технологии встречаются.+\n$',
+            'description': r're:(?s)Добро пожаловать на канал о Data Science.+\n$',
             'uploader': 'Igor DS: ИИ, Наука и Творчество ',
             'uploader_id': '@IgorDataScience',
             'uploader_url': 'https://www.youtube.com/@IgorDataScience',
-            'tags': 'count:19',
+            'tags': 'count:14',
             'channel_id': 'UCqj7Cz7revf5maW9g5pgNcg',
             'channel': 'Igor DS: ИИ, Наука и Творчество ',
             'channel_url': 'https://www.youtube.com/channel/UCqj7Cz7revf5maW9g5pgNcg',
             'channel_follower_count': int,
+            'channel_is_verified': True,
             'availability': 'public',
         },
     }, {
@@ -2075,7 +2080,28 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
         },
         'playlist_mincount': 5,
     }, {
+        # Playlists tab, with show lockupViewModel
+        # TODO: fix channel_follower_count extraction
+        'url': 'https://www.youtube.com/@TeamCoco/playlists',
+        'info_dict': {
+            'id': 'UCi7GJNg51C3jgmYTUwqoUXA',
+            'title': 'Team Coco - Playlists',
+            'description': 'md5:05c39a4bde71d9bad01a873347d95aaf',
+            'uploader': 'Team Coco',
+            'uploader_id': '@TeamCoco',
+            'uploader_url': 'https://www.youtube.com/@TeamCoco',
+            'channel': 'Team Coco',
+            'channel_id': 'UCi7GJNg51C3jgmYTUwqoUXA',
+            'channel_url': 'https://www.youtube.com/channel/UCi7GJNg51C3jgmYTUwqoUXA',
+            'channel_is_verified': True,
+            'channel_follower_count': int,
+            'tags': ["conan o'brien", 'team coco', 'conan'],
+            'availability': 'public',
+        },
+        'playlist_mincount': 45,
+    }, {
         # Releases tab, with rich entry playlistRenderers (same as Podcasts tab)
+        # TODO: fix channel_follower_count extraction
         'url': 'https://www.youtube.com/@AHimitsu/releases',
         'info_dict': {
             'id': 'UCgFwu-j5-xNJml2FtTrrB3A',
@@ -2198,6 +2224,49 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
             'extract_flat': True,
             'playlist_items': '75',
         },
+    }, {
+        # YoutubeTab_53
+        # "UUMO" is a prefix that can be used for any channel to get a members-only playlist
+        'note': 'flat playlist entry of subscriber_only video',
+        'url': 'https://www.youtube.com/playlist?list=UUMOXuqSBlHAE6Xw-yeJA0Tunw',
+        'info_dict': {
+            'id': 'UUMOXuqSBlHAE6Xw-yeJA0Tunw',
+            'availability': 'public',
+            'title': 'Members-only videos',
+            'description': 'Videos available to members of this channel. Automatically updated.',
+            'tags': [],
+            'modified_date': r're:\d{8}',
+            'channel': 'Linus Tech Tips',
+            'view_count': int,
+            'channel_id': 'UCXuqSBlHAE6Xw-yeJA0Tunw',
+            'channel_url': 'https://www.youtube.com/channel/UCXuqSBlHAE6Xw-yeJA0Tunw',
+            'uploader_url': 'https://www.youtube.com/@LinusTechTips',
+            'uploader_id': '@LinusTechTips',
+            'uploader': 'Linus Tech Tips',
+        },
+        'playlist': [{
+            'info_dict': {
+                # availability is the only value we are testing for here
+                'availability': 'subscriber_only',
+                'id': str,
+                '_type': 'url',
+                'title': str,
+                'duration': int,
+                'url': str,
+                'uploader': str,
+                'uploader_id': str,
+                'uploader_url': str,
+                'channel': str,
+                'channel_id': str,
+                'channel_url': str,
+                'ie_key': 'Youtube',
+            },
+        }],
+        'playlist_mincount': 1,
+        'params': {
+            'extract_flat': True,
+            'playlist_items': '1',
+        },
     }]
 
     @classmethod
@@ -2298,6 +2367,7 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
             self.to_screen(f'This playlist is likely not available in your region. Following conditional redirect to {redirect_url}')
             return self.url_result(redirect_url, YoutubeTabIE)
 
+        metadata = None
         tabs, extra_tabs = self._extract_tab_renderers(data), []
         if is_channel and tabs and 'no-youtube-channel-redirect' not in compat_opts:
             selected_tab = self._extract_selected_tab(tabs)
@@ -2336,6 +2406,7 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
 
                 elif extra_tabs and selected_tab_id != 'videos':
                     # When there are shorts/live tabs but not videos tab
+                    metadata = self._extract_metadata_from_tabs(item_id, data)
                     url, data = f'{pre}{post}', None
 
             elif (original_tab_id or 'videos') != selected_tab_id:
@@ -2371,7 +2442,7 @@ class YoutubeTabIE(YoutubeTabBaseInfoExtractor):
         if len(entries) == 1:
             return entries[0]
         elif entries:
-            metadata = self._extract_metadata_from_tabs(item_id, data)
+            metadata = metadata or self._extract_metadata_from_tabs(item_id, data)
             uploads_url = 'the Uploads (UU) playlist URL'
             if try_get(metadata, lambda x: x['channel_id'].startswith('UC')):
                 uploads_url = f'https://www.youtube.com/playlist?list=UU{metadata["channel_id"][2:]}'
