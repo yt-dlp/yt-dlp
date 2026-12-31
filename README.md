@@ -1886,8 +1886,8 @@ The following extractors use this feature:
 * `fetch_pot`: Policy to use for fetching a PO Token from providers. One of `always` (always try fetch a PO Token regardless if the client requires one for the given context), `never` (never fetch a PO Token), or `auto` (default; only fetch a PO Token if the client requires one for the given context)
 * `jsc_trace`: Enable debug logging for JS Challenge fetching. Either `true` or `false` (default)
 * `use_ad_playback_context`: Skip preroll ads to eliminate the mandatory wait period before download. Do NOT use this when passing premium account cookies to yt-dlp, as it will result in a loss of premium formats. Only effective with the `mweb` and `web_music` player clients. Either `true` or `false` (default)
-* `album_art_size`: Limit the album art thumbnail height (in pixels) on YouTube Music videos, e.g. `720` (default). Set to `0` for the maximum size available
-* `album_art_quality`: Set the JPEG quality percentage of the YouTube Music album art thumbnail, e.g. from `0` to `100`. Default is `90` 
+* `album_art_size`: Limit the album art thumbnail height (in pixels) on YouTube Music videos, e.g. `720`. Set to `0` (default) for the maximum size available
+* `album_art_quality`: Set the JPEG quality percentage of the YouTube Music album art thumbnail, e.g. from `0` (default) to `100`. This will have no effect if the returned image is a PNG.
 
 #### youtube-ejs
 * `jitless`: Run supported Javascript engines in JIT-less mode. Supported runtimes are `deno`, `node` and `bun`. Provides better security at the cost of performance/speed. Do note that `node` and `bun` are still considered insecure. Either `true` or `false` (default)

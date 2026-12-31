@@ -875,7 +875,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'playable_in_embed': True,
             'release_date': '20190313',
             'tags': 'count:11',
-            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s720-l90$',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s0-l100$',
             'timestamp': 1552385807,
             'track': 'Voyeur Girl',
             'upload_date': '20190312',
@@ -884,7 +884,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         },
         'params': {'skip_download': True},
     }, {
-        # Set square album art size to 0 (maximum size available)
+        # Set square album art size to 720
         'url': 'https://music.youtube.com/watch?v=3fhrSyOn7TA',
         'info_dict': {
             'id': '3fhrSyOn7TA',
@@ -910,7 +910,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'playable_in_embed': True,
             'release_date': '20220916',
             'tags': 'count:2',
-            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s0-l90$',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s720-l100$',
             'timestamp': 1663236272,
             'track': 'Shmoopie',
             'upload_date': '20220915',
@@ -919,10 +919,10 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         },
         'params': {
             'skip_download': True,
-            'extractor_args': {'youtube': {'album_art_size': ['0']}},
+            'extractor_args': {'youtube': {'album_art_size': ['720']}},
         },
     }, {
-        # Set square album art JPEG compression to 100
+        # Set square album art JPEG compression to 90
         'url': 'https://music.youtube.com/watch?v=--fJOFHfzmY',
         'info_dict': {
             'id': '--fJOFHfzmY',
@@ -943,13 +943,14 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'creators': ['ufo ufo'],
             'description': 'md5:c410a9fe4decf5eee37ea2bf89e078c3',
             'duration': 249,
+            'heatmap': 'count:100',
             'like_count': int,
             'live_status': 'not_live',
             'media_type': 'video',
             'playable_in_embed': True,
             'release_date': '20220923',
             'tags': 'count:2',
-            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s720-l100$',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s0-l90$',
             'timestamp': 1747821890,
             'track': 'Weightless',
             'upload_date': '20250521',
@@ -958,7 +959,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
         },
         'params': {
             'skip_download': True,
-            'extractor_args': {'youtube': {'album_art_quality': ['100']}},
+            'extractor_args': {'youtube': {'album_art_quality': ['90']}},
         },
     }, {
         'url': 'https://www.youtubekids.com/watch?v=3b8nCWDgZ6Q',
@@ -1658,7 +1659,7 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
             'like_count': int,
             'age_limit': 0,
             'duration': 223,
-            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s720-l90$',
+            'thumbnail': r're:https?://yt3\.googleusercontent\.com/.+=s0-l100$',
             'heatmap': 'count:100',
             'categories': ['Music'],
             'tags': ['half·alive', 'Conditions Of A Punk', 'Back Around'],
@@ -4623,16 +4624,16 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     'release_date': release_date,
                     'release_year': int_or_none(release_year),
                 })
-            yt_music_thumbnail_url = traverse_obj(initial_sdcr, (
+            album_art_url = traverse_obj(initial_sdcr, (
                 'items', ..., (('itemSectionRenderer', 'contents', ..., 'cardViewModel',
                                 'background', 'heroCardBackgroundViewModel'), ('horizontalCardListRenderer', 'cards',
                                                                                ..., 'videoAttributeViewModel')), 'image', 'sources', ..., 'url', {url_or_none}, any))
-            thumbnail_size = int_or_none(self._configuration_arg('album_art_size', [''])[0], default=720)
-            jpg_quality = int_or_none(self._configuration_arg('album_art_quality', [''])[0], default=90)
-            if yt_music_thumbnail_url:
-                yt_music_thumbnail_url += f'=s{thumbnail_size}-l{jpg_quality}'
-                info['thumbnails'].append({'url': yt_music_thumbnail_url, 'preference': 1})
-                info['thumbnail'] = yt_music_thumbnail_url
+            album_art_size = int_or_none(self._configuration_arg('album_art_size', [''])[0], default=0)
+            jpg_quality = int_or_none(self._configuration_arg('album_art_quality', [''])[0], default=100)
+            if album_art_url:
+                album_art_url += f'=s{album_art_size}-l{jpg_quality}'
+                info['thumbnails'].append({'url': album_art_url, 'preference': 1})
+                info['thumbnail'] = album_art_url
 
         COMMENTS_SECTION_IDS = ('comment-item-section', 'engagement-panel-comments-section')
         info['comment_count'] = traverse_obj(initial_data, (
