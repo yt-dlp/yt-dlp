@@ -42,6 +42,56 @@ class Sequence:
         return self.last_segments[-1]
 
 
+class SegmentFile:
+
+    def __init__(self, fd, format_filename, segment: Segment, memory_file_limit=None):
+        self.fd = fd
+        self.format_filename = format_filename
+        self.segment: Segment = segment
+        self.current_length = 0
+
+        memory_file_limit = memory_file_limit if memory_file_limit is not None else DEFAULT_SEGMENT_MEMORY_FILE_LIMIT
+
+        filename = format_filename + f'.sg{segment.segment_id}.part'
+        # Store the segment in memory if it is small enough
+        if segment.content_length and segment.content_length <= memory_file_limit:
+            self.file = MemoryFormatIOBackend(fd=self.fd, filename=filename)
+        else:
+            self.file = DiskFormatIOBackend(fd=self.fd, filename=filename)
+
+        # Never resume a segment
+        exists = self.file.exists()
+        if exists:
+            self.file.remove()
+
+    @property
+    def segment_id(self):
+        return self.segment.segment_id
+
+    def write(self, data):
+        if not self.file.mode:
+            self.file.initialize_writer(resume=False)
+        self.current_length += self.file.write(data)
+
+    def read_into(self, file):
+        self.file.initialize_reader()
+        self.file.read_into(file)
+        self.file.close()
+
+    def exists(self):
+        return self.file.exists()
+
+    def remove(self):
+        self.close()
+        self.file.remove()
+
+    def finish_write(self):
+        self.close()
+
+    def close(self):
+        self.file.close()
+
+
 class SequenceFile:
     """Sequence file containing consecutive segments
 
@@ -193,53 +243,3 @@ class SequenceFile:
         self.file.close()
         if self.current_segment:
             self.current_segment.close()
-
-
-class SegmentFile:
-
-    def __init__(self, fd, format_filename, segment: Segment, memory_file_limit=None):
-        self.fd = fd
-        self.format_filename = format_filename
-        self.segment: Segment = segment
-        self.current_length = 0
-
-        memory_file_limit = memory_file_limit if memory_file_limit is not None else DEFAULT_SEGMENT_MEMORY_FILE_LIMIT
-
-        filename = format_filename + f'.sg{segment.segment_id}.part'
-        # Store the segment in memory if it is small enough
-        if segment.content_length and segment.content_length <= memory_file_limit:
-            self.file = MemoryFormatIOBackend(fd=self.fd, filename=filename)
-        else:
-            self.file = DiskFormatIOBackend(fd=self.fd, filename=filename)
-
-        # Never resume a segment
-        exists = self.file.exists()
-        if exists:
-            self.file.remove()
-
-    @property
-    def segment_id(self):
-        return self.segment.segment_id
-
-    def write(self, data):
-        if not self.file.mode:
-            self.file.initialize_writer(resume=False)
-        self.current_length += self.file.write(data)
-
-    def read_into(self, file):
-        self.file.initialize_reader()
-        self.file.read_into(file)
-        self.file.close()
-
-    def exists(self):
-        return self.file.exists()
-
-    def remove(self):
-        self.close()
-        self.file.remove()
-
-    def finish_write(self):
-        self.close()
-
-    def close(self):
-        self.file.close()
