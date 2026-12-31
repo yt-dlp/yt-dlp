@@ -3783,15 +3783,15 @@ class YoutubeIE(YoutubeBaseInfoExtractor):
                     fmt_url = fmt_stream.get('url')
                     encrypted_sig, sc = None, None
                     if not fmt_url:
-                        # We still need to register original/default language information
-                        # See: https://github.com/yt-dlp/yt-dlp/issues/14883
-                        get_language_code_and_preference(fmt_stream)
+                        # No fmt_url here means either that we need to solve sig or that the PR is SABR-only.
                         sc = urllib.parse.parse_qs(fmt_stream.get('signatureCipher'))
                         fmt_url = traverse_obj(sc, ('url', 0, {url_or_none}))
                         encrypted_sig = traverse_obj(sc, ('s', 0))
-                        # No fmt_url here means either that we need to solve sig or that the PR is SABR-only.
-                        # Skip if we don't have a signatureCipher or if we're already skipping JS
+                        # Skip if we don't have what we need to solve sig or if the user doesn't want to solve sig
                         if not all((sc, fmt_url, skip_player_js or player_url, encrypted_sig)):
+                            # We still need to register original/default language information
+                            # See: https://github.com/yt-dlp/yt-dlp/issues/14883
+                            get_language_code_and_preference(fmt_stream)
                             continue
 
                     fmt = process_format_stream(
