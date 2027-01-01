@@ -3,7 +3,7 @@ from ..utils import int_or_none, mimetype2ext, unified_timestamp, url_or_none
 
 
 class TimesRadioIE(InfoExtractor):
-    _VALID_URL = r'https?://(?:www\.)?thetimes\.com/radio/(?P<type>show|live)(?:/(?P<id>[\w-]+)(?:/[\w-]+))?'
+    _VALID_URL = r'https?://(?:www\.)?thetimes\.com/radio/(?P<type>show|live)(?:/(?P<id>[\w-]+)(?:/(?P<date>[\w-]+)))?'
     _TESTS = [
         {
             'url': 'https://www.thetimes.com/radio/show/20270101-34972/2027-01-01',
@@ -45,7 +45,7 @@ class TimesRadioIE(InfoExtractor):
     ]
 
     def _real_extract(self, url):
-        show_type, show_id = self._match_valid_url(url).group('type', 'id')
+        show_type, show_id, show_date = self._match_valid_url(url).group('type', 'id', 'date')
         webpage = self._download_webpage(url, show_id)
 
         video_ext = mimetype2ext(self._html_search_meta('og:video:type', webpage))
