@@ -177,6 +177,7 @@ from .utils._utils import (
 )
 from .utils.networking import (
     HTTPHeaderDict,
+    HTTPVersion,
     clean_headers,
     clean_proxies,
     std_headers,
@@ -611,7 +612,7 @@ class YoutubeDL:
         'fragment_base_url', 'fragments', 'hls_media_playlist_data',
         'is_from_start', 'language', 'http_headers', 'no_resume', 'has_drm',
         'extra_param_to_segment_url', 'extra_param_to_key_url', 'hls_aes',
-        'impersonate', 'downloader_options', 'is_dash_periods',
+        'request_extensions', 'downloader_options', 'is_dash_periods',
         # RTMP only:
         'player_url', 'page_url', 'app', 'play_path', 'tc_url', 'flash_version',
         'rtmp_live', 'rtmp_conn', 'rtmp_protocol', 'rtmp_real_time',
@@ -3794,7 +3795,7 @@ class YoutubeDL:
                 return {k: filter_fn(v) for k, v in obj.items() if not reject(k, v)}
             elif isinstance(obj, (list, tuple, set, LazyList)):
                 return list(map(filter_fn, obj))
-            elif isinstance(obj, ImpersonateTarget):
+            elif isinstance(obj, (HTTPVersion, ImpersonateTarget)):
                 return str(obj)
             elif obj is None or isinstance(obj, (str, int, float, bool)):
                 return obj
@@ -4283,6 +4284,12 @@ class YoutubeDL:
             for rh in self._request_director.handlers.values()
             if isinstance(rh, ImpersonateRequestHandler))
 
+    def _impersonate_http_version_available(self, http_version):
+        return any(
+            rh.is_supported_http_version(http_version)
+            for rh in self._request_director.handlers.values()
+            if isinstance(rh, ImpersonateRequestHandler))
+
     def _parse_impersonate_targets(self, impersonate):
         if impersonate in (True, ''):
             impersonate = ImpersonateTarget()
@@ -4301,7 +4308,7 @@ class YoutubeDL:
         note = note or 'The extractor specified to use impersonation for this download'
         specific_targets = ', '.join(filter(None, map(str, requested_targets)))
         message = (
-            'no impersonate target is available' if not specific_targets
+            'no impersonate request handler is available' if not specific_targets
             else f'none of these impersonate targets are available: {specific_targets}')
         return (
             f'{note}, but {message}. {"See" if is_error else "If you encounter errors, then see"}'

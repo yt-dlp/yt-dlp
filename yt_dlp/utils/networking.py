@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import collections
 import collections.abc
+import enum
 import random
 import typing
 import urllib.parse
@@ -19,6 +20,16 @@ def random_user_agent():
     # Target versions released within the last ~6 months
     CHROME_MAJOR_VERSION_RANGE = (153, 159)
     return USER_AGENT_TMPL.format(random.randint(*CHROME_MAJOR_VERSION_RANGE))
+
+
+class HTTPVersion(enum.Enum):
+    HTTP_1_0 = '1.0'
+    HTTP_1_1 = '1.1'
+    HTTP_2 = '2'
+    HTTP_3 = '3'
+
+    def __str__(self):
+        return self.value
 
 
 class HTTPHeaderDict(dict):

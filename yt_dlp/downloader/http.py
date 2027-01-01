@@ -24,10 +24,7 @@ class HttpFD(FileDownloader):
     def real_download(self, filename, info_dict):
         url = info_dict['url']
         request_data = info_dict.get('request_data', None)
-        request_extensions = {}
-        impersonate_target = self._get_impersonate_target(info_dict)
-        if impersonate_target is not None:
-            request_extensions['impersonate'] = impersonate_target
+        request_extensions = self._get_request_extensions(info_dict)
 
         class DownloadContext(dict):
             __getattr__ = dict.get
