@@ -120,7 +120,8 @@ class RequestsResponseAdapter(Response):
     def __init__(self, res: requests.models.Response):
         super().__init__(
             fp=res.raw, headers=res.raw.headers, url=res.url,
-            status=res.status_code, reason=res.reason)
+            status=res.status_code, reason=res.reason,
+            extensions={'http_version': HTTPVersion.HTTP_1_1})
 
     def close(self):
         super().close()

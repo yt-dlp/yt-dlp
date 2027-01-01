@@ -311,7 +311,8 @@ class UrllibResponseAdapter(Response):
     def __init__(self, res: http.client.HTTPResponse | urllib.response.addinfourl):
         super().__init__(
             fp=res, headers=res.headers, url=res.url,
-            status=res.status, reason=getattr(res, 'reason', None))
+            status=res.status, reason=getattr(res, 'reason', None),
+            extensions={'http_version': HTTPVersion.HTTP_1_1})
 
     @staticmethod
     def _can_autoclose(fp):
