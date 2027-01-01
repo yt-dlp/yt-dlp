@@ -1,5 +1,5 @@
 from .common import InfoExtractor
-from ..utils import determine_ext, int_or_none, mimetype2ext, unified_timestamp, url_or_none
+from ..utils import determine_ext, unified_timestamp, url_or_none
 
 
 class TimesRadioIE(InfoExtractor):
@@ -60,7 +60,7 @@ class TimesRadioIE(InfoExtractor):
                 r'<audio\b[^>]*\bdata-testid=\"audio-player\"[^>]*\bsrc=\"([^\"]+)',
                 webpage,
                 'audio URL',
-                fatal=False
+                fatal=False,
             )
             show_ext = determine_ext(show_url)
         elif show_type == 'live':
@@ -73,7 +73,7 @@ class TimesRadioIE(InfoExtractor):
             'url': url_or_none(show_url),
             'ext': show_ext,
             'vcodec': 'none',
-            'is_live': True if show_type == 'live' else False,
+            'is_live': show_type == 'live',
             'thumbnail': self._og_search_thumbnail(webpage),
             'description': self._og_search_description(webpage, default=''),
             'title': self._og_search_title(webpage),
