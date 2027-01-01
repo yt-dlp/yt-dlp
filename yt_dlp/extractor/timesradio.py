@@ -1,5 +1,5 @@
 from .common import InfoExtractor
-from ..utils import int_or_none, mimetype2ext, unified_timestamp, url_or_none
+from ..utils import determine_ext, int_or_none, mimetype2ext, unified_timestamp, url_or_none
 
 
 class TimesRadioIE(InfoExtractor):
