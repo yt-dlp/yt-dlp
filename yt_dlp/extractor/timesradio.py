@@ -2,8 +2,8 @@ from .common import InfoExtractor
 from ..utils import int_or_none, mimetype2ext, unified_timestamp, url_or_none
 
 
-    _VALID_URL = r'https?://(?:www\.)?kamtape\.com/watch\?v=(?P<id>[\w-]+)'
 class TimesRadioIE(InfoExtractor):
+    _VALID_URL = r'https?://(?:www\.)?thetimes\.com/radio/(?P<type>show|live)(?:/(?P<id>[\w-]+)(?:/[\w-]+))?'
     _TESTS = [
         {
             'url': 'https://www.kamtape.com/watch?v=0FWizEG-65g',
