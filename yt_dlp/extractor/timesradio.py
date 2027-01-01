@@ -48,9 +48,6 @@ class TimesRadioIE(InfoExtractor):
         show_type, show_id, show_date = self._match_valid_url(url).group('type', 'id', 'date')
         webpage = self._download_webpage(url, show_id)
 
-        video_ext = mimetype2ext(self._html_search_meta('og:video:type', webpage))
-        video_url = f'https://www.kamtape.com/get_video?video_id={video_id}&{video_ext}=1'
-
         return {
             'id': video_id,
             'ext': video_ext,
