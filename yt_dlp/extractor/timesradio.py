@@ -55,6 +55,19 @@ class TimesRadioIE(InfoExtractor):
         show_type, show_id, show_date = self._match_valid_url(url).group('type', 'id', 'date')
         webpage = self._download_webpage(url, show_id)
 
+        if show_type == 'show':
+            show_url = self._html_search_regex(
+                r'<audio\b[^>]*\bdata-testid=\"audio-player\"[^>]*\bsrc=\"([^\"]+)',
+                webpage,
+                'audio URL',
+                fatal=False
+            )
+            show_ext = determine_ext(show_url)
+        elif show_type == 'live':
+            show_id = 'stream'
+            show_url = 'https://times.live.stream.broadcasting.news/stream'
+            show_ext = 'aac'
+
         return {
             'url': url_or_none(video_url),
             'id': show_id,
