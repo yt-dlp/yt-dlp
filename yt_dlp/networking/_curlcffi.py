@@ -294,9 +294,9 @@ class CurlCFFIRH(ImpersonateRequestHandler, InstanceStoreMixin):
     def _check_extensions(self, extensions):
         super()._check_extensions(extensions)
         extensions.pop('impersonate', None)
-        extensions.pop('http_version', None)
         extensions.pop('cookiejar', None)
         extensions.pop('timeout', None)
+        extensions.pop('http_version', None)
         # CurlCFFIRH ignores legacy ssl options currently.
         # Impersonation generally uses a looser SSL configuration than urllib/requests.
         extensions.pop('legacy_ssl', None)

@@ -9,7 +9,7 @@ from typing import Any
 from .common import RequestHandler, register_preference, Request
 from .exceptions import UnsupportedRequest
 from ..utils import classproperty, join_nonempty
-from ..utils.networking import std_headers, HTTPHeaderDict, HTTPVersion
+from ..utils.networking import std_headers, HTTPHeaderDict
 
 
 @dataclass(order=True, frozen=True)
@@ -69,19 +69,16 @@ class ImpersonateRequestHandler(RequestHandler, ABC):
     See the ImpersonateTarget class for more details.
 
     The following may be defined:
-     - `_SUPPORTED_IMPERSONATE_TARGET_MAP`: a dict mapping supported ImpersonateTarget to custom object.
+     - `_SUPPORTED_IMPERSONATE_TARGET_MAP`: a dict mapping supported `ImpersonateTarget`s to custom objects.
                 Any Request with an impersonate target not in this map will raise an UnsupportedRequest.
                 Set to None to disable this check.
                 Note: Entries are in order of preference
-     - `_SUPPORTED_HTTP_VERSION_MAP`: a dict mapping supported HTTPVersion to custom object.
-                Any Request with an HTTP version not in this map will raise an UnsupportedRequest.
 
     Parameters:
     @param impersonate: the default impersonate target to use for requests.
                         Set to None to disable impersonation.
     """
     _SUPPORTED_IMPERSONATE_TARGET_MAP: dict[ImpersonateTarget, Any] = {}
-    _SUPPORTED_HTTP_VERSION_MAP: dict[HTTPVersion, Any] = {}
 
     def __init__(self, *, impersonate: ImpersonateTarget = None, **kwargs):
         super().__init__(**kwargs)
@@ -94,19 +91,10 @@ class ImpersonateRequestHandler(RequestHandler, ABC):
         if not self.is_supported_target(target):
             raise UnsupportedRequest(f'Unsupported impersonate target: {target}')
 
-    def _check_http_version(self, http_version: HTTPVersion | None):
-        assert isinstance(http_version, (HTTPVersion, NoneType))
-        if http_version is None or not self.supported_http_versions:
-            return
-        if not self.is_supported_http_version(http_version):
-            raise UnsupportedRequest(f'Unsupported HTTP version: {http_version}')
-
     def _check_extensions(self, extensions):
         super()._check_extensions(extensions)
         if 'impersonate' in extensions:
             self._check_impersonate_target(extensions.get('impersonate'))
-        if 'http_version' in extensions:
-            self._check_http_version(extensions.get('http_version'))
 
     def _validate(self, request):
         super()._validate(request)
@@ -134,23 +122,6 @@ class ImpersonateRequestHandler(RequestHandler, ABC):
     def _get_request_target(self, request):
         """Get the requested target for the request"""
         return self._resolve_target(request.extensions.get('impersonate') or self.impersonate)
-
-    @classproperty
-    def supported_http_versions(cls) -> tuple[HTTPVersion, ...]:
-        return tuple(cls._SUPPORTED_HTTP_VERSION_MAP.keys())
-
-    def is_supported_http_version(self, http_version: HTTPVersion):
-        assert isinstance(http_version, HTTPVersion)
-        return http_version in self.supported_http_versions
-
-    def _get_request_http_version(self, request):
-        """Get the requested HTTP version for the request"""
-        http_version = request.extensions.get('http_version')
-        if http_version in self.supported_http_versions:
-            return http_version
-        # TODO: Currently, using None for the RH's default HTTP version is sufficient,
-        # but we may need an instance variable like self.http_version in the future
-        return None
 
     def _prepare_impersonate_headers(self, request: Request, headers: HTTPHeaderDict) -> None:  # noqa: B027
         """Additional operations to prepare headers before building. To be extended by subclasses.

@@ -4284,11 +4284,11 @@ class YoutubeDL:
             for rh in self._request_director.handlers.values()
             if isinstance(rh, ImpersonateRequestHandler))
 
-    def _impersonate_http_version_available(self, http_version):
+    def _is_http_version_available(self, http_version):
+        # TODO(future): make available as public API
         return any(
             rh.is_supported_http_version(http_version)
-            for rh in self._request_director.handlers.values()
-            if isinstance(rh, ImpersonateRequestHandler))
+            for rh in self._request_director.handlers.values())
 
     def _parse_impersonate_targets(self, impersonate):
         if impersonate in (True, ''):
@@ -4308,7 +4308,7 @@ class YoutubeDL:
         note = note or 'The extractor specified to use impersonation for this download'
         specific_targets = ', '.join(filter(None, map(str, requested_targets)))
         message = (
-            'no impersonate request handler is available' if not specific_targets
+            'no request handler that supports it is available' if not specific_targets
             else f'none of these impersonate targets are available: {specific_targets}')
         return (
             f'{note}, but {message}. {"See" if is_error else "If you encounter errors, then see"}'
@@ -4362,6 +4362,12 @@ class YoutubeDL:
                         'This request requires WebSocket support. '
                         'Ensure one of the following dependencies are installed: websockets',
                         cause=ue) from ue
+
+                elif re.match(r'unsupported (?:extensions: http_version|http version)', ue.msg.lower()):
+                    raise RequestError(
+                        f'This request requires HTTP version {req.extensions["http_version"]}'
+                        f' but it is not supported by any of the available request handlers.'
+                        f' You may be missing the dependencies required to support this HTTP version.')
 
                 elif re.match(r'unsupported (?:extensions: impersonate|impersonate target)', ue.msg.lower()):
                     raise RequestError(

@@ -9,7 +9,11 @@ import warnings
 
 from ..dependencies import brotli, requests, urllib3
 from ..utils import bug_reports_message, int_or_none
-from ..utils.networking import normalize_url, select_proxy
+from ..utils.networking import (
+    HTTPVersion,
+    normalize_url,
+    select_proxy,
+)
 
 if requests is None:
     raise ImportError('requests module is not installed')
@@ -263,6 +267,7 @@ class RequestsRH(RequestHandler, InstanceStoreMixin):
     _SUPPORTED_ENCODINGS = tuple(SUPPORTED_ENCODINGS)
     _SUPPORTED_PROXY_SCHEMES = ('http', 'https', 'socks4', 'socks4a', 'socks5', 'socks5h')
     _SUPPORTED_FEATURES = (Features.NO_PROXY, Features.ALL_PROXY)
+    _SUPPORTED_HTTP_VERSION_MAP = {HTTPVersion.HTTP_1_1: None}
     RH_NAME = 'requests'
 
     def __init__(self, *args, **kwargs):
@@ -296,6 +301,7 @@ class RequestsRH(RequestHandler, InstanceStoreMixin):
         super()._check_extensions(extensions)
         extensions.pop('cookiejar', None)
         extensions.pop('timeout', None)
+        extensions.pop('http_version', None)
         extensions.pop('legacy_ssl', None)
         extensions.pop('keep_header_casing', None)
 
