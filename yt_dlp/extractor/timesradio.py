@@ -49,12 +49,10 @@ class TimesRadioIE(InfoExtractor):
         webpage = self._download_webpage(url, show_id)
 
         return {
-            'id': video_id,
-            'ext': video_ext,
             'url': url_or_none(video_url),
-            'description': self._html_search_meta('description', webpage, default=''),
-            'title': self._html_search_meta('title', webpage),
-            'tags': [self._html_search_meta('og:video:tag', webpage)],
-            'duration': int_or_none(self._html_search_meta('og:video:duration', webpage)),
-            'timestamp': unified_timestamp(self._html_search_meta('og:video:release_date', webpage)),
+            'id': show_id,
+            'thumbnail': self._og_search_thumbnail(webpage),
+            'description': self._og_search_description(webpage, default=''),
+            'title': self._og_search_title(webpage),
+            'timestamp': unified_timestamp(show_date),
         }
