@@ -39,6 +39,11 @@ class BigoIE(InfoExtractor):
                 'Bigo says: {} (code {})'.format(info_raw.get('msg'), info_raw.get('code')), expected=True)
         info = info_raw.get('data') or {}
 
+        if info.get('needLogin'):
+            raise ExtractorError(
+                'This stream requires logged in credentials. '
+                f'{self._login_hint(method="cookies")}', expected=True)
+
         if not info.get('alive'):
             raise UserNotLive(video_id=user_id)
 
