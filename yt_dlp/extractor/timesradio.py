@@ -69,8 +69,11 @@ class TimesRadioIE(InfoExtractor):
             show_ext = 'aac'
 
         return {
-            'url': url_or_none(video_url),
             'id': show_id,
+            'url': url_or_none(show_url),
+            'ext': show_ext,
+            'vcodec': 'none',
+            'is_live': True if show_type == 'live' else False,
             'thumbnail': self._og_search_thumbnail(webpage),
             'description': self._og_search_description(webpage, default=''),
             'title': self._og_search_title(webpage),
