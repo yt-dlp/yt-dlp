@@ -9,7 +9,7 @@ class TimesRadioIE(InfoExtractor):
             'url': 'https://www.thetimes.com/radio/show/20270101-34972/2027-01-01',
             'info_dict': {
                 'id': '20270101-34972',
-                'ext': 'mp4',
+                'ext': 'mp3',
                 'title': 'The best of Times Radio | Times Radio | The Times and The Sunday Times',
                 'description': 'md5:aad0a02d97cc2106b8760005ed5c6436',
                 'thumbnail': r're:https?://.+\.png(?:$|[?#])',
@@ -20,7 +20,7 @@ class TimesRadioIE(InfoExtractor):
             'url': 'https://www.thetimes.com/radio/show/20270101-35804/2027-01-01',
             'info_dict': {
                 'id': '20270101-35804',
-                'ext': 'mp4',
+                'ext': 'mp3',
                 'title': 'New Year\'s Day Breakfast with Peter Cardwell | Times Radio | The Times and The Sunday Times',
                 'description': 'md5:aad0a02d97cc2106b8760005ed5c6436',
                 'thumbnail': r're:https?://.+\.png(?:$|[?#])',
@@ -31,12 +31,22 @@ class TimesRadioIE(InfoExtractor):
             'url': 'https://www.thetimes.com/radio/show/20261231-34971/2026-12-31',
             'info_dict': {
                 'id': '20261231-34971',
-                'ext': 'mp4',
+                'ext': 'mp3',
                 'title': 'The best of Times Radio | Times Radio | The Times and The Sunday Times',
                 'description': 'md5:aad0a02d97cc2106b8760005ed5c6436',
                 'thumbnail': r're:https?://.+\.png(?:$|[?#])',
                 'timestamp': 1798675200,
                 'upload_date': '20261231',
+            },
+        }, {
+            'url': 'https://www.thetimes.com/radio/live',
+            'info_dict': {
+                'id': 'stream',
+                'ext': 'aac',
+                'live_status': 'is_live',
+                'title': r're:.+',
+                'description': r're:.+',
+                'thumbnail': r're:https?://.+\.png(?:$|[?#])',
             },
         },
     ]
