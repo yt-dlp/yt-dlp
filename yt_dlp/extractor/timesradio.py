@@ -1,0 +1,63 @@
+from .common import InfoExtractor
+from ..utils import int_or_none, mimetype2ext, unified_timestamp, url_or_none
+
+
+class KamTapeVideoIE(InfoExtractor):
+    _VALID_URL = r'https?://(?:www\.)?kamtape\.com/watch\?v=(?P<id>[\w-]+)'
+    _TESTS = [
+        {
+            'url': 'https://www.kamtape.com/watch?v=0FWizEG-65g',
+            'info_dict': {
+                'id': '0FWizEG-65g',
+                'ext': 'webm',
+                'title': 'skyward fire (bartender2000 dnb bootleg remix)',
+                'description': 'md5:dfee8396a7512923ea339e9f629ddf68',
+                'duration': 385,
+                'timestamp': 1784858345,
+                'upload_date': '20260724',
+                'tags': ['ut99'],
+            },
+        }, {
+            'url': 'https://www.kamtape.com/watch?v=x___xgKRTPQ',
+            'info_dict': {
+                'id': 'x___xgKRTPQ',
+                'ext': 'webm',
+                'title': 'soundwall (bartender2000 bootleg remix)',
+                'description': 'md5:58b7596e1b504b6e9380a082c57a63b8',
+                'duration': 357,
+                'timestamp': 1784959512,
+                'upload_date': '20260725',
+                'tags': ['dnb'],
+            },
+        }, {
+            'url': 'https://www.kamtape.com/watch?v=Rf-ZQhmxMj0',
+            'info_dict': {
+                'id': 'Rf-ZQhmxMj0',
+                'ext': 'webm',
+                'title': 'Minecraft Letsplay Ep16 (Cristmas Part1) (Infenros world)',
+                'description': 'md5:81b616fbff55b8698d44852f45c08630',
+                'duration': 1140,
+                'timestamp': 1798172708,
+                'upload_date': '20261225',
+                'tags': ['Minecraft'],
+            },
+        },
+    ]
+
+    def _real_extract(self, url):
+        video_id = self._match_id(url)
+        webpage = self._download_webpage(url, video_id)
+
+        video_ext = mimetype2ext(self._html_search_meta('og:video:type', webpage))
+        video_url = f'https://www.kamtape.com/get_video?video_id={video_id}&{video_ext}=1'
+
+        return {
+            'id': video_id,
+            'ext': video_ext,
+            'url': url_or_none(video_url),
+            'description': self._html_search_meta('description', webpage, default=''),
+            'title': self._html_search_meta('title', webpage),
+            'tags': [self._html_search_meta('og:video:tag', webpage)],
+            'duration': int_or_none(self._html_search_meta('og:video:duration', webpage)),
+            'timestamp': unified_timestamp(self._html_search_meta('og:video:release_date', webpage)),
+        }
