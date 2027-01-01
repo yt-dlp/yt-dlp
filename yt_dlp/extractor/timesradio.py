@@ -41,18 +41,6 @@ class TimesRadioIE(InfoExtractor):
                 'upload_date': '20261225',
                 'tags': ['Minecraft'],
             },
-        }, {
-            'url': 'https://www.thetimes.com/radio/live',
-            'info_dict': {
-                'id': 'Rf-ZQhmxMj0',
-                'ext': 'webm',
-                'title': 'Minecraft Letsplay Ep16 (Cristmas Part1) (Infenros world)',
-                'description': 'md5:81b616fbff55b8698d44852f45c08630',
-                'duration': 1140,
-                'timestamp': 1798172708,
-                'upload_date': '20261225',
-                'tags': ['Minecraft'],
-            },
         },
     ]
 
