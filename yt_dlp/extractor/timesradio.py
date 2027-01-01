@@ -6,7 +6,7 @@ class TimesRadioIE(InfoExtractor):
     _VALID_URL = r'https?://(?:www\.)?thetimes\.com/radio/(?P<type>show|live)(?:/(?P<id>[\w-]+)(?:/[\w-]+))?'
     _TESTS = [
         {
-            'url': 'https://www.kamtape.com/watch?v=0FWizEG-65g',
+            'url': 'https://www.thetimes.com/radio/show/20270101-34972/2027-01-01',
             'info_dict': {
                 'id': '0FWizEG-65g',
                 'ext': 'webm',
@@ -18,7 +18,7 @@ class TimesRadioIE(InfoExtractor):
                 'tags': ['ut99'],
             },
         }, {
-            'url': 'https://www.kamtape.com/watch?v=x___xgKRTPQ',
+            'url': 'https://www.thetimes.com/radio/show/20270101-35804/2027-01-01',
             'info_dict': {
                 'id': 'x___xgKRTPQ',
                 'ext': 'webm',
@@ -30,7 +30,19 @@ class TimesRadioIE(InfoExtractor):
                 'tags': ['dnb'],
             },
         }, {
-            'url': 'https://www.kamtape.com/watch?v=Rf-ZQhmxMj0',
+            'url': 'https://www.thetimes.com/radio/show/20261231-34971/2026-12-31',
+            'info_dict': {
+                'id': 'Rf-ZQhmxMj0',
+                'ext': 'webm',
+                'title': 'Minecraft Letsplay Ep16 (Cristmas Part1) (Infenros world)',
+                'description': 'md5:81b616fbff55b8698d44852f45c08630',
+                'duration': 1140,
+                'timestamp': 1798172708,
+                'upload_date': '20261225',
+                'tags': ['Minecraft'],
+            },
+        }, {
+            'url': 'https://www.thetimes.com/radio/live',
             'info_dict': {
                 'id': 'Rf-ZQhmxMj0',
                 'ext': 'webm',
