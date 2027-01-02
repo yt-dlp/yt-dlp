@@ -43,6 +43,7 @@ from ..dependencies import brotli
 from ..socks import ProxyError as SocksProxyError
 from ..utils import update_url_query
 from ..utils.networking import (
+    HTTPVersion,
     _should_strip_sensitive_headers,
     normalize_url,
     select_proxy,
@@ -310,7 +311,8 @@ class UrllibResponseAdapter(Response):
     def __init__(self, res: http.client.HTTPResponse | urllib.response.addinfourl):
         super().__init__(
             fp=res, headers=res.headers, url=res.url,
-            status=res.status, reason=getattr(res, 'reason', None))
+            status=res.status, reason=getattr(res, 'reason', None),
+            extensions={'http_version': HTTPVersion.HTTP_1_1})
 
     @staticmethod
     def _can_autoclose(fp):
@@ -385,6 +387,7 @@ class UrllibRH(RequestHandler, InstanceStoreMixin):
     _SUPPORTED_URL_SCHEMES = ('http', 'https', 'data', 'ftp')
     _SUPPORTED_PROXY_SCHEMES = ('http', 'socks4', 'socks4a', 'socks5', 'socks5h')
     _SUPPORTED_FEATURES = (Features.NO_PROXY, Features.ALL_PROXY)
+    _SUPPORTED_HTTP_VERSION_MAP = {HTTPVersion.HTTP_1_1: None}
     RH_NAME = 'urllib'
 
     def __init__(self, *, enable_file_urls: bool = False, **kwargs):
@@ -397,6 +400,7 @@ class UrllibRH(RequestHandler, InstanceStoreMixin):
         super()._check_extensions(extensions)
         extensions.pop('cookiejar', None)
         extensions.pop('timeout', None)
+        extensions.pop('http_version', None)
         extensions.pop('legacy_ssl', None)
 
     def _create_instance(self, proxies, cookiejar, legacy_ssl_support=None):

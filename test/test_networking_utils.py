@@ -29,6 +29,7 @@ from yt_dlp.networking.exceptions import (
 from yt_dlp.socks import ProxyType
 from yt_dlp.utils.networking import (
     HTTPHeaderDict,
+    HTTPVersion,
     _should_strip_sensitive_headers,
     select_proxy,
 )
@@ -233,3 +234,7 @@ class TestNetworkingExceptions:
         error = IncompleteRead(3)
         assert repr(error) == '<IncompleteRead: 3 bytes read>'
         assert str(error) == '3 bytes read'
+
+    def test_http_version(self):
+        for version_str in ('1.0', '1.1', '2', '3'):
+            assert str(HTTPVersion(version_str)) == version_str

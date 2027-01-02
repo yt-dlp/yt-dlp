@@ -64,7 +64,11 @@ from yt_dlp.networking.impersonate import (
 )
 from yt_dlp.utils import YoutubeDLError
 from yt_dlp.utils._utils import _YDLLogger as FakeLogger
-from yt_dlp.utils.networking import HTTPHeaderDict, std_headers
+from yt_dlp.utils.networking import (
+    HTTPHeaderDict,
+    HTTPVersion,
+    std_headers,
+)
 
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -396,6 +400,15 @@ class TestHTTPRequestHandler(TestRequestHandlerBase):
         with handler(verify=False, legacy_ssl_support=True) as rh:
             res = validate_and_send(rh, Request(f'https://127.0.0.1:{https_port}/headers'))
             assert res.status == 200
+            res.close()
+
+    def test_http_version_extension(self, handler):
+        # UrllibRH and RequestsRH only support HTTPVersion.HTTP_1_1
+        with handler() as rh:
+            res = validate_and_send(
+                rh,
+                Request(f'http://127.0.0.1:{self.http_port}/video.html', extensions={'http_version': HTTPVersion.HTTP_1_1}))
+            assert res.extensions['http_version'] == HTTPVersion.HTTP_1_1
             res.close()
 
     def test_percent_encode_unicode(self, handler):
@@ -1296,6 +1309,18 @@ class TestCurlCFFIRequestHandler(TestRequestHandlerBase):
             assert res.fp.closed
             assert res.closed
 
+    def test_http_version_extension(self, handler):
+        # HTTPVersion.HTTP_3 is only supported by curl_cffi>=0.11.0
+        for http_version in (HTTPVersion.HTTP_1_1, HTTPVersion.HTTP_2):
+            with handler(verify=False) as rh:
+                res = validate_and_send(
+                    rh,
+                    # HTTPVersion.HTTP_3 is HTTPS only
+                    Request(f'https://127.0.0.1:{self.https_port}/video.html', extensions={'http_version': http_version}))
+                # Test HTTP server only supports HTTPVersion.HTTP_1_1
+                assert res.extensions['http_version'] == HTTPVersion.HTTP_1_1
+                res.close()
+
 
 def run_validation(handler, error, req, **handler_kwargs):
     with handler(**handler_kwargs) as rh:
@@ -1425,6 +1450,11 @@ class TestRequestHandlerValidation:
             ({'legacy_ssl': True}, False),
             ({'legacy_ssl': 'notabool'}, AssertionError),
             ({'keep_header_casing': True}, UnsupportedRequest),
+            ({'http_version': None}, False),
+            ({'http_version': HTTPVersion.HTTP_1_1}, False),
+            ({'http_version': HTTPVersion.HTTP_2}, UnsupportedRequest),
+            ({'http_version': HTTPVersion.HTTP_3}, UnsupportedRequest),
+            ({'http_version': 'notahttpversion'}, AssertionError),
         ]),
         ('Requests', 'http', [
             ({'cookiejar': 'notacookiejar'}, AssertionError),
@@ -1438,6 +1468,11 @@ class TestRequestHandlerValidation:
             ({'keep_header_casing': False}, False),
             ({'keep_header_casing': True}, False),
             ({'keep_header_casing': 'notabool'}, AssertionError),
+            ({'http_version': None}, False),
+            ({'http_version': HTTPVersion.HTTP_1_1}, False),
+            ({'http_version': HTTPVersion.HTTP_2}, UnsupportedRequest),
+            ({'http_version': HTTPVersion.HTTP_3}, UnsupportedRequest),
+            ({'http_version': 'notahttpversion'}, AssertionError),
         ]),
         ('CurlCFFI', 'http', [
             ({'cookiejar': 'notacookiejar'}, AssertionError),
@@ -1454,10 +1489,18 @@ class TestRequestHandlerValidation:
             ({'legacy_ssl': False}, False),
             ({'legacy_ssl': True}, False),
             ({'legacy_ssl': 'notabool'}, AssertionError),
+            ({'http_version': None}, False),
+            ({'http_version': HTTPVersion.HTTP_1_0}, False),
+            ({'http_version': HTTPVersion.HTTP_1_1}, False),
+            ({'http_version': HTTPVersion.HTTP_2}, False),
+            # Only curl_cffi>=0.11.0 supports HTTPVersion.HTTP_3
+            # ({'http_version': HTTPVersion.HTTP_3}, False),
+            ({'http_version': 'notahttpversion'}, AssertionError),
         ]),
         (NoCheckRH, 'http', [
             ({'cookiejar': 'notacookiejar'}, False),
             ({'somerandom': 'test'}, False),  # but any extension is allowed through
+            ({'http_version': 'notahttpversion'}, False),
         ]),
         ('Websockets', 'ws', [
             ({'cookiejar': YoutubeDLCookieJar()}, False),
@@ -1465,6 +1508,9 @@ class TestRequestHandlerValidation:
             ({'legacy_ssl': False}, False),
             ({'legacy_ssl': True}, False),
             ({'legacy_ssl': 'notabool'}, AssertionError),
+            ({'http_version': None}, False),
+            ({'http_version': HTTPVersion.HTTP_1_1}, UnsupportedRequest),
+            ({'http_version': 'notahttpversion'}, AssertionError),
         ]),
     ]
 

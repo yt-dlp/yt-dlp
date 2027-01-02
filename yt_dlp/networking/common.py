@@ -13,6 +13,7 @@ from collections.abc import Iterable, Mapping
 from email.message import Message
 from http import HTTPStatus
 from types import NoneType
+from typing import Any
 
 from ._helper import make_ssl_context, wrap_request_errors
 from .exceptions import (
@@ -29,7 +30,11 @@ from ..utils import (
     error_to_str,
     update_url_query,
 )
-from ..utils.networking import HTTPHeaderDict, normalize_url
+from ..utils.networking import (
+    HTTPHeaderDict,
+    HTTPVersion,
+    normalize_url,
+)
 
 DEFAULT_TIMEOUT = 20
 
@@ -176,6 +181,9 @@ class RequestHandler(abc.ABC):
 
     - `_SUPPORTED_FEATURES`: a tuple of supported features, as defined in Features enum.
 
+    - `_SUPPORTED_HTTP_VERSION_MAP`: a dict mapping supported `HTTPVersion`s to custom objects.
+        Any Request with an HTTP version not in this map will raise an UnsupportedRequest.
+
     The above may be set to None to disable the checks.
 
     Parameters:
@@ -219,6 +227,7 @@ class RequestHandler(abc.ABC):
     _SUPPORTED_URL_SCHEMES = ()
     _SUPPORTED_PROXY_SCHEMES = ()
     _SUPPORTED_FEATURES = ()
+    _SUPPORTED_HTTP_VERSION_MAP: dict[HTTPVersion, Any] = {}
 
     def __init__(
         self, *,
@@ -336,6 +345,32 @@ class RequestHandler(abc.ABC):
         assert isinstance(extensions.get('timeout'), (float, int, NoneType))
         assert isinstance(extensions.get('legacy_ssl'), (bool, NoneType))
         assert isinstance(extensions.get('keep_header_casing'), (bool, NoneType))
+        if 'http_version' in extensions:
+            self._check_http_version(extensions.get('http_version'))
+
+    def _check_http_version(self, http_version: HTTPVersion | None):
+        assert isinstance(http_version, (HTTPVersion, NoneType))
+        if http_version is None:
+            return
+        if not self.is_supported_http_version(http_version):
+            raise UnsupportedRequest(f'Unsupported HTTP version: {http_version}')
+
+    @classproperty
+    def supported_http_versions(cls) -> tuple[HTTPVersion, ...]:
+        return tuple(cls._SUPPORTED_HTTP_VERSION_MAP.keys())
+
+    def is_supported_http_version(self, http_version: HTTPVersion):
+        assert isinstance(http_version, HTTPVersion)
+        return http_version in self.supported_http_versions
+
+    def _get_request_http_version(self, request):
+        """Get the requested HTTP version for the request"""
+        http_version = request.extensions.get('http_version')
+        if http_version in self.supported_http_versions:
+            return http_version
+        # TODO: Currently, using None for the RH's default HTTP version is sufficient,
+        # but we may need an instance variable like self.http_version in the future
+        return None
 
     def _validate(self, request):
         self._check_url_scheme(request)

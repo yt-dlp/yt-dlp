@@ -69,8 +69,8 @@ class ImpersonateRequestHandler(RequestHandler, ABC):
     See the ImpersonateTarget class for more details.
 
     The following may be defined:
-     - `_SUPPORTED_IMPERSONATE_TARGET_MAP`: a dict mapping supported targets to custom object.
-                Any Request with an impersonate target not in this list will raise an UnsupportedRequest.
+     - `_SUPPORTED_IMPERSONATE_TARGET_MAP`: a dict mapping supported `ImpersonateTarget`s to custom objects.
+                Any Request with an impersonate target not in this map will raise an UnsupportedRequest.
                 Set to None to disable this check.
                 Note: Entries are in order of preference
 
@@ -84,7 +84,7 @@ class ImpersonateRequestHandler(RequestHandler, ABC):
         super().__init__(**kwargs)
         self.impersonate = impersonate
 
-    def _check_impersonate_target(self, target: ImpersonateTarget):
+    def _check_impersonate_target(self, target: ImpersonateTarget | None):
         assert isinstance(target, (ImpersonateTarget, NoneType))
         if target is None or not self.supported_targets:
             return

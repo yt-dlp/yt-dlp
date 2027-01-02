@@ -7,7 +7,7 @@ import re
 import urllib.parse
 
 from ._helper import InstanceStoreMixin
-from ..utils.networking import select_proxy
+from ..utils.networking import HTTPVersion, select_proxy
 from .common import (
     Features,
     Request,
@@ -38,7 +38,31 @@ if curl_cffi_version != (0, 5, 10) and not (0, 10) <= curl_cffi_version < (0, 18
     raise ImportError('Only curl_cffi versions 0.5.10 and 0.10.x through 0.17.x are supported')
 
 import curl_cffi.requests
-from curl_cffi.const import CurlECode, CurlOpt
+from curl_cffi.const import (
+    CurlECode,
+    CurlHttpVersion,
+    CurlOpt,
+)
+
+
+_HTTP_VERSIONS: dict[tuple[int, ...], dict[HTTPVersion, CurlHttpVersion]] = {
+    (0, 5): {
+        HTTPVersion.HTTP_1_0: CurlHttpVersion.V1_0,
+        HTTPVersion.HTTP_1_1: CurlHttpVersion.V1_1,
+        HTTPVersion.HTTP_2: CurlHttpVersion.V2_0,
+    },
+    (0, 11): {
+        # CurlHttpVersion.V3 is present in 0.5.10 but not supported until 0.11.0
+        # https://github.com/lexiforest/curl_cffi/blob/bb7ceba1e1bb046c0b9f53e68b3e7892f7bfa017/curl_cffi/const.py#L529
+        # https://github.com/lexiforest/curl_cffi/commit/dd0075697496f21e8e4144f92ff072097b04cc4e
+        HTTPVersion.HTTP_3: CurlHttpVersion.V3,
+    },
+}
+_INVERSE_HTTP_VERSIONS: dict[CurlHttpVersion, HTTPVersion] = {
+    curl_http_version: http_version
+    for minimum_version, http_version_map in _HTTP_VERSIONS.items()
+    for http_version, curl_http_version in http_version_map.items()
+}
 
 
 class CurlCFFIResponseReader(io.IOBase):
@@ -93,7 +117,16 @@ class CurlCFFIResponseAdapter(Response):
             headers=response.headers,
             url=response.url,
             status=response.status_code,
-            reason=response.reason)
+            reason=response.reason,
+            extensions=self._get_extensions_from_response(response))
+
+    def _get_extensions_from_response(self, response: curl_cffi.requests.Response):
+        try:
+            return {
+                'http_version': _INVERSE_HTTP_VERSIONS[CurlHttpVersion(response.http_version)],
+            }
+        except (KeyError, ValueError):
+            return {}
 
     def read(self, amt=None):
         try:
@@ -227,6 +260,11 @@ class CurlCFFIRH(ImpersonateRequestHandler, InstanceStoreMixin):
     _SUPPORTED_URL_SCHEMES = ('http', 'https')
     _SUPPORTED_FEATURES = (Features.NO_PROXY, Features.ALL_PROXY)
     _SUPPORTED_PROXY_SCHEMES = ('http', 'https', 'socks4', 'socks4a', 'socks5', 'socks5h')
+    _SUPPORTED_HTTP_VERSION_MAP = {
+        http_version: curl_http_version
+        for minimum_version, http_version_map in _HTTP_VERSIONS.items() if curl_cffi_version >= minimum_version
+        for http_version, curl_http_version in http_version_map.items()
+    }
     _SUPPORTED_IMPERSONATE_TARGET_MAP = {
         target: (
             name if curl_cffi_version >= (0, 11)
@@ -258,6 +296,7 @@ class CurlCFFIRH(ImpersonateRequestHandler, InstanceStoreMixin):
         extensions.pop('impersonate', None)
         extensions.pop('cookiejar', None)
         extensions.pop('timeout', None)
+        extensions.pop('http_version', None)
         # CurlCFFIRH ignores legacy ssl options currently.
         # Impersonation generally uses a looser SSL configuration than urllib/requests.
         extensions.pop('legacy_ssl', None)
@@ -336,6 +375,8 @@ class CurlCFFIRH(ImpersonateRequestHandler, InstanceStoreMixin):
                 timeout=(timeout, timeout),
                 impersonate=self._SUPPORTED_IMPERSONATE_TARGET_MAP.get(
                     self._get_request_target(request)),
+                http_version=self._SUPPORTED_HTTP_VERSION_MAP.get(
+                    self._get_request_http_version(request)),
                 interface=self.source_address,
                 stream=True,
             )
