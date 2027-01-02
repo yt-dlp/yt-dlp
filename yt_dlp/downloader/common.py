@@ -535,6 +535,7 @@ class FileDownloader:
             return {}
 
         request_extensions = info_dict['request_extensions'].copy()
+        # Extension objects may have been serialized/sanitized to str; transform them as needed
         self._prepare_impersonate_extension(request_extensions)
         self._prepare_http_version_extension(request_extensions)
 
