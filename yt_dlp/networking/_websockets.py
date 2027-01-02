@@ -130,6 +130,7 @@ class WebsocketsRH(WebSocketRequestHandler):
         super()._check_extensions(extensions)
         extensions.pop('timeout', None)
         extensions.pop('cookiejar', None)
+        extensions.pop('http_version', None)
         extensions.pop('legacy_ssl', None)
         extensions.pop('keep_header_casing', None)
 
