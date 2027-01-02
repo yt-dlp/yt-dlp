@@ -4284,7 +4284,7 @@ class YoutubeDL:
             for rh in self._request_director.handlers.values()
             if isinstance(rh, ImpersonateRequestHandler))
 
-    def _is_http_version_available(self, http_version):
+    def _is_http_version_supported(self, http_version):
         # TODO(future): make available as public API
         return any(
             rh.is_supported_http_version(http_version)

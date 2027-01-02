@@ -524,7 +524,7 @@ class FileDownloader:
         if http_version is None:
             return
         http_version = HTTPVersion(http_version)
-        if self.ydl._is_http_version_available(http_version):
+        if self.ydl._is_http_version_supported(http_version):
             request_extensions['http_version'] = http_version
         else:
             self.report_warning(self.ydl._unavailable_targets_message(
