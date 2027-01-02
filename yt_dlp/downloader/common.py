@@ -527,6 +527,9 @@ class FileDownloader:
         if self.ydl._is_http_version_supported(http_version):
             request_extensions['http_version'] = http_version
         else:
+            # TODO: If we add a non-impersonation RH that supports beyond HTTP/1.1,
+            # then we'll need a custom error message here, because _unavailable_targets_message
+            # directs the user to the impersonation section of the README
             self.report_warning(self.ydl._unavailable_targets_message(
                 (), note=f'The extractor specified to use HTTP version {http_version} for this download'))
 
