@@ -155,13 +155,15 @@ class FFmpegPostProcessor(PostProcessor):
         # https://github.com/FFmpeg/FFmpeg/commit/d0972a725d1f91f069a5e044d220fe45a573bb3e
         # https://github.com/FFmpeg/FFmpeg/commit/aecf409c184e013989348865cd2c4a0bb8830641
         # https://github.com/FFmpeg/FFmpeg/blob/aecf409c184e013989348865cd2c4a0bb8830641/libavformat/version_major.h
-        if not is_outdated_version(lavf_runtime_version, '63.16.100', False):
-            # libcurl support is optional; the build needs to have been configured with --enable-libcurl.
-            # However, this may not always be in the config banner, so we need to check -protocols output:
-            protocol_lines = _get_exe_version_output(path, ['-hide_banner', '-protocols']).splitlines()
+        if is_outdated_version(lavf_runtime_version, '63.16.100', False):
+            libcurl = False
+        # libcurl support is optional; the build needs to have been configured with --enable-libcurl
+        elif '--enable-libcurl' in out:
+            libcurl = True
+        # --enable-libcurl may not always be in the banner; check -protocols output as a last resort
         else:
-            # Avoid additional ffmpeg invocation if we already know ffmpeg/libavformat is too old
-            protocol_lines = []
+            libcurl = 'libcurl' in map(
+                str.strip, _get_exe_version_output(path, ['-hide_banner', '-protocols']).splitlines())
 
         self._features_cache[path] = features = {
             'fdk': '--enable-libfdk-aac' in out,
@@ -176,7 +178,7 @@ class FFmpegPostProcessor(PostProcessor):
             # https://github.com/FFmpeg/FFmpeg/commit/67c886222f5fcb4c53d6f5a8b41faec8668b6229
             # https://github.com/FFmpeg/FFmpeg/blob/67c886222f5fcb4c53d6f5a8b41faec8668b6229/libavformat/version_major.h
             'no_chunk': is_outdated_version(lavf_runtime_version, '62.12.100', False),
-            'libcurl': 'libcurl' in protocol_lines,
+            'libcurl': libcurl,
         }
         return ver, features
 
