@@ -150,10 +150,33 @@ class FFmpegPostProcessor(PostProcessor):
 
         mobj = re.search(r'(?m)^\s+libavformat\s+(?:[0-9. ]+)\s+/\s+(?P<runtime>[0-9. ]+)', out)
         lavf_runtime_version = mobj.group('runtime').replace(' ', '') if mobj else None
+
+        # libcurl support (-prefer_libcurl 1) was added in ffmpeg n9.1 / libavformat 63.16.100
+        # https://github.com/FFmpeg/FFmpeg/commit/d0972a725d1f91f069a5e044d220fe45a573bb3e
+        # https://github.com/FFmpeg/FFmpeg/commit/aecf409c184e013989348865cd2c4a0bb8830641
+        # https://github.com/FFmpeg/FFmpeg/blob/aecf409c184e013989348865cd2c4a0bb8830641/libavformat/version_major.h
+        if not is_outdated_version(lavf_runtime_version, '63.16.100', False):
+            # libcurl support is optional; the build needs to have been configured with --enable-libcurl.
+            # However, this may not always be in the config banner, so we need to check -protocols output:
+            protocol_lines = _get_exe_version_output(path, ['-hide_banner', '-protocols']).splitlines()
+        else:
+            # Avoid additional ffmpeg invocation if we already know ffmpeg/libavformat is too old
+            protocol_lines = []
+
         self._features_cache[path] = features = {
             'fdk': '--enable-libfdk-aac' in out,
             'setts': 'setts' in out.splitlines(),
             'needs_adtstoasc': is_outdated_version(lavf_runtime_version, '57.56.100', False),
+            # The -http_proxy option was added in ffmpeg n3.0 / libavformat 57.25.100
+            # https://github.com/ffmpeg/ffmpeg/commit/b4eb1f29ebddd60c41a2eb39f5af701e38e0d3fd
+            # https://github.com/FFmpeg/FFmpeg/blob/n3.0/libavformat/version.h
+            'no_proxy_opt': is_outdated_version(lavf_runtime_version, '57.25.100', False),
+            # The -request_size option was added in ffmpeg n8.1 / libavformat 62.12.100
+            # https://github.com/FFmpeg/FFmpeg/commit/2e7078cda642f822ce3dc486c41e508fe1b86a9a
+            # https://github.com/FFmpeg/FFmpeg/commit/67c886222f5fcb4c53d6f5a8b41faec8668b6229
+            # https://github.com/FFmpeg/FFmpeg/blob/67c886222f5fcb4c53d6f5a8b41faec8668b6229/libavformat/version_major.h
+            'no_chunk': is_outdated_version(lavf_runtime_version, '62.12.100', False),
+            'libcurl': 'libcurl' in protocol_lines,
         }
         return ver, features
 
