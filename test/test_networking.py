@@ -1493,7 +1493,8 @@ class TestRequestHandlerValidation:
             ({'http_version': HTTPVersion.HTTP_1_0}, False),
             ({'http_version': HTTPVersion.HTTP_1_1}, False),
             ({'http_version': HTTPVersion.HTTP_2}, False),
-            ({'http_version': HTTPVersion.HTTP_1_1}, False),
+            # Only curl_cffi>=0.11.0 supports HTTPVersion.HTTP_3
+            # ({'http_version': HTTPVersion.HTTP_3}, False),
             ({'http_version': 'notahttpversion'}, AssertionError),
         ]),
         (NoCheckRH, 'http', [
